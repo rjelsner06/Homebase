@@ -256,15 +256,30 @@ const HBStore = (() => {
      exactly like plain <script src> tags. They all share one global scope, as before. */
   function boot(version, list){
     if (Array.isArray(version)){ list = version; version = ""; }
-    ready.then(() => {
+    /* One file at a time, in order. A weak phone signal can make one file fail to load; if that file is skipped,
+       every page after it breaks (blank pages, Settings dead). So a failed file is tried again (3 times), and if it
+       still won't load, a bar at the top says so with a Reload button. */
+    const load = (src, n) => new Promise(res => {
+      const s = document.createElement("script");
+      s.src = (version ? `${src}?v=${encodeURIComponent(version)}` : src) + (n ? (version ? "&" : "?") + "r=" + n : "");
+      s.onload = () => res(true);
+      s.onerror = () => { s.remove(); res(false); };
+      document.body.appendChild(s);
+    });
+    const warn = src => {
+      console.error("Homebase: couldn't load " + src);
+      if (document.getElementById("hb-loadfail")) return;
+      const d = document.createElement("div"); d.id = "hb-loadfail";
+      d.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;background:#7a1f1f;color:#fff;padding:12px 14px;font:600 15px system-ui,sans-serif;text-align:center";
+      d.innerHTML = "Homebase didn't finish loading (weak connection?). <button type='button' style='margin-left:8px;padding:6px 12px;border-radius:8px;border:0;font:inherit'>Reload</button>";
+      d.querySelector("button").onclick = () => location.reload();
+      document.body.appendChild(d);
+    };
+    ready.then(async () => {
       for (const src of list){
-        const s = document.createElement("script");
-        s.src = version ? `${src}?v=${encodeURIComponent(version)}` : src; s.async = false;
-        s.onerror = () => {
-          console.error("Homebase: couldn't load " + src);
-          const n = document.getElementById("store-note"); if (n) n.textContent = `Couldn't load ${src}. Check the file is there and reload.`;
-        };
-        document.body.appendChild(s);
+        let ok = false;
+        for (let n = 0; n < 3 && !ok; n++){ ok = await load(src, n); if (!ok) await new Promise(r => setTimeout(r, 600 * (n + 1))); }
+        if (!ok){ warn(src); return; }
       }
     });
   }

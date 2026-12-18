@@ -51,3 +51,15 @@ body.pg-cal .cal-title{color:var(--pc)}
 .tr-addf input[type=text],.tr-addf input:not([type]){background:#151515;border:1px solid #2a2a2a;border-radius:10px;color:var(--ink);padding:9px 11px}
 .tr-opt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.tr-opt small{width:100%;color:var(--muted);font:11px var(--f-mono)}
 .tr-sw{width:26px;height:26px;border-radius:50%;display:inline-block;position:relative}.tr-sw input{opacity:0;position:absolute;inset:0;margin:0}.tr-sw:has(input:checked){outline:2px solid #fff;outline-offset:2px}
+
+/* Track grids: each box shows its day */
+.gx{display:grid;place-items:center;font:600 11px var(--f-mono);color:var(--muted);line-height:1}
+.gx.on{color:#0b0b0b}
+.gx-g.g7.gm{gap:5px}.gx-g.gm .gx{font-size:10px}
+.gx-mo{display:grid;gap:3px;margin-top:10px;font:10px var(--f-mono);color:var(--muted)}.gx-mo i{font-style:normal;white-space:nowrap;overflow:visible}
+.gx-mo + .gx-g{margin-top:3px}
+.tr-nm{background:none;border:0;padding:0;cursor:pointer;font:400 24px var(--f-display);color:var(--ink);text-align:left}
+.tr-nm:hover{text-decoration:underline;text-decoration-color:var(--k)}
+.tr-vw button{cursor:pointer}
+.gx-e{aspect-ratio:1;display:block}
+.gx-g.gh{grid-auto-columns:1fr}
