@@ -22,7 +22,7 @@ const DL_COLORS = ["#22C55E", "#38BDF8", "#A78BFA", "#F472B6", "#F97316", "#FACC
 const DayLogs = DocStore("homebase.daily.days.v1", "daylog");
 const Habits = DocStore("homebase.daily.habits.v1", "habit", () => [
   ["piano", "Piano", 2, 10], ["read", "Reading", 1, 10],
-].map(([id, name, c, step], i) => ({id, d:{v:1, name, color:DL_COLORS[c], days:[0,1,2,3,4,5,6], step, order:i, deleted:false}, _m:0})));
+].map(([id, name, c, step], i) => ({id, d:{v:1, name, color:DL_COLORS[c], days:[0,1,2,3,4,5,6], step, goal:30, order:i, deleted:false}, _m:0})));
 const DailyCfg = DocStore("homebase.daily.cfg.v1", "dailycfg",
   () => [{id:"cfg", d:{v:1, waterGoal:2957, glass:710, wunit:"oz", trainDays:[1,3,5], recent:[]}, _m:0}]);
 
@@ -62,7 +62,6 @@ const Daily = (() => {
   }
   const habitDue = (h, s) => !h.days || !h.days.length || h.days.includes(wd(s));
   const habitStreak = h => streak(s => habitDue(h, s), s => !!day(s).habits[h.id]);
-  const workoutStreak = () => { const L = liftDates(), T = cfg().trainDays; return streak(s => T.includes(wd(s)), s => workoutDone(s, L)); };
 
   /* =====================================================================
      QUICK LOG: "drank 500ml", "slept 7.5h", "weight 172", "lunch 12", "did piano", "worked out",
@@ -189,10 +188,6 @@ const Daily = (() => {
      HTML for each block
      ===================================================================== */
   const head = (dot, title, right = "") => `<div class="dl-h"><span class="dl-t"><i style="background:${dot}"></i>${title}</span><span class="dl-hr">${right}</span></div>`;
-  function ring(frac, color, inner, size = 112){
-    const r = 44, C = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac));
-    return `<svg class="dl-ring" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><circle cx="50" cy="50" r="${r}" class="dl-rt"/>${f > 0 ? `<circle cx="50" cy="50" r="${r}" class="dl-rf" style="stroke:${color}" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : ""}<foreignObject x="10" y="10" width="80" height="80"><div class="dl-rin">${inner}</div></foreignObject></svg>`;
-  }
 
   const ql = {open:false};
   function quicklogLive(){
@@ -235,6 +230,7 @@ const Daily = (() => {
       <ul class="dl-hedit">${L.map(h => `<li data-hid="${esc(h.id)}" style="--acc:${esc(h.color)}">
         <div class="dl-her"><input class="dl-hname" value="${esc(h.name)}" maxlength="40" aria-label="Habit name" data-dact="habname">
           <label class="dl-step" title="Minutes added per tap. Leave empty for a plain checkbox."><input type="number" min="0" max="240" inputmode="numeric" value="${h.step || ""}" placeholder="–" data-dact="habstep" aria-label="Minutes per tap"> min/tap</label>
+          ${h.step ? `<label class="dl-step" title="Daily goal in minutes"><input type="number" min="1" max="600" inputmode="numeric" value="${habitGoal(h)}" data-dact="habgoal" aria-label="Daily goal in minutes"> goal</label>` : ""}
           <button type="button" class="dl-x" data-dact="habdel" aria-label="Remove ${esc(h.name)}" title="Remove">×</button></div>
         <div class="dl-her"><span class="dl-sw">${DL_COLORS.map(c => `<button type="button" style="background:${c}" data-dact="habcolor" data-v="${c}" aria-label="Color" aria-pressed="${c === h.color}"></button>`).join("")}</span>
           <span class="dl-days" aria-label="Days it counts">${DAYS.map((x, i) => `<button type="button" data-dact="habday" data-v="${i}" aria-pressed="${!h.days || !h.days.length || h.days.includes(i)}" aria-label="${DAYN[i]}">${x}</button>`).join("")}</span></div></li>`).join("")}</ul>
@@ -242,18 +238,31 @@ const Daily = (() => {
     </section>`;
     return `<section class="dl-card dl-hab" style="--acc:#22C55E" aria-label="Today's habits, ${done} of ${due.length} done">
       ${head("#22C55E", "Today's habits", `<span class="dl-cnt">${done} of ${due.length}</span><button type="button" class="dl-link" data-dact="habedit">Edit</button>`)}
-      ${L.length ? `<ul class="dl-hl">${L.map(h => { const on = !!d.habits[h.id], isDue = habitDue(h, t), st = habitStreak(h);
+      ${L.length ? `<ul class="dl-hl">${L.map(h => { const v = d.habits[h.id], on = !!v, isDue = habitDue(h, t), st = habitStreak(h), goal = habitGoal(h);
+        const mins = typeof v === "number" ? v : v && h.step ? h.step : 0, n = h.step ? Math.max(1, Math.ceil(goal / h.step)) : 1, lit = h.step ? Math.min(n, Math.floor(mins / h.step)) : on ? 1 : 0;
         return `<li class="${isDue ? "" : "dl-off"}" style="--acc:${esc(h.color)}">
-          <button type="button" class="dl-hb" data-dact="habtoggle" data-v="${esc(h.id)}" aria-pressed="${on}"><span class="dl-ck" aria-hidden="true">${on ? '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>' : ""}</span>
-            <span class="dl-hn">${esc(h.name)}${typeof d.habits[h.id] === "number" ? ` <em class="dl-min">${d.habits[h.id]} min</em>` : h.step ? ` <em>+${h.step} min</em>` : ""}${isDue ? "" : ' <em>rest day</em>'}</span></button>
-          ${h.step && on ? `<button type="button" class="dl-x dl-minus" data-dact="habminus" data-v="${esc(h.id)}" aria-label="Take ${h.step} minutes off ${esc(h.name)}">−</button>` : ""}
-          <span class="dl-wk" aria-hidden="true">${last7.map(s => `<i class="${day(s).habits[h.id] ? "on" : habitDue(h, s) ? "" : "na"}"></i>`).join("")}</span>
-          <span class="dl-st" title="Streak">${st ? `${st}<small>d</small>` : "–"}</span></li>`; }).join("")}</ul>`
+          <div class="dl-hrow"><span class="dl-hn">${esc(h.name)}${isDue ? "" : ' <em>rest day</em>'}</span>
+            ${st ? `<span class="dl-st" title="Streak">🔥 ${st}d</span>` : ""}
+            ${h.step && on ? `<button type="button" class="dl-x dl-minus" data-dact="habminus" data-v="${esc(h.id)}" aria-label="Take ${h.step} minutes off ${esc(h.name)}">−</button>` : ""}</div>
+          <button type="button" class="dl-segs" data-dact="habtoggle" data-v="${esc(h.id)}" aria-pressed="${on}" aria-label="${esc(h.name)}${h.step ? `: add ${h.step} minutes` : on ? ": done, tap to undo" : ": tap when done"}">${[...Array(n)].map((_, i) => `<i class="${i < lit ? "on" : ""}"></i>`).join("")}</button>
+          <span class="dl-hsub">${h.step ? `${mins} of ${goal} min${mins > goal ? " 💪" : ""}` : on ? "Done" : "Tap when done"}</span></li>`; }).join("")}</ul>`
         : `<p class="dl-empty">No habits yet. Press Edit to add one.</p>`}
     </section>`;
   }
 
+  const habitGoal = h => h.goal || (h.step ? h.step * 3 : 0);
+
   const wat = {edit:false};
+  /* A simple neon circle: the finished part glows, the rest is a dim track. */
+  function neon(frac, color, inner, size = 150){
+    const r = 42, C = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac)), a = (-90 + 360 * f) * Math.PI / 180;
+    const arc = f > 0 ? `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)" opacity=".55" filter="url(#dl-neon)"/>
+      <circle cx="50" cy="50" r="${r}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>
+      <circle cx="50" cy="50" r="${r}" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)" opacity=".7"/>
+      <circle cx="${50 + r * Math.cos(a)}" cy="${50 + r * Math.sin(a)}" r="3.2" fill="#fff" filter="url(#dl-neon2)"/>` : "";
+    return `<svg class="dl-ring dl-neon" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true" overflow="visible"><defs><filter id="dl-neon" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5"/></filter><filter id="dl-neon2" x="-200%" y="-200%" width="500%" height="500%"><feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="${color}"/></filter></defs>
+      <circle cx="50" cy="50" r="${r}" fill="none" stroke="${color}" stroke-opacity=".12" stroke-width="4"/>${arc}<foreignObject x="10" y="10" width="80" height="80"><div class="dl-rin">${inner}</div></foreignObject></svg>`;
+  }
   function waterHTML(){
     const t = todayS(), d = day(t), c = cfg(), frac = d.water / c.waterGoal, glasses = Math.round(d.water / c.glass * 10) / 10;
     const unitV = ml => c.wunit === "oz" ? Math.round(ml / OZ) : ml;
@@ -261,34 +270,39 @@ const Daily = (() => {
       ${head("#38BDF8", "Water", `<button type="button" class="dl-link" data-dact="watedit">${wat.edit ? "Done" : "Goal"}</button>`)}
       ${wat.edit ? `<div class="dl-wset">
         <label>Daily goal <input type="number" min="1" inputmode="numeric" value="${unitV(c.waterGoal)}" data-dact="watgoal"> ${c.wunit === "oz" ? "oz" : "mL"}</label>
-        <label>One glass <input type="number" min="1" inputmode="numeric" value="${unitV(c.glass)}" data-dact="watglass"> ${c.wunit === "oz" ? "oz" : "mL"}</label>
+        <label>One tap <input type="number" min="1" inputmode="numeric" value="${unitV(c.glass)}" data-dact="watglass"> ${c.wunit === "oz" ? "oz" : "mL"}</label>
         <span class="dl-seg" role="group" aria-label="Unit"><button type="button" data-dact="watunit" data-v="ml" aria-pressed="${c.wunit !== "oz"}">mL</button><button type="button" data-dact="watunit" data-v="oz" aria-pressed="${c.wunit === "oz"}">oz</button></span></div>` : `
       <div class="dl-wbody">
-        <button type="button" class="dl-wring" data-dact="water" data-v="1" aria-label="Add a glass (${vol(c.glass)})">${ring(frac, "#38BDF8", c.wunit === "oz" ? `<b>${Math.round(d.water / OZ)}</b><small>of ${Math.round(c.waterGoal / OZ)} oz</small>` : `<b>${num(glasses)}</b><small>of ${num(c.waterGoal / c.glass)} glasses</small>`)}</button>
-        <div class="dl-wside"><p class="dl-big">${vol(d.water)}<small> / ${vol(c.waterGoal)}</small></p>
-          <div class="dl-wbtns"><button type="button" class="dl-go" data-dact="water" data-v="1">+ ${c.wunit === "oz" ? vol(c.glass) : "Glass"}</button><button type="button" class="dl-ghost" data-dact="water" data-v="2">+2</button><button type="button" class="dl-ghost" data-dact="water" data-v="-1" aria-label="Take one glass off"${d.water ? "" : " disabled"}>−</button></div>
-          <p class="dl-sub">${frac >= 1 ? "Goal reached 🎉" : `${vol(Math.max(0, c.waterGoal - d.water))} to go`}</p></div>
+        <button type="button" class="dl-wring" data-dact="water" data-v="1" aria-label="Add ${vol(c.glass)}">${neon(frac, "#38BDF8", c.wunit === "oz" ? `<b>${Math.round(d.water / OZ)}</b><small>of ${Math.round(c.waterGoal / OZ)} oz</small>` : `<b>${num(glasses)}</b><small>of ${num(c.waterGoal / c.glass)} glasses</small>`)}</button>
+        <div class="dl-wside">
+          <div class="dl-wbtns"><button type="button" class="dl-go" data-dact="water" data-v="1">+ ${vol(c.glass)}</button><button type="button" class="dl-ghost" data-dact="water" data-v="-1" aria-label="Take ${vol(c.glass)} off"${d.water ? "" : " disabled"}>−</button></div>
+          <p class="dl-sub">${frac >= 1 ? "Goal reached 🎉" : `${vol(Math.max(0, c.waterGoal - d.water))} to go · ${Math.round(frac * 100)}%`}</p></div>
       </div>`}
     </section>`;
   }
 
   const wo = {edit:false};
+  /* Weeks in a row where every planned workout got done. This week counts once it's complete. */
+  function weekStreak(){
+    const T = cfg().trainDays, L = liftDates(); if (!T.length) return 0;
+    let ws = ymd(weekStart(new Date())), n = 0;
+    const full = w => T.every(i => workoutDone(addDays(w, i), L));
+    if (full(ws)) n++;
+    for (let k = 0; k < 104; k++){ ws = addDays(ws, -7); if (full(ws)) n++; else break; }
+    return n;
+  }
   function workoutHTML(){
-    const t = todayS(), d = day(t), c = cfg(), L = liftDates(), isTrain = c.trainDays.includes(wd(t)), done = workoutDone(t, L), fromLifts = L.has(t) && d.workout !== true;
-    const ws = ymd(weekStart(new Date())), week = [...Array(7)].map((_, i) => addDays(ws, i)), st = workoutStreak();
-    const nextTrain = (() => { for (let i = 1; i <= 7; i++){ const s = addDays(t, i); if (c.trainDays.includes(wd(s))) return i === 1 ? "tomorrow" : DAYN[wd(s)]; } return ""; })();
-    return `<section class="dl-card dl-wo" style="--acc:#F43F5E" aria-label="Workout">
-      ${head("#F43F5E", isTrain ? "Training day" : "Rest day", `<button type="button" class="dl-link" data-dact="woedit">${wo.edit ? "Done" : "Schedule"}</button>`)}
-      ${wo.edit ? `<p class="dl-sub">Tap the days you train. The rest are rest days, and they never break your streak.</p>
+    const t = todayS(), c = cfg(), L = liftDates(), isTrain = c.trainDays.includes(wd(t)), done = workoutDone(t, L);
+    const ws = ymd(weekStart(new Date())), plan = c.trainDays.map(i => addDays(ws, i)).sort(), did = plan.filter(s => workoutDone(s, L)).length;
+    const extra = [...Array(7)].map((_, i) => addDays(ws, i)).filter(s => !c.trainDays.includes(wd(s)) && workoutDone(s, L)).length, st = weekStreak();
+    return `<section class="dl-card dl-wo" style="--acc:#F43F5E" aria-label="Workout: ${did} of ${plan.length} planned this week">
+      ${head("#F43F5E", "This week", `<button type="button" class="dl-link" data-dact="woedit">${wo.edit ? "Done" : "Schedule"}</button>`)}
+      ${wo.edit ? `<p class="dl-sub">Tap the days you plan to train. The rest are rest days and never count against you.</p>
         <div class="dl-days dl-days-lg">${DAYS.map((x, i) => `<button type="button" data-dact="woday" data-v="${i}" aria-pressed="${c.trainDays.includes(i)}" aria-label="${DAYN[i]}">${x}</button>`).join("")}</div>` : `
-      <div class="dl-wob">
-        <button type="button" class="dl-wotg" data-dact="wotoggle" aria-pressed="${done}">${ring(done ? 1 : 0, "#F43F5E", done ? '<svg class="dl-bigck" viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>' : `<small>${isTrain ? "Tap when<br>done" : "Rest"}</small>`, 96)}</button>
-        <div class="dl-wside"><p class="dl-big">${st}<small> ${st === 1 ? "day" : "days"} streak</small></p>
-          <p class="dl-sub">${done ? (fromLifts ? "Logged in Lifts. Nice work." : "Done for today.") : isTrain ? "Log it in Lifts, or tap the circle." : `Next training day: ${nextTrain || "none set"}.`}</p>
-          <a class="dl-go dl-golink" href="#lifts">Open Lifts ›</a></div>
-      </div>
-      <div class="dl-week" aria-label="This week">${week.map(s => { const tr = c.trainDays.includes(wd(s)), dn = workoutDone(s, L);
-        return `<span class="${dn ? "on" : s < t && tr ? "miss" : tr ? "due" : "rest"}${s === t ? " now" : ""}"><b>${DAYS[wd(s)]}</b><i></i></span>`; }).join("")}</div>`}
+      <p class="dl-big dl-wobig">${did} / ${plan.length}<small> planned workouts${extra ? ` · +${extra} extra` : ""}</small></p>
+      <div class="dl-pills">${plan.map(s => { const dn = workoutDone(s, L), fut = s > t;
+        return `<button type="button" class="dl-pill2${dn ? " on" : ""}${s === t ? " now" : ""}" data-dact="wotoggle" data-v="${s}" aria-pressed="${dn}"${fut ? " disabled" : ""} aria-label="${DAYN[wd(s)]}${dn ? ", done" : ""}">${DAYN[wd(s)].slice(0, 3)}${dn ? " ✓" : ""}</button>`; }).join("") || '<span class="dl-sub">No training days set. Press Schedule.</span>'}</div>
+      <div class="dl-wofoot"><span class="dl-wostreak">${st ? `🔥 ${st} ${st === 1 ? "week" : "weeks"} in a row on plan` : done ? "Done for today. Nice work." : isTrain ? "Training day today" : "Rest day today"}</span><a class="dl-go dl-golink" href="#lifts">Open Lifts ›</a></div>`}
     </section>`;
   }
 
@@ -344,7 +358,7 @@ const Daily = (() => {
     else if (a === "water") toggleWater(+v);
     else if (a === "watedit"){ wat.edit = !wat.edit; render(); }
     else if (a === "watunit") setCfg({wunit:v});
-    else if (a === "wotoggle"){ const d = day(t), L = liftDates(); d.workout = workoutDone(t, L) ? (L.has(t) ? false : null) : true; putDay(t, d); }
+    else if (a === "wotoggle"){ const ds = v || t, d = day(ds), L = liftDates(); d.workout = workoutDone(ds, L) ? (L.has(ds) ? false : null) : true; putDay(ds, d); }
     else if (a === "woedit"){ wo.edit = !wo.edit; render(); }
     else if (a === "woday"){ const T = cfg().trainDays; setCfg({trainDays:T.includes(+v) ? T.filter(x => x !== +v) : [...T, +v].sort()}); }
   });
@@ -363,7 +377,8 @@ const Daily = (() => {
   document.addEventListener("change", e => {
     const i = e.target.closest("[data-daily] input[data-dact]"); if (!i) return;
     const a = i.dataset.dact, c = cfg(), n = +i.value, ml = c.wunit === "oz" ? n * OZ : n;
-    if (a === "habstep"){ const id = i.closest("[data-hid]").dataset.hid; editHabit(id, {step:Math.max(0, Math.round(n || 0))}); }
+    if (a === "habgoal"){ const id = i.closest("[data-hid]").dataset.hid; if (n > 0) editHabit(id, {goal:Math.round(n)}); }
+    else if (a === "habstep"){ const id = i.closest("[data-hid]").dataset.hid; editHabit(id, {step:Math.max(0, Math.round(n || 0))}); }
     else if (a === "habname"){ const id = i.closest("[data-hid]").dataset.hid; if (i.value.trim()) editHabit(id, {name:i.value.trim()}); }
     else if (a === "watgoal" && n > 0) setCfg({waterGoal:Math.round(ml)});
     else if (a === "watglass" && n > 0) setCfg({glass:Math.round(ml)});
@@ -374,5 +389,5 @@ const Daily = (() => {
       ["habits","Habit check-in","today's habits and streaks"], ["water","Water","one tap per glass"], ["workout","Workout","today's workout and streak"]])
     Sections.registerWidget("daily-" + k, {name, desc, html:() => `<div data-daily="${k}" class="dl-embed">${html(k)}</div>`});
 
-  return {html, render, parse, spoken, day, habits, streak:habitStreak, workoutStreak};
+  return {html, render, parse, spoken, day, habits, streak:habitStreak, weekStreak};
 })();

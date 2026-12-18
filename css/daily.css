@@ -4,8 +4,7 @@
 .dl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
 .dl-grid>[data-daily]{display:flex;flex-direction:column}
 .dl-grid>[data-daily]>.dl-card{flex:1;display:flex;flex-direction:column}
-.dl-grid .dl-week{margin-top:auto}
-.dl-span{grid-column:1/-1}
+.dl-grid .dl-span{grid-column:1/-1}
 @media (max-width:980px){.dl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.dl-grid{grid-template-columns:1fr}}
 
@@ -65,22 +64,11 @@
 /* ---------- habits ---------- */
 .dl-cnt{font-family:var(--f-mono);font-size:12px}
 .dl-hl{list-style:none;margin:0;padding:0}
-.dl-hl li{display:flex;align-items:center;gap:10px;border-top:1px solid var(--ln);min-height:52px}
-.dl-hl li:first-child{border-top:0}
-.dl-hb{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;padding:8px 0;text-align:left;cursor:pointer;color:var(--ink2);font-size:15px;font-weight:500}
-.dl-ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--acc);flex:none;display:grid;place-items:center;transition:background .15s,box-shadow .15s}
-.dl-ck svg{width:16px;height:16px;fill:none;stroke:#0B0B0D;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.dl-hb[aria-pressed="true"] .dl-ck{background:var(--acc);box-shadow:0 0 12px color-mix(in srgb,var(--acc) 70%,transparent)}
-.dl-hb[aria-pressed="true"] .dl-hn{color:var(--mut)}
+.dl-hl li{display:flex;flex-direction:column;gap:7px;padding:10px 0}
+
 .dl-hn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dl-hn em{font-style:normal;font-size:12px;color:var(--mut);margin-left:4px}
-.dl-off .dl-ck{opacity:.45}
-.dl-wk{display:flex;gap:3px}
-.dl-wk i{width:8px;height:8px;border-radius:2px;background:var(--ln)}
-.dl-wk i.on{background:var(--acc)}
-.dl-wk i.na{background:none;border:1px solid var(--ln)}
-.dl-st{font:500 15px/1 var(--f-mono);min-width:34px;text-align:right;color:var(--acc)}
-.dl-st small{font-size:11px;color:var(--mut);margin-left:1px}
+.dl-off .dl-st{font-size:13px;color:var(--acc);font-weight:600;white-space:nowrap}
 .dl-hedit{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
 .dl-hedit li{border:1px solid var(--ln);border-left:3px solid var(--acc);border-radius:12px;padding:8px 8px 8px 12px;display:flex;flex-direction:column;gap:8px}
 .dl-her{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -117,17 +105,36 @@
 .dl-seg button[aria-pressed="true"]{background:var(--acc);color:#0B0B0D}
 
 /* ---------- workout ---------- */
-.dl-bigck{width:40px;height:40px;fill:none;stroke:var(--acc);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .dl-golink{margin-top:12px;padding:7px 14px;font-size:13px}
-.dl-week{display:flex;justify-content:space-between;margin-top:16px;padding-top:12px;border-top:1px solid var(--ln)}
-.dl-week span{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--mut)}
-.dl-week b{font-weight:600}
-.dl-week i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ln)}
-.dl-week .due i{border-color:var(--acc)}
-.dl-week .on i{background:var(--acc);border-color:var(--acc);box-shadow:0 0 8px var(--acc)}
-.dl-week .miss i{border-style:dashed;border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
-.dl-week .rest i{opacity:.5}
-.dl-week .now b{color:var(--ink2)}
 
 /* Inside a section of your own: the card brings its own frame */
 .dl-embed{margin:-4px}
+
+/* habits: segment bars (each tap lights a segment) */
+.dl-hrow{display:flex;align-items:center;gap:10px;min-height:28px}
+.dl-hrow .dl-hn{flex:1;font-size:16px;font-weight:500}
+.dl-hrow .dl-x{width:28px;height:28px}
+.dl-segs{display:flex;gap:6px;width:100%;background:none;border:0;padding:4px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dl-segs i{flex:1;height:14px;border-radius:999px;background:var(--ln);transition:background .2s,box-shadow .2s}
+.dl-segs i.on{background:var(--acc);box-shadow:0 0 10px color-mix(in srgb,var(--acc) 75%,transparent)}
+.dl-segs:active{transform:scale(.99)}
+.dl-hsub{font-size:12px;color:var(--mut)}
+.dl-off .dl-segs{opacity:.5}
+
+/* water: neon circle */
+.dl-neon{overflow:visible}
+.dl-neon .dl-rin b{font-size:30px}
+.dl-neon .dl-rin small{font-size:10px}
+.dl-water .dl-wbody{flex:1}
+
+/* workout: this week's plan as pills, streak in weeks */
+.dl-wobig{margin-top:4px}
+.dl-pills{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 6px}
+.dl-pill2{min-width:68px;height:44px;padding:0 14px;border-radius:14px;border:1.5px solid var(--acc);background:none;color:var(--ink2);font-weight:600;font-size:14px;cursor:pointer}
+.dl-pill2.on{background:var(--acc);color:#0B0B0D;box-shadow:0 0 14px color-mix(in srgb,var(--acc) 65%,transparent)}
+.dl-pill2.now:not(.on){border-color:var(--ink2)}
+.dl-pill2:disabled{opacity:.4;cursor:default}
+.dl-wofoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:12px}
+.dl-wostreak{font-size:13px;color:var(--acc);font-weight:600}
+.dl-wofoot .dl-golink{margin-top:0}
+.dl-grid .dl-card .dl-wbody,.dl-grid .dl-card .dl-hl{margin-block:auto}
