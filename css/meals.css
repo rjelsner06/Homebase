@@ -56,3 +56,6 @@
 .ml-split{display:flex;height:12px;border-radius:99px;overflow:hidden;margin:10px 0 4px}.ml-split i{display:block;height:100%}
 .ml-avg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.ml-avg div{background:#121212;border-radius:12px;padding:10px}.ml-avg small{color:var(--muted);display:block}.ml-avg b{font:400 26px var(--f-display)}
 .ml-guide summary{cursor:pointer;font-weight:600;color:var(--pc)}.ml-guide ol{padding-left:20px;line-height:1.55}.ml-guide pre{background:#080808;border:1px solid #2a2a2a;border-radius:10px;padding:10px;overflow:auto;margin:6px 0;user-select:all}
+.ml-stat{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 0;font-size:13px}.ml-stat i{width:10px;height:10px;border-radius:50%;background:#777}
+.ml-stat.green i{background:#4ADE80;box-shadow:0 0 8px #4ADE80}.ml-stat.amber i{background:#FACC15}.ml-stat.red i{background:#F87171}
+.ml-stat small{flex-basis:100%;color:var(--muted);font-size:12px}
