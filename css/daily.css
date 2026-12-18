@@ -1,7 +1,10 @@
 /* Homebase: TODAY (js/daily.js): quick log, habit check-in, water, workout.
    Mono look: dark cards, one accent color per block (--acc), a soft glowing border in that color.
    Every block is self-contained (.dl-card), so it can be dropped into any layout. */
-.dl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.dl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.dl-grid>[data-daily]{display:flex;flex-direction:column}
+.dl-grid>[data-daily]>.dl-card{flex:1;display:flex;flex-direction:column}
+.dl-grid .dl-week{margin-top:auto}
 .dl-span{grid-column:1/-1}
 @media (max-width:980px){.dl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.dl-grid{grid-template-columns:1fr}}
