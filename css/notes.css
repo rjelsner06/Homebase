@@ -164,3 +164,58 @@ body.pg-notes .foot{display:none}
 .nc-del:hover{background:var(--bad);color:#fff}
 .nc-del:focus-visible{opacity:1;outline:2px solid var(--bad);outline-offset:2px}
 @media (hover:none){.nc-del{opacity:.92;transform:none;width:28px;height:28px}}
+/* ---- editor additions: folder picker, collapse arrows, zoom, images, symbols, alignment ---- */
+.nf-tg{flex:none;width:22px;height:26px;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0;border-radius:6px}
+.nf-tg.ph{cursor:default}
+.nf-tg svg{width:13px;height:13px;transition:transform .15s}
+.nf-tg.open svg{transform:rotate(90deg)}
+.nf-tg:hover{color:var(--ink);background:var(--line)}
+.nf-b{padding-left:2px}
+#nt-subs{border-radius:999px}
+#nt-subs.on{background:color-mix(in srgb,var(--h-notes) 15%,transparent);color:var(--h-notes);border-color:transparent}
+#nt-subs[hidden]{display:none}
+.nt-fpick{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--tile-2);border-radius:999px;padding:5px 10px;font-size:13px;max-width:240px;cursor:pointer;color:var(--ink)}
+.nt-fpick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nt-fpick svg{width:15px;height:15px;flex:none;color:var(--h-notes)}
+.nt-fpick svg.cv{width:12px;height:12px;color:var(--muted)}
+.nt-fpick:hover{border-color:var(--h-notes)}
+/* cascading folder menu */
+.nt-cm{position:fixed;z-index:90;background:var(--tile);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.25),0 0 0 1px var(--line);padding:6px;min-width:190px;display:flex;flex-direction:column}
+.cm-h{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:4px 10px 6px}
+.cm-w{position:relative}
+.cm-i{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;padding:7px 10px;border-radius:8px;font-size:14px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.cm-i svg{width:15px;height:15px;color:var(--h-notes);flex:none}
+.cm-i span{flex:1}
+.cm-i:hover,.cm-i:focus-visible,.cm-w:hover > .cm-i{background:var(--tile-2)}
+.cm-i.on{font-weight:700;color:var(--h-notes)}
+.cm-ar{font-style:normal;font-size:18px;line-height:1;color:var(--muted);padding:0 2px 0 10px}
+.cm-sub{display:none;position:absolute;left:calc(100% - 4px);top:-6px;background:var(--tile);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.25),0 0 0 1px var(--line);padding:6px;min-width:190px;flex-direction:column;z-index:1}
+.cm-sub.l{left:auto;right:calc(100% - 4px)}
+.cm-w:hover > .cm-sub,.cm-w.open > .cm-sub{display:flex}
+.cm-here{font-weight:600;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;margin-bottom:4px}
+@media (hover:hover){.cm-here{display:none}}
+@media (hover:none){.cm-w.open > .cm-sub{position:static;box-shadow:none;padding:0 0 0 12px;min-width:0}}
+/* zoom */
+.nt-zoom{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--tile-2);overflow:hidden}
+.nt-zoom[hidden]{display:none}
+.nt-zoom button{border:0;background:none;height:30px;min-width:30px;cursor:pointer;color:var(--ink);font-size:15px;font-weight:600;padding:0 6px}
+.nt-zoom button:hover{background:var(--line)}
+#nt-zpct{font-size:12.5px;font-family:var(--f-mono);min-width:50px}
+.notes.full .nt-page{zoom:var(--ntz,1)}
+/* default text is 12 pt */
+.nt-body{font-size:16px}
+.nc-mini{font-size:16px}
+/* pictures */
+.nt-body img{max-width:100%;height:auto;border-radius:4px;vertical-align:bottom}
+#nt-body img.sel{outline:2px solid var(--h-notes);outline-offset:1px}
+#nt-body.img-rz{cursor:nwse-resize}
+.nt-body sub,.nt-body sup{font-size:.75em;line-height:0}
+/* symbols and alignment pop-ups */
+.nt-pop[data-kind="chars"]{width:318px}
+.nt-pop .chars{display:flex;flex-wrap:wrap;gap:2px}
+.nt-pop .chars button{width:30px;height:30px;border:0;background:var(--tile-2);border-radius:7px;cursor:pointer;font-size:16px;color:var(--ink);font-family:Georgia,"Times New Roman",serif}
+.nt-pop .chars button:hover{background:color-mix(in srgb,var(--h-notes) 22%,transparent)}
+.nt-pop .seg{display:flex;gap:2px;background:var(--tile-2);border-radius:9px;padding:2px}
+.nt-pop .seg button{flex:1;border:0;background:none;border-radius:7px;padding:5px 6px;font-size:12.5px;cursor:pointer;color:var(--ink);white-space:nowrap}
+.nt-pop .seg button:hover{background:var(--line)}
+.nt-pop[data-kind="spacing"]{min-width:240px}
