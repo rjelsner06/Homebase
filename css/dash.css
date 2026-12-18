@@ -2,28 +2,32 @@
    card's color (--c), Instrument Serif numbers, fine tick dials. Always dark, whatever the app theme.
    Every class starts with ds- so nothing leaks into the other pages. */
 html{--ds-navw:232px}
-#pg-dash{--ds-bg:#070707;--ds-ink:#F2F2F2;--ds-mut:#8A8A8A;--ds-line:#232323;--ds-tile:#0E0E0E;
+html,#pg-dash{--ds-bg:#070707;--ds-ink:#F2F2F2;--ds-mut:#8A8A8A;--ds-line:#232323;--ds-tile:#0E0E0E;
   --ds-serif:"Instrument Serif",Georgia,serif;--ds-sans:"Inter",system-ui,-apple-system,sans-serif;--ds-mono:"JetBrains Mono",ui-monospace,monospace;--ds-navw:232px;
   color:var(--ds-ink);font-family:var(--ds-sans);font-size:14px;line-height:1.4}
-html:has(body.pg-dash){background:#070707;color-scheme:dark}
-body.pg-dash{background:radial-gradient(60% 50% at 85% -10%,rgba(251,146,60,.16),transparent 70%),radial-gradient(40% 40% at 10% 110%,rgba(167,139,250,.08),transparent 70%),#070707;background-attachment:fixed}
-body.pg-dash .wrap{max-width:1480px}
 #pg-dash button{font-family:inherit}
 #pg-dash a{color:inherit;text-decoration:none}
 
-/* ---------- left menu (wide screens only; the top bar is used on phones) ---------- */
-.ds-nav,.ds-tog{display:none}
+/* ---------- left menu: the only navigation, on every page ---------- */
+body{background:radial-gradient(60% 50% at 85% -10%,rgba(251,146,60,.14),transparent 70%),radial-gradient(40% 40% at 10% 110%,rgba(167,139,250,.07),transparent 70%),#070707;background-attachment:fixed}
+html{background:#070707}
+body .wrap{max-width:1480px}
+body .wrap > header.top,body #linkrow{display:none}
+.ds-nav{display:flex;position:fixed;inset:0 auto 0 0;width:var(--ds-navw);flex-direction:column;gap:3px;padding:20px 14px;z-index:30;overflow-y:auto;
+  background:rgba(12,12,12,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-right:1px solid rgba(255,255,255,.06);transition:transform .25s;transform:translateX(-100%)}
+.ds-nav::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;opacity:.8;background:linear-gradient(90deg,#FB923C,#F472B6,#A78BFA,#38BDF8,#4ADE80)}
+.ds-tog{display:grid;place-items:center;position:fixed;top:14px;left:14px;z-index:31;width:36px;height:36px;border-radius:10px;border:1px solid #2A2A2A;background:#151515;color:var(--muted);cursor:pointer;transition:left .25s}
+.ds-tog svg{width:17px;height:17px}
+body{padding-top:62px}
+html.ds-open .ds-nav{transform:none}
+html.ds-open .ds-tog{left:calc(var(--ds-navw) - 50px)}
 @media (min-width:1020px){
-  body.pg-dash{padding-left:calc(var(--ds-navw) + 26px);transition:padding-left .25s}
-  html.ds-closed body.pg-dash{padding-left:84px}
-  body.pg-dash .wrap > header.top,body.pg-dash #linkrow{display:none}
-  .ds-nav{display:flex;position:fixed;inset:0 auto 0 0;width:var(--ds-navw);flex-direction:column;gap:3px;padding:20px 14px;z-index:30;overflow-y:auto;
-    background:rgba(12,12,12,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-right:1px solid rgba(255,255,255,.06);transition:transform .25s}
-  .ds-nav::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;opacity:.8;background:linear-gradient(90deg,#FB923C,#F472B6,#A78BFA,#38BDF8,#4ADE80)}
+  body{padding-top:20px;padding-left:calc(var(--ds-navw) + 26px);transition:padding-left .25s}
+  html.ds-closed body{padding-left:84px}
+  .ds-nav{transform:none}
   html.ds-closed .ds-nav{transform:translateX(-100%)}
-  .ds-tog{display:grid;place-items:center;position:fixed;top:18px;left:calc(var(--ds-navw) - 50px);z-index:31;width:34px;height:34px;border-radius:10px;border:1px solid #2A2A2A;background:#151515;color:var(--ds-mut);cursor:pointer;transition:left .25s}
+  .ds-tog{left:calc(var(--ds-navw) - 50px)}
   html.ds-closed .ds-tog{left:22px}
-  .ds-tog svg{width:17px;height:17px}
 }
 .ds-brand{display:flex;align-items:center;gap:10px;font-family:var(--ds-serif);font-size:25px;margin:0 0 18px 6px}
 .ds-brand i{width:28px;height:28px;border-radius:9px;background:conic-gradient(from 200deg,#FB923C,#F472B6,#A78BFA,#38BDF8,#4ADE80,#FB923C)}
@@ -246,3 +250,4 @@ body.pg-dash .wrap{max-width:1480px}
 .ds-pbtns{display:flex;gap:8px;flex-wrap:wrap}
 .ds-pbtns button{border-radius:999px;padding:8px 14px;border:1.5px solid rgba(129,140,248,.55);background:rgba(129,140,248,.08);color:var(--ds-ink);font-weight:600;cursor:pointer}
 .ds-pbtns .ds-ghost{border-color:#2E2E2E;background:none;color:var(--ds-mut)}
+.ds-nav a,.ds-nav a:hover{text-decoration:none}

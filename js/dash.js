@@ -314,25 +314,36 @@ const Dash = (() => {
   /* =====================================================================
      PAGE: left menu, top bar (with the quick log), grid
      ===================================================================== */
+  const isCur = h => { const c = (location.hash || "#dash").split("/").slice(0, h.startsWith("#s/") ? 2 : 1).join("/"); return c === h; };
   function navHTML(){
     const L = Sections.list().filter(s => s.place !== "hidden");
     return `<div class="ds-brand"><i></i>Homebase</div>
-      ${L.map(s => `<a href="${esc(s.href)}" class="${s.id === "dash" ? "on" : ""}" style="--k:var(--${s.color || "c1"}, #888)">${Sections.iconHTML(s)}<span>${esc(s.name)}</span>${Sections.count(s.id) ? `<em>${Sections.count(s.id)}</em>` : ""}</a>`).join("")}
-      <div class="ds-navb"><button type="button" data-dsnav="add">+ Add item</button><button type="button" data-dsnav="settings">Settings</button></div>`;
+      ${L.map(s => `<a href="${esc(s.href)}" class="${isCur(s.href) ? "on" : ""}" style="--k:var(--${s.color || "c1"}, #888)">${Sections.iconHTML(s)}<span>${esc(s.name)}</span>${Sections.count(s.id) ? `<em>${Sections.count(s.id)}</em>` : ""}</a>`).join("")}
+      <div class="ds-navb"><button type="button" data-dsnav="add">+ Add item</button><button type="button" data-dsnav="import">Import schedule</button><button type="button" data-dsnav="settings">Settings</button></div>`;
   }
   function build(){
-    box.insertAdjacentHTML("afterbegin", `<button type="button" class="ds-tog" data-dsnav="toggle" aria-label="Open or close the menu" title="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button><nav class="ds-nav" aria-label="Sections"></nav>`);
+    document.body.insertAdjacentHTML("afterbegin", `<button type="button" class="ds-tog" data-dsnav="toggle" aria-label="Open or close the menu" title="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button><nav class="ds-nav" aria-label="Sections"></nav>`);
     root.innerHTML = `<div class="ds-top"><h1 class="ds-h1"></h1><div class="ds-ql" data-daily="qbar">${Daily.html("qbar")}</div><button type="button" class="ds-add" data-dsnav="add">+ Add</button></div><div class="ds-grid"></div>`;
     try { if (localStorage.getItem(NAV_KEY) === "1") document.documentElement.classList.add("ds-closed"); } catch(e){}
   }
   let queued = false;
+  function drawNav(){ const n = document.querySelector(".ds-nav"); if (n) n.innerHTML = navHTML(); document.documentElement.classList.remove("ds-open"); }
+  addEventListener("hashchange", drawNav);
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-dsnav]"); if (!b || box.contains(b)) return;
+    const k = b.dataset.dsnav;
+    if (k === "toggle"){ const wide = matchMedia("(min-width:1020px)").matches; if (wide){ const c = document.documentElement.classList.toggle("ds-closed"); try { localStorage.setItem(NAV_KEY, c ? "1" : "0"); } catch(e){} } else document.documentElement.classList.toggle("ds-open"); }
+    else if (k === "add") $("#btn-add").click();
+    else if (k === "settings") $("#btn-settings").click();
+    else if (k === "import") $("#btn-import-top").click();
+  });
   function render(){
+    drawNav();
     if (typeof page === "undefined" || page !== "dash"){ return; }
     const a = document.activeElement;
     if (a && root.querySelector(".ds-grid").contains(a) && a.matches("input")){ queued = true; return; }
     const t = todayS(), wd = new Date().toLocaleDateString(undefined, {weekday:"long"});
     root.querySelector(".ds-h1").innerHTML = `${wd} <em>plan</em>`;
-    box.querySelector(".ds-nav").innerHTML = navHTML();
     root.querySelector(".ds-grid").innerHTML = bannerHTML(t) + summaryHTML(t) + dueHTML(t) + checkHTML(t) + sleepHTML(t) + weightHTML(t) + trainingHTML(t) + bigHTML(t) + goalsHTML() + pianoHTML(t);
     const f = root.querySelector("[data-dsgoalform] input"); if (f) f.focus();
   }

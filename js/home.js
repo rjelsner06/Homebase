@@ -806,14 +806,14 @@ addEventListener("resize", closeMore);
  
 /* ---------- pages (hash routing) ----------
    #home, #notes, … are the built-in sections; #s/<id> is a section of your own (js/sections.js). */
-const PAGES = ["dash","home","todo","notes","items","deleted","grocery","lifts","today"];
-let page = "home";
+const PAGES = ["dash","todo","notes","items","deleted","grocery","lifts","today"];
+let page = "dash";
 function route(){
   const [p, sub] = location.hash.slice(1).split("/");
   if (ready && checkSetupLink()) return;
   if (p === "link" && sub && ready) setTimeout(() => openLink(decodeURIComponent(sub), true), 0);
-  if (p === "item" && sub && ready){ history.replaceState(null, "", "#home"); setTimeout(() => openDetail(decodeURIComponent(sub)), 0); }
-  page = p === "s" && sub ? "sec" : PAGES.includes(p) ? p : p ? "home" : "dash";   // no hash: the Dashboard
+  if (p === "item" && sub && ready){ history.replaceState(null, "", "#dash"); setTimeout(() => openDetail(decodeURIComponent(sub)), 0); }
+  page = p === "s" && sub ? "sec" : PAGES.includes(p) ? p : "dash";   // no hash: the Dashboard
   if (page === "todo" && sub) todoState.list = (sub === "history" || SMART.some(s => s.k === sub)) ? sub : "all";
   document.body.className = "pg-" + page;
   if (page !== "sec" && page !== "lifts") document.title = "Homebase";

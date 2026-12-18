@@ -61,7 +61,6 @@ const Sections = (() => {
   /* Built-in sections. "lock": always in the bar (Home). Order here is the default order. */
   const BUILTIN = [
     {id:"dash",    name:"Dashboard",icon:"i:grid",     place:"main", lock:true},
-    {id:"home",    name:"Home",     icon:"i:home",     place:"main"},
     {id:"today",   name:"Today",    icon:"i:pulse",    place:"main"},
     {id:"notes",   name:"Notes",    icon:"i:notes",    place:"main"},
     {id:"grocery", name:"Grocery",  icon:"i:cart",     place:"main"},
@@ -449,7 +448,7 @@ const Sections = (() => {
     const id = sx && sx.id, s = id && get(id); if (!s || s.builtin) return;
     if (!(await confirmBox({title:`Delete “${s.name}”?`, body:"The section is removed on all your devices. The notes, links and apps it showed are not deleted.", ok:"Delete"}))) return;
     const d = raw(id); SecStore.del(id); $("#dlg-sx").close();
-    if (cur === id) location.hash = "#home";
+    if (cur === id) location.hash = "#dash";
     toast(`Deleted “${trunc(s.name, 28)}”`, () => SecStore.put(id, d));
   };
   $("#dlg-sx").addEventListener("close", () => { sx = null; });
