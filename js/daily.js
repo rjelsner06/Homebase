@@ -114,7 +114,7 @@ const Daily = (() => {
     return {...base, type:"note"};
   }
   const parse = raw => String(raw || "").split(/\s*[;,]\s*(?!\d)|\s+\+\s+/).map(parseOne).filter(Boolean);
-  const TAG = {water:["Water","#38BDF8"], sleep:["Sleep","#A78BFA"], weight:["Weight","#2DD4BF"], workout:["Workout","#F43F5E"], habit:["Habit","#22C55E"], spend:["Spending","#FACC15"], note:["Note","#94A3B8"]};
+  const TAG = {water:["Water","#3B82F6"], sleep:["Sleep","#A78BFA"], weight:["Weight","#2DD4BF"], workout:["Workout","#F43F5E"], habit:["Habit","#22C55E"], spend:["Spending","#FACC15"], note:["Note","#94A3B8"]};
   function describe(a){
     const when = a.date !== todayS() ? " · yesterday" : "";
     const what = a.type === "water" ? `+${vol(a.ml)}` : a.type === "sleep" ? `${num(a.h)} h` : a.type === "weight" ? `${num(a.w)} ${a.unit}`
@@ -266,14 +266,14 @@ const Daily = (() => {
   function waterHTML(){
     const t = todayS(), d = day(t), c = cfg(), frac = d.water / c.waterGoal, glasses = Math.round(d.water / c.glass * 10) / 10;
     const unitV = ml => c.wunit === "oz" ? Math.round(ml / OZ) : ml;
-    return `<section class="dl-card dl-water" style="--acc:#38BDF8" aria-label="Water, ${vol(d.water)} of ${vol(c.waterGoal)}">
-      ${head("#38BDF8", "Water", `<button type="button" class="dl-link" data-dact="watedit">${wat.edit ? "Done" : "Goal"}</button>`)}
+    return `<section class="dl-card dl-water" style="--acc:#3B82F6" aria-label="Water, ${vol(d.water)} of ${vol(c.waterGoal)}">
+      ${head("#3B82F6", "Water", `<button type="button" class="dl-link" data-dact="watedit">${wat.edit ? "Done" : "Goal"}</button>`)}
       ${wat.edit ? `<div class="dl-wset">
         <label>Daily goal <input type="number" min="1" inputmode="numeric" value="${unitV(c.waterGoal)}" data-dact="watgoal"> ${c.wunit === "oz" ? "oz" : "mL"}</label>
         <label>One tap <input type="number" min="1" inputmode="numeric" value="${unitV(c.glass)}" data-dact="watglass"> ${c.wunit === "oz" ? "oz" : "mL"}</label>
         <span class="dl-seg" role="group" aria-label="Unit"><button type="button" data-dact="watunit" data-v="ml" aria-pressed="${c.wunit !== "oz"}">mL</button><button type="button" data-dact="watunit" data-v="oz" aria-pressed="${c.wunit === "oz"}">oz</button></span></div>` : `
       <div class="dl-wbody">
-        <button type="button" class="dl-wring" data-dact="water" data-v="1" aria-label="Add ${vol(c.glass)}">${neon(frac, "#38BDF8", c.wunit === "oz" ? `<b>${Math.round(d.water / OZ)}</b><small>of ${Math.round(c.waterGoal / OZ)} oz</small>` : `<b>${num(glasses)}</b><small>of ${num(c.waterGoal / c.glass)} glasses</small>`)}</button>
+        <button type="button" class="dl-wring" data-dact="water" data-v="1" aria-label="Add ${vol(c.glass)}">${neon(frac, "#3B82F6", c.wunit === "oz" ? `<b>${Math.round(d.water / OZ)}</b><small>of ${Math.round(c.waterGoal / OZ)} oz</small>` : `<b>${num(glasses)}</b><small>of ${num(c.waterGoal / c.glass)} glasses</small>`)}</button>
         <div class="dl-wside">
           <div class="dl-wbtns"><button type="button" class="dl-go" data-dact="water" data-v="1">+ ${vol(c.glass)}</button><button type="button" class="dl-ghost" data-dact="water" data-v="-1" aria-label="Take ${vol(c.glass)} off"${d.water ? "" : " disabled"}>−</button></div>
           <p class="dl-sub">${frac >= 1 ? "Goal reached 🎉" : `${vol(Math.max(0, c.waterGoal - d.water))} to go · ${Math.round(frac * 100)}%`}</p></div>
