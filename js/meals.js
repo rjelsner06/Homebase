@@ -35,7 +35,7 @@ const Meals = (() => {
   ];
   const KEYS = NUT.map(n => n[0]);
   const COL = {k:"#FACC15", p:"#F472B6", c:"#38BDF8", f:"#FB923C"};
-  const UNITS = ["each", "cup", "tbsp", "tsp", "oz", "g", "lb", "ml", "slice", "handful", "serving"];
+  const UNITS = ["each", "cup", "tbsp", "tsp", "oz", "g", "lb", "ml", "slice", "handful", "scoop", "serving"];
 
   /* ---------------- food list + parser live in js/foods.js (FoodLib) ---------------- */
   const r1 = n => Math.round(n * 10) / 10;
