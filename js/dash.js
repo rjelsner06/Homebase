@@ -90,7 +90,7 @@ const Dash = (() => {
      ===================================================================== */
   const BIG = new Set(["Exam", "Project"]);
   function dueLists(t){
-    const open = Store.all().filter(r => isTodo(r) && !r.completed && !BIG.has(r.type) && !st.hiding.has(r.id)).sort(listSort);
+    const open = Store.all().filter(r => isTodo(r) && !r.completed && !st.hiding.has(r.id)).sort(listSort);
     const t1 = addDays(t, 1), t7 = addDays(t, 7);
     return [open.filter(r => r.date <= t), open.filter(r => r.date === t1), open.filter(r => r.date > t1 && r.date <= t7), open.filter(r => r.date > t7)];
   }
@@ -153,6 +153,8 @@ const Dash = (() => {
      Bed and wake are hours on one scale: 23.5 = 11:30 PM, 24.25 = 12:15 AM, 31 = 7:00 AM.
      ===================================================================== */
   const tval = x => { x = ((x % 24) + 24) % 24; let h = Math.floor(x + 1e-6), m = Math.round((x - h) * 60); if (m === 60){ h = (h + 1) % 24; m = 0; } return pad(h) + ":" + pad(m); };
+  const tparts = x => { x = ((x % 24) + 24) % 24; let h = Math.floor(x + 1e-6), m = Math.round((x - h) * 60); if (m === 60){ h = (h + 1) % 24; m = 0; } return {h:(h % 12) || 12, m, pm:h >= 12}; };
+  const tbox = (x, k) => { const p = tparts(x); return `<div class="ds-tin" data-sw="${k}"><input class="ds-hh" inputmode="numeric" maxlength="2" data-swh="${k}" aria-label="Hour" value="${p.h}">:<input class="ds-mm" inputmode="numeric" maxlength="2" data-swm="${k}" aria-label="Minutes" value="${pad(p.m)}"><button type="button" class="ds-ap" data-swap="${k}" aria-label="AM or PM">${p.pm ? "PM" : "AM"}</button></div>`; };
   const r5 = x => Math.round(x * 12) / 12;
   function usual(t){
     const B = [], W = [];
@@ -173,16 +175,15 @@ const Dash = (() => {
     if (!st.sw) st.sw = typeof d.bed === "number" && typeof d.wake === "number" ? {bed:d.bed, wake:d.wake} : usual(t);
     const o = st.sw;
     return card("sleep", "#818CF8", "Sleep", st.sleepEdit ? `<button type="button" class="ds-link" data-dssleep="cancel">Cancel</button>` : "",
-      `<div class="ds-tt"><div class="bed"><small>🌙 Bed</small><input type="time" class="ds-tin" data-swt="bed" data-sw="bed" step="300" aria-label="Bedtime, type a time" value="${tval(o.bed)}"><span><button type="button" data-swk="bed" data-swd="-1" aria-label="Bedtime 5 minutes earlier">−</button><button type="button" data-swk="bed" data-swd="1" aria-label="Bedtime 5 minutes later">+</button></span></div>
-        <div class="wake"><small>☀️ Wake</small><input type="time" class="ds-tin" data-swt="wake" data-sw="wake" step="300" aria-label="Wake time, type a time" value="${tval(o.wake)}"><span><button type="button" data-swk="wake" data-swd="-1" aria-label="Wake time 5 minutes earlier">−</button><button type="button" data-swk="wake" data-swd="1" aria-label="Wake time 5 minutes later">+</button></span></div></div>
+      `<div class="ds-tt"><div class="bed"><small>🌙 Bed</small>${tbox(o.bed, "bed")}<span><button type="button" data-swk="bed" data-swd="-1" aria-label="Bedtime 5 minutes earlier">−</button><button type="button" data-swk="bed" data-swd="1" aria-label="Bedtime 5 minutes later">+</button></span></div>
+        <div class="wake"><small>☀️ Wake</small>${tbox(o.wake, "wake")}<span><button type="button" data-swk="wake" data-swd="-1" aria-label="Wake time 5 minutes earlier">−</button><button type="button" data-swk="wake" data-swd="1" aria-label="Wake time 5 minutes later">+</button></span></div></div>
       <div class="ds-snote">Usual = last week's average</div>
       <div class="ds-srow"><span class="ds-dur" data-sw="dur">${hm(o.wake - o.bed)}</span><button type="button" class="ds-save" data-dssleep="save">Save ✓</button></div>`);
   }
   function swStep(k, dir){
     const o = st.sw; if (!o) return;
     const s = dir / 12; o[k] = r5(o[k] + s); if (o.wake - o.bed < .5 || o.wake - o.bed > 16) o[k] = r5(o[k] - s);
-    const w = root.querySelector('[data-sw="bed"]'); if (!w) return;
-    w.value = tval(o.bed); root.querySelector('[data-sw="wake"]').value = tval(o.wake); root.querySelector('[data-sw="dur"]').textContent = hm(o.wake - o.bed);
+    swPaint();
   }
 
   /* =====================================================================
@@ -315,7 +316,7 @@ const Dash = (() => {
   /* =====================================================================
      PAGE: left menu, top bar (with the quick log), grid
      ===================================================================== */
-  const GROUP = {dash:"Daily", cal:"", today:"", todo:"", track:"Track",
+  const GROUP = {dash:"Daily", cal:"", today:"", todo:"", track:"Track", meals:"",
     deadlines:"Plan", goals:"", grocery:"", readlist:"", wishlist:"", notes:"More", money:"", career:"", items:"", deleted:""};
   { let g = ""; for (const k of Object.keys(GROUP)){ if (GROUP[k]) g = GROUP[k]; else GROUP[k] = g; } }
   const ORD = Object.keys(GROUP), CORE = ["dash", "cal", "today", "todo", "track", "grocery", "notes"];   // always in the menu, even if hidden in Settings
@@ -365,13 +366,26 @@ const Dash = (() => {
 
   /* ---------- events ---------- */
   const putDay = (s, d) => Daily.putDay(s, d);
-  box.addEventListener("change", e => {
-    const i = e.target.closest("[data-swt]"); if (!i || !st.sw || !i.value) return;
-    const [hh, mm] = i.value.split(":").map(Number), h = hh + mm / 60, k = i.dataset.swt, o = st.sw, old = o[k];
-    o[k] = r5(k === "bed" ? (h >= 12 ? h : h + 24) : h + 24);
-    if (o.wake - o.bed < .5 || o.wake - o.bed > 16){ o[k] = old; toast("That makes the sleep shorter than 30 minutes or longer than 16 hours, so I kept the old time."); }
-    swStep(k, 0);
-  });
+  function swRead(k){
+    const hh = root.querySelector(`[data-swh="${k}"]`), mm = root.querySelector(`[data-swm="${k}"]`), ap = root.querySelector(`[data-swap="${k}"]`), o = st.sw;
+    const h = parseInt(hh.value, 10), m = parseInt(mm.value, 10);
+    if (!(h >= 1 && h <= 12) || !(m >= 0 && m <= 59)){ swPaint(); return; }
+    const tod = ((h % 12) + (ap.textContent === "PM" ? 12 : 0) + m / 60), wtod = ((o.wake % 24) + 24) % 24, btod = ((o.bed % 24) + 24) % 24;
+    if (k === "bed"){ o.bed = r5(tod >= 12 ? tod : tod + 24); const gap = ((wtod - r5(tod) + 24) % 24) || 24; o.wake = r5(o.bed + gap); }
+    else { const gap = ((tod - btod + 24) % 24) || 24; o.wake = r5(o.bed + gap); }
+    swPaint();
+  }
+  function swPaint(){   // update the fields in place (never replace them, so focus and typing survive)
+    const o = st.sw; if (!o || !root.querySelector('[data-sw="bed"]')) return;
+    for (const k of ["bed", "wake"]){
+      const p = tparts(o[k]), set = (sel, v) => { const el = root.querySelector(sel); if (el && el !== document.activeElement) el.value = v; };
+      set(`[data-swh="${k}"]`, String(p.h)); set(`[data-swm="${k}"]`, pad(p.m)); root.querySelector(`[data-swap="${k}"]`).textContent = p.pm ? "PM" : "AM";
+    }
+    root.querySelector('[data-sw="dur"]').textContent = hm(o.wake - o.bed);
+  }
+  box.addEventListener("change", e => { const i = e.target.closest("[data-swh],[data-swm]"); if (i && st.sw) swRead(i.dataset.swh || i.dataset.swm); });
+  box.addEventListener("focusin", e => { if (e.target.matches(".ds-hh,.ds-mm")) e.target.select(); });
+  box.addEventListener("click", e => { const b = e.target.closest("[data-swap]"); if (!b || !st.sw) return; b.textContent = b.textContent === "PM" ? "AM" : "PM"; swRead(b.dataset.swap); });
   box.addEventListener("click", e => {
     const q = sel => e.target.closest(sel);
     let b;

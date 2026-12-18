@@ -9,7 +9,7 @@ const Trends = (() => {
     water:  {name:"Water",  color:"#38BDF8", unit:"oz",  goal:() => Daily.cfg().waterGoal / OZ, val:d => d.water ? d.water / OZ : null, agg:"avg"},
     sleep:  {name:"Sleep",  color:"#818CF8", unit:"h",   goal:() => 8,  val:d => d.sleep != null ? d.sleep : null, agg:"avg"},
     weight: {name:"Weight", color:"#F472B6", unit:"",    val:d => d.weight != null ? d.weight : null, agg:"avg"},
-    meals:  {name:"Meals",  color:"#FACC15", unit:"meals", val:d => { const n = Object.values(d.meals || {}).filter(Boolean).length; return n || null; }, agg:"avg"},
+    meals:  {name:"Meals",  color:"#FACC15", unit:"kcal", val:(d, s) => { const k = typeof Meals !== "undefined" ? Meals.dayTotals(s).k : 0; return k ? Math.round(k) : null; }, agg:"avg"},
     piano:  {name:"Piano",  color:"#4ADE80", unit:"min", val:d => habitMin(d, "piano") || null, agg:"sum", habit:"piano"},
     reading:{name:"Reading",color:"#FB923C", unit:"min", val:d => habitMin(d, "read") || null, agg:"sum", habit:"read"},
     habits: {name:"Habits", color:"#A3E635", unit:"done", val:d => { const n = Object.keys(d.habits || {}).filter(k => d.habits[k]).length; return n || null; }, agg:"avg"},
@@ -21,7 +21,7 @@ const Trends = (() => {
 
   function series(m, n){
     const t = todayS(), pts = [];
-    for (let i = n - 1; i >= 0; i--){ const s = addDays(t, -i), v = m.val(Daily.day(s)); pts.push({s, v}); }
+    for (let i = n - 1; i >= 0; i--){ const s = addDays(t, -i), v = m.val(Daily.day(s), s); pts.push({s, v}); }
     return pts;
   }
   function chart(pts, color, goal){
@@ -125,14 +125,14 @@ const Trends = (() => {
     if (id === "track") return renderTrack(host);
     document.body.style.setProperty("--pc", m ? m.color : soon ? soon[1] : "#FB923C");
     if (!m){ const [n] = soon || [id];
-      host.innerHTML = `<div class="tile"><h2 class="tr-h">${esc(n)}</h2><p class="note">This page is a placeholder. It's in the menu so it's ready to be built next.</p></div>`; return; }
+      host.innerHTML = `<div class="tile"><div class="tr-top"><a class="btn small tr-back" href="#track">← Track</a><h2 class="tr-h">${esc(n)}</h2></div><p class="note">This page is a placeholder. It's in the menu so it's ready to be built next.</p></div>`; return; }
     const pts = series(m, range), vs = pts.filter(p => p.v != null).map(p => p.v), days = vs.length;
     const unit = id === "weight" ? (Daily.day(todayS()).wunit || "lb") : m.unit;
     const tot = vs.reduce((a, b) => a + b, 0), avg = days ? tot / days : 0;
     const last = [...pts].reverse().find(p => p.v != null);
     const first = pts.find(p => p.v != null), delta = first && last ? last.v - first.v : 0;
     const goal = m.goal ? m.goal() : null;
-    host.innerHTML = `<div class="tile tr-card"><div class="tr-top"><h2 class="tr-h">${m.name} <em>trend</em></h2>
+    host.innerHTML = `<div class="tile tr-card"><div class="tr-top"><a class="btn small tr-back" href="#track">← Track</a><h2 class="tr-h">${m.name} <em>trend</em></h2>
       <div class="seg" role="group" aria-label="Range">${[7, 30, 90].map(n => `<button type="button" data-trr="${n}" aria-pressed="${n === range}">${n} days</button>`).join("")}</div></div>
       <div class="tr-stats">${stat("Latest", last ? f1(last.v) + " " + unit : "none", m.color)}${stat("Average / day logged", days ? f1(avg) + " " + unit : "none", m.color)}
       ${m.agg === "sum" ? stat("Total", f1(tot) + " " + unit, m.color) : stat("Change", days > 1 ? (delta > 0 ? "+" : "") + f1(delta) + " " + unit : "none", m.color)}${stat("Days logged", days + " of " + range, m.color)}</div>
