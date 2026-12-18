@@ -1,23 +1,23 @@
-/* Goals page: hot magenta on black (the one page that is meant to feel important). Uses the whole page width. */
-.gl-page{--g:#FF3EA5;--g2:#FF7A59;--gd:#a8286f;width:100%;max-width:1200px;margin:0 auto;padding:22px clamp(14px,3vw,34px);border:1px solid #2a1a24;border-radius:26px;background:radial-gradient(120% 45% at 50% 0%,#2b0f20 0%,#0a0a0a 62%);min-height:calc(100vh - 140px)}
+/* Goals page: urgent red-orange on black (the one page that is meant to feel important). Uses the whole page width. */
+.gl-page{--g:#FF3B1F;--g2:#FF8A3D;--gd:#b02a10;width:100%;max-width:1200px;margin:0 auto;padding:22px clamp(14px,3vw,34px);border:1px solid #2a1710;border-radius:26px;background:radial-gradient(120% 45% at 50% 0%,#300c04 0%,#0a0a0a 62%);min-height:calc(100vh - 140px)}
 .gl-k{font:11px var(--f-mono);letter-spacing:.2em;color:var(--g);text-transform:uppercase}
-.gl-h{font:400 clamp(38px,6vw,64px) var(--f-display);margin:4px 0 2px;color:var(--ink)}.gl-h em{color:var(--g);text-shadow:0 0 28px #FF3EA566}
-.gl-sub{font:italic 16px var(--f-display);color:#b58aa4;margin-bottom:16px}
-.gl-seg{display:flex;border:1px solid #3a2030;border-radius:14px;padding:3px;margin-bottom:16px;max-width:520px}
-.gl-seg button{flex:1;padding:10px 6px;border:0;border-radius:11px;background:none;color:#b58aa4;font:inherit;cursor:pointer}
-.gl-seg button[aria-pressed="true"]{background:linear-gradient(135deg,var(--g),var(--g2));color:#1a0010;font-weight:700;box-shadow:0 0 20px #FF3EA566}
-.gl-hero{display:flex;gap:20px;align-items:center;border:1px solid #FF3EA588;border-radius:20px;padding:18px;margin-bottom:16px;background:linear-gradient(160deg,#240b19,#0b0b0b);box-shadow:0 0 40px #FF3EA52a,inset 0 1px 0 #ffffff14}
-.gl-hero b{display:block;font:400 clamp(22px,3vw,32px) var(--f-display);color:var(--ink)}.gl-hero small{color:#b58aa4;display:block}
-.gl-ring{width:96px;height:96px;flex:none;border-radius:50%;background:conic-gradient(var(--g) calc(var(--v)*1%),#2e1423 0);display:grid;place-items:center;box-shadow:0 0 26px #FF3EA566}
-.gl-ring i{width:76px;height:76px;border-radius:50%;background:#0c0508;display:grid;place-items:center;font:400 28px var(--f-display);font-style:normal;color:var(--g)}
+.gl-h{font:400 clamp(38px,6vw,64px) var(--f-display);margin:4px 0 2px;color:var(--ink)}.gl-h em{color:var(--g);text-shadow:0 0 28px #FF3B1F66}
+.gl-sub{font:italic 16px var(--f-display);color:#c08a7c;margin-bottom:16px}
+.gl-seg{display:flex;border:1px solid #3a1a10;border-radius:14px;padding:3px;margin-bottom:16px;max-width:520px}
+.gl-seg button{flex:1;padding:10px 6px;border:0;border-radius:11px;background:none;color:#c08a7c;font:inherit;cursor:pointer}
+.gl-seg button[aria-pressed="true"]{background:linear-gradient(135deg,var(--g),var(--g2));color:#1a0500;font-weight:700;box-shadow:0 0 20px #FF3B1F66}
+.gl-hero{display:flex;gap:20px;align-items:center;border:1px solid #FF3B1F88;border-radius:20px;padding:18px;margin-bottom:16px;background:linear-gradient(160deg,#240804,#0b0b0b);box-shadow:0 0 40px #FF3B1F2a,inset 0 1px 0 #ffffff14}
+.gl-hero b{display:block;font:400 clamp(22px,3vw,32px) var(--f-display);color:var(--ink)}.gl-hero small{color:#c08a7c;display:block}
+.gl-ring{width:96px;height:96px;flex:none;border-radius:50%;background:conic-gradient(var(--g) calc(var(--v)*1%),#2e1008 0);display:grid;place-items:center;box-shadow:0 0 26px #FF3B1F66}
+.gl-ring i{width:76px;height:76px;border-radius:50%;background:#0c0605;display:grid;place-items:center;font:400 28px var(--f-display);font-style:normal;color:var(--g)}
 .gl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin-bottom:12px}
-.gl-row{display:flex;gap:12px;align-items:center;border:1px solid #33182a;border-radius:16px;padding:16px 14px;background:#0d0a0c;min-height:64px}
-.gl-row.big{border-color:#FF3EA566;box-shadow:0 0 20px #FF3EA51f;min-height:84px}.gl-n{font:400 28px var(--f-display);color:var(--g);width:26px}
-.gl-cb{width:30px;height:30px;border-radius:50%;border:1.5px solid #8a3a66;background:none;flex:none;color:#1a0010;font-weight:700;cursor:pointer}
-.gl-cb[aria-pressed="true"]{background:linear-gradient(135deg,var(--g),var(--g2));border:0;box-shadow:0 0 14px #FF3EA599}
-.gl-tx{flex:1;font-size:17px;min-width:0;overflow-wrap:anywhere}.gl-row.done{opacity:.6}.gl-row.done .gl-tx{text-decoration:line-through;color:#8a6a7c}
-.gl-x{background:none;border:0;color:#8a3a66;font-size:22px;cursor:pointer}
-.gl-plus{width:100%;border:1px dashed #7a2a58;border-radius:14px;padding:14px;color:var(--g);background:none;font:inherit;cursor:pointer}
-.gl-add{display:flex;gap:8px}.gl-add input{flex:1;min-width:0;background:#150d12;border:1px solid #7a2a58;border-radius:12px;color:var(--ink);padding:12px;font:inherit}
-.gl-add button{background:linear-gradient(135deg,var(--g),var(--g2));color:#1a0010;border:0;border-radius:12px;padding:0 20px;font-weight:700;cursor:pointer}
+.gl-row{display:flex;gap:12px;align-items:center;border:1px solid #331208;border-radius:16px;padding:16px 14px;background:#0d0a08;min-height:64px}
+.gl-row.big{border-color:#FF3B1F66;box-shadow:0 0 20px #FF3B1F1f;min-height:84px}.gl-n{font:400 28px var(--f-display);color:var(--g);width:26px}
+.gl-cb{width:30px;height:30px;border-radius:50%;border:1.5px solid #8a2e1c;background:none;flex:none;color:#1a0500;font-weight:700;cursor:pointer}
+.gl-cb[aria-pressed="true"]{background:linear-gradient(135deg,var(--g),var(--g2));border:0;box-shadow:0 0 14px #FF3B1F99}
+.gl-tx{flex:1;font-size:17px;min-width:0;overflow-wrap:anywhere}.gl-row.done{opacity:.6}.gl-row.done .gl-tx{text-decoration:line-through;color:#8a6a5e}
+.gl-x{background:none;border:0;color:#8a2e1c;font-size:22px;cursor:pointer}
+.gl-plus{width:100%;border:1px dashed #7a2314;border-radius:14px;padding:14px;color:var(--g);background:none;font:inherit;cursor:pointer}
+.gl-add{display:flex;gap:8px}.gl-add input{flex:1;min-width:0;background:#150c08;border:1px solid #7a2314;border-radius:12px;color:var(--ink);padding:12px;font:inherit}
+.gl-add button{background:linear-gradient(135deg,var(--g),var(--g2));color:#1a0500;border:0;border-radius:12px;padding:0 20px;font-weight:700;cursor:pointer}
 @media(min-width:900px){.gl-grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}.gl-hero{padding:22px 28px}}

@@ -20,7 +20,7 @@ const Goals = (() => {
     return `<div class="gl-hero"><div class="gl-ring" style="--v:${pct}"><i>${done}/${L.length}</i></div><div><small>${tab === "day" ? "TODAY" : tab === "week" ? "THIS WEEK" : tab === "month" ? "THIS MONTH" : "THIS YEAR"}</small><b>${msg}</b><small>${info}</small></div></div>`;
   }
   function render(host){
-    document.body.style.setProperty("--pc", "#FF3EA5");
+    document.body.style.setProperty("--pc", "#FF3B1F");
     const L = list(st.tab), t = new Date();
     const rows = L.map((g, i) => `<div class="gl-row${g.done ? " done" : ""}${st.tab === "year" ? " big" : ""}">
       ${st.tab === "year" ? `<span class="gl-n">${i + 1}</span>` : ""}<button type="button" class="gl-cb" data-glt="${esc(g.id)}" aria-pressed="${!!g.done}" aria-label="${g.done ? "Mark not done" : "Mark done"}: ${esc(g.text)}">${g.done ? "✓" : ""}</button>
