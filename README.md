@@ -21,6 +21,7 @@ css/grocery.css       The Grocery page, its item sheet, the Grocery home widget,
 css/settings.css      Links row and link pop-up, Daily facts, Reminders, Types, Settings layout, Sync.
 css/sections.css      Sections: the tabs' symbols and counts, the ⋯ menu list, a section's page, the Lifts page,
                       Settings → Sections and the section editor.
+css/daily.css         Today page blocks (Mono cards with per-block accent glow).
 css/viewer.css        Files in Notes: the document viewer, file cards (badge, thumbnail), the
                       "Import files" dialog.
 js/storage.js         Loads first. The local cache in the browser's IndexedDB (HBStore), the
@@ -49,6 +50,9 @@ js/grocery.js         Grocery list: quick add ("2 milk"), aisles, stores and loo
 js/sections.js        Sections: the tabs in the top bar and the ⋯ menu, your own sections (#s/<id>) and what they
                       hold, the Lifts page (#lifts), Settings → Sections. Kind "section". Sections.list() is what a
                       future sidebar should draw from.
+js/daily.js           Today page (#today): quick-log bar ("drank 500ml", "lunch 12"), habit check-in with streaks,
+                      water, workout (reads Lifts). Each block is <div data-daily="…"> + Daily.render(). Kinds "daylog",
+                      "habit", "dailycfg".
 js/reminders.js       Reminders pushed to your iPhone through ntfy.
 js/files.js           Files kept in Supabase Storage (Files.upload / getUrl / open / delete)
                       and Settings → Storage (usage meters, files list).

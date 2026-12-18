@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/settings.css">
 <link rel="stylesheet" href="css/viewer.css">
 <link rel="stylesheet" href="css/sections.css">
+<link rel="stylesheet" href="css/daily.css">
 <script>/* set the theme before first paint (same rules as the Settings module). The theme is copied to
    localStorage as homebase.theme.v1; everything else is in IndexedDB. Older copies kept it in homebase.settings.v1. */
 try{var s=JSON.parse(localStorage.getItem("homebase.theme.v1")||"null")||(JSON.parse(localStorage.getItem("homebase.settings.v1")||"{}").theme)||{},m=s.mode||"auto",t;
@@ -240,6 +241,16 @@ document.documentElement.dataset.theme=t;}catch(e){}</script>
       </div>
       <div id="gr-list" class="gr-list" aria-live="polite"></div>
       <div id="gr-cart" class="gr-cart" hidden></div>
+    </div>
+  </section>
+
+  <!-- ===== TODAY: quick log, habits, water, workout (js/daily.js fills each block in) ===== -->
+  <section id="pg-today" data-pagebox="today" hidden>
+    <div class="dl-grid">
+      <div class="dl-span" data-daily="quicklog"></div>
+      <div data-daily="habits"></div>
+      <div data-daily="water"></div>
+      <div data-daily="workout"></div>
     </div>
   </section>
 
@@ -692,9 +703,9 @@ document.documentElement.dataset.theme=t;}catch(e){}</script>
      Order matters: app.js (BOOT) must be last. To add a file, add it to this list. See README.md.
      "v" is added to each script's address so browsers fetch fresh copies instead of mixing old and new
      files after a push. Change it (any new text) whenever you change files in js/. -->
-<script src="js/storage.js?v=2026-11-12i"></script>
+<script src="js/storage.js?v=2026-12-18a"></script>
 <script>
-HBStore.boot("2026-11-12i", [
+HBStore.boot("2026-12-18a", [
   "js/import-core.js",
   "js/core.js",
   "js/ui.js",
@@ -710,6 +721,7 @@ HBStore.boot("2026-11-12i", [
   "js/week.js",
   "js/grocery.js",
   "js/sections.js",
+  "js/daily.js",
   "js/reminders.js",
   "js/files.js",
   "js/notefiles.js",

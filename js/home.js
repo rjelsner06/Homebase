@@ -806,7 +806,7 @@ addEventListener("resize", closeMore);
  
 /* ---------- pages (hash routing) ----------
    #home, #notes, … are the built-in sections; #s/<id> is a section of your own (js/sections.js). */
-const PAGES = ["home","todo","notes","items","deleted","grocery","lifts"];
+const PAGES = ["home","todo","notes","items","deleted","grocery","lifts","today"];
 let page = "home";
 function route(){
   const [p, sub] = location.hash.slice(1).split("/");
@@ -825,7 +825,7 @@ function route(){
 window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); const sc = $("#todo-scroll"); if (sc) sc.scrollTop = 0; });
  
 function renderAll(){
-  renderCal(); renderHomeTodo(); renderTodoPage(); renderNotes(); renderItems(); renderDeleted(); Grocery.render();
+  renderCal(); renderHomeTodo(); renderTodoPage(); renderNotes(); renderItems(); renderDeleted(); Grocery.render(); if (typeof Daily !== "undefined") Daily.render();
   $("#courses").innerHTML = allCourses().map(c => `<option value="${esc(c)}">`).join("");
   $("#clear-samples").hidden = !Store.all().some(r => r.sample);
   const urgent = smartCount("today") + smartCount("overdue");

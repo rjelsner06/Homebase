@@ -1,0 +1,140 @@
+/* Homebase: TODAY (js/daily.js): quick log, habit check-in, water, workout.
+   Mono look: dark cards, one accent color per block (--acc), a soft glowing border in that color.
+   Every block is self-contained (.dl-card), so it can be dropped into any layout. */
+.dl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.dl-grid>[data-daily]{display:flex;flex-direction:column}
+.dl-grid>[data-daily]>.dl-card{flex:1;display:flex;flex-direction:column}
+.dl-grid .dl-span{grid-column:1/-1}
+@media (max-width:980px){.dl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.dl-grid{grid-template-columns:1fr}}
+
+.dl-card{--acc:#F97316;--card:#0E0F12;--card-2:#17181D;--ink2:#F4F4F5;--mut:#9A9AA5;--ln:#26272E;
+  position:relative;border-radius:22px;padding:18px 18px 16px;color:var(--ink2);
+  background:radial-gradient(120% 90% at 100% 100%,color-mix(in srgb,var(--acc) 14%,transparent),transparent 60%),var(--card);
+  border:1px solid color-mix(in srgb,var(--acc) 60%,transparent);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 12%,transparent),0 0 28px -8px color-mix(in srgb,var(--acc) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.04)}
+:root[data-theme="light"] .dl-card{--card:#FFFFFF;--card-2:#F3F4F6;--ink2:#111114;--mut:#5F6070;--ln:#E4E4E9}
+.dl-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.dl-t{display:flex;align-items:center;gap:8px;font:600 12px/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.dl-t i{width:7px;height:7px;border-radius:50%;box-shadow:0 0 8px currentColor;color:var(--acc)}
+.dl-hr{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px}
+.dl-link{background:none;border:0;padding:4px 2px;color:var(--mut);font-size:13px;font-weight:600;cursor:pointer}
+.dl-link:hover{color:var(--ink2)}
+.dl-go{border:0;border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer;background:var(--acc);color:#0B0B0D;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.dl-go:hover{filter:brightness(1.08)}
+.dl-ghost{border:1px solid var(--ln);border-radius:999px;padding:8px 13px;font-weight:600;font-size:14px;cursor:pointer;background:var(--card-2);color:var(--ink2)}
+.dl-ghost:disabled{opacity:.4;cursor:default}
+.dl-x{border:0;background:none;color:var(--mut);font-size:20px;line-height:1;width:30px;height:30px;border-radius:50%;cursor:pointer;flex:none}
+.dl-x:hover{background:var(--card-2);color:var(--ink2)}
+.dl-sub{color:var(--mut);font-size:13px;margin:6px 0 0}
+.dl-big{font:400 34px/1 var(--f-display);margin:0;letter-spacing:-.02em}
+.dl-big small{font:500 13px var(--f-body);color:var(--mut);letter-spacing:0}
+.dl-empty{color:var(--mut);margin:6px 0}
+
+/* ---------- quick log ---------- */
+.dl-qform{display:flex;gap:8px;background:var(--card-2);border:1px solid var(--ln);border-radius:999px;padding:5px 5px 5px 18px}
+.dl-qform:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+.dl-qin{flex:1;min-width:0;background:none;border:0;outline:0;font-size:17px;color:var(--ink2)}
+.dl-mic{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--ln);background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer;padding:0}
+.dl-mic svg{width:20px;height:20px}
+.dl-mic:hover{color:var(--ink2);border-color:var(--acc)}
+.dl-mic.on{background:var(--acc);border-color:var(--acc);color:#0B0B0D;animation:dl-pulse 1.2s ease-in-out infinite}
+@keyframes dl-pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 55%,transparent)}50%{box-shadow:0 0 0 8px transparent}}
+.dl-minus{font-size:18px}
+.dl-min{color:var(--acc)!important;font-weight:600}
+.dl-step{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mut);white-space:nowrap}
+.dl-step input{width:52px;background:var(--card-2);border:1px solid var(--ln);border-radius:10px;padding:7px 6px;color:var(--ink2);font-size:14px;text-align:center}
+.dl-qin::placeholder{color:var(--mut)}
+.dl-qprev,.dl-recent{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dl-chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:5px 10px;border-radius:999px;background:color-mix(in srgb,var(--acc) 14%,transparent);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent)}
+.dl-chip i{width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.dl-chip b{color:var(--acc);font-weight:600}
+.dl-pill{border:1px solid var(--ln);background:none;color:var(--mut);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer}
+.dl-pill:hover{color:var(--ink2);border-color:var(--acc)}
+.dl-help{margin-top:10px;font-size:13px;color:var(--mut);line-height:1.7}
+.dl-help b{color:var(--ink2);font-weight:600}
+.dl-today{margin-top:10px}
+.dl-tsum{background:none;border:0;padding:4px 0;color:var(--mut);font-size:13px;cursor:pointer;display:flex;gap:8px}
+.dl-tsum span{color:var(--acc);font-weight:600}
+.dl-tlist{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 16px}
+.dl-tlist li{display:flex;align-items:center;gap:8px;font-size:14px;border-bottom:1px solid var(--ln);min-height:36px}
+.dl-tlist li i{width:6px;height:6px;border-radius:50%;background:var(--acc);flex:none}
+.dl-tlist li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- habits ---------- */
+.dl-cnt{font-family:var(--f-mono);font-size:12px}
+.dl-hl{list-style:none;margin:0;padding:0}
+.dl-hl li{display:flex;flex-direction:column;gap:7px;padding:10px 0}
+
+.dl-hn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl-hn em{font-style:normal;font-size:12px;color:var(--mut);margin-left:4px}
+.dl-off .dl-st{font-size:13px;color:var(--acc);font-weight:600;white-space:nowrap}
+.dl-hedit{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.dl-hedit li{border:1px solid var(--ln);border-left:3px solid var(--acc);border-radius:12px;padding:8px 8px 8px 12px;display:flex;flex-direction:column;gap:8px}
+.dl-her{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dl-hname,.dl-hadd input,.dl-wset input{background:var(--card-2);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;color:var(--ink2);font-size:15px;min-width:0}
+.dl-hname{flex:1}
+.dl-sw{display:flex;gap:5px}
+.dl-sw button{width:18px;height:18px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.dl-sw button[aria-pressed="true"]{border-color:var(--ink2)}
+.dl-days{display:flex;gap:4px}
+.dl-days button{width:28px;height:28px;border-radius:50%;border:1px solid var(--ln);background:none;color:var(--mut);font-size:12px;font-weight:600;cursor:pointer;padding:0}
+.dl-days button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#0B0B0D}
+.dl-days-lg{justify-content:space-between;margin-top:12px}
+.dl-days-lg button{width:38px;height:38px;font-size:14px}
+.dl-hadd{display:flex;gap:8px;margin-top:12px}
+.dl-hadd input{flex:1}
+
+/* ---------- rings (water, workout) ---------- */
+.dl-ring{display:block}
+.dl-rt{fill:none;stroke:var(--ln);stroke-width:8}
+.dl-rf{fill:none;stroke-width:8;stroke-linecap:round;filter:drop-shadow(0 0 4px var(--acc));transition:stroke-dasharray .35s}
+.dl-rin{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--ink2);line-height:1.05}
+.dl-rin b{font:400 26px/1 var(--f-display)}
+.dl-rin small{font-size:9px;color:var(--mut);margin-top:3px}
+.dl-wbody,.dl-wob{display:flex;align-items:center;gap:16px}
+.dl-wring,.dl-wotg{background:none;border:0;padding:0;cursor:pointer;border-radius:50%;flex:none;-webkit-tap-highlight-color:transparent}
+.dl-wring:active,.dl-wotg:active{transform:scale(.96)}
+.dl-wside{min-width:0;flex:1}
+.dl-wbtns{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.dl-wset{display:flex;flex-direction:column;gap:10px}
+.dl-wset label{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14px}
+.dl-wset input{width:90px}
+.dl-seg{display:inline-flex;border:1px solid var(--ln);border-radius:999px;padding:3px;align-self:flex-start}
+.dl-seg button{border:0;background:none;color:var(--mut);padding:5px 14px;border-radius:999px;font-weight:600;cursor:pointer}
+.dl-seg button[aria-pressed="true"]{background:var(--acc);color:#0B0B0D}
+
+/* ---------- workout ---------- */
+.dl-golink{margin-top:12px;padding:7px 14px;font-size:13px}
+
+/* Inside a section of your own: the card brings its own frame */
+.dl-embed{margin:-4px}
+
+/* habits: segment bars (each tap lights a segment) */
+.dl-hrow{display:flex;align-items:center;gap:10px;min-height:28px}
+.dl-hrow .dl-hn{flex:1;font-size:16px;font-weight:500}
+.dl-hrow .dl-x{width:28px;height:28px}
+.dl-segs{display:flex;gap:6px;width:100%;background:none;border:0;padding:4px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dl-segs i{flex:1;height:14px;border-radius:999px;background:var(--ln);transition:background .2s,box-shadow .2s}
+.dl-segs i.on{background:var(--acc);box-shadow:0 0 10px color-mix(in srgb,var(--acc) 75%,transparent)}
+.dl-segs:active{transform:scale(.99)}
+.dl-hsub{font-size:12px;color:var(--mut)}
+.dl-off .dl-segs{opacity:.5}
+
+/* water: neon circle */
+.dl-neon{overflow:visible}
+.dl-neon .dl-rin b{font-size:30px}
+.dl-neon .dl-rin small{font-size:10px}
+.dl-water .dl-wbody{flex:1}
+
+/* workout: this week's plan as pills, streak in weeks */
+.dl-wobig{margin-top:4px}
+.dl-pills{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 6px}
+.dl-pill2{min-width:68px;height:44px;padding:0 14px;border-radius:14px;border:1.5px solid var(--acc);background:none;color:var(--ink2);font-weight:600;font-size:14px;cursor:pointer}
+.dl-pill2.on{background:var(--acc);color:#0B0B0D;box-shadow:0 0 14px color-mix(in srgb,var(--acc) 65%,transparent)}
+.dl-pill2.now:not(.on){border-color:var(--ink2)}
+.dl-pill2:disabled{opacity:.4;cursor:default}
+.dl-wofoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:12px}
+.dl-wostreak{font-size:13px;color:var(--acc);font-weight:600}
+.dl-wofoot .dl-golink{margin-top:0}
+.dl-grid .dl-card .dl-wbody,.dl-grid .dl-card .dl-hl{margin-block:auto}
