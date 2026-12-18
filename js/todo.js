@@ -235,6 +235,33 @@ function openDetail(id, preset = {}){
   const d = $("#dlg-item"); if (!d.open) d.showModal();
   if (!id) $("#d-title").focus(); else $("#d-title").blur();
 }
+/* Time fields in the item dialog: hour, minutes and an AM/PM button (the phone's own picker was dropping the PM choice).
+   The real <input type="time"> stays hidden underneath and keeps the 24-hour value, so the rest of the code is unchanged. */
+function setupTimeBox(id){
+  const inp = $("#" + id); if (inp.dataset.tb) return; inp.dataset.tb = "1"; inp.hidden = true;
+  const box = document.createElement("div"); box.className = "tbox";
+  box.innerHTML = `<input class="tb-h" inputmode="numeric" maxlength="2" placeholder="--" aria-label="Hour">:<input class="tb-m" inputmode="numeric" maxlength="2" placeholder="--" aria-label="Minutes"><button type="button" class="tb-ap" aria-label="AM or PM">AM</button>`;
+  inp.after(box);
+  const H = box.querySelector(".tb-h"), M = box.querySelector(".tb-m"), A = box.querySelector(".tb-ap");
+  const push = () => {
+    let v = "";
+    const h = parseInt(H.value, 10), m = M.value === "" ? 0 : parseInt(M.value, 10);
+    if (H.value !== "" && h >= 1 && h <= 12 && m >= 0 && m <= 59) v = pad((h % 12) + (A.textContent === "PM" ? 12 : 0)) + ":" + pad(m);
+    if (inp.value !== v){ inp.value = v; inp.dispatchEvent(new Event("change", {bubbles:true})); }
+  };
+  H.addEventListener("input", () => { H.value = H.value.replace(/\D/g, ""); if (H.value.length === 2 && +H.value >= 1) M.focus(); push(); });
+  M.addEventListener("input", () => { M.value = M.value.replace(/\D/g, ""); push(); });
+  M.addEventListener("blur", () => { if (M.value !== "") M.value = pad(Math.min(59, +M.value)); });
+  A.addEventListener("click", () => { A.textContent = A.textContent === "PM" ? "AM" : "PM"; push(); });
+  inp._tbSync = () => {
+    if (box.contains(document.activeElement)) return;   // never overwrite what's being typed
+    const v = inp.value;
+    if (!v){ if (!H.value) { H.value = ""; M.value = ""; } return; }   // keep a half-typed time
+    const [h, m] = v.split(":").map(Number); H.value = String((h % 12) || 12); M.value = pad(m); A.textContent = h >= 12 ? "PM" : "AM";
+  };
+  inp._tbClear = () => { H.value = ""; M.value = ""; A.textContent = "AM"; };
+}
+function syncTimeBoxes(){ for (const id of ["d-time", "d-end"]){ setupTimeBox(id); const i = $("#" + id); if (!i.value && !i.nextElementSibling.contains(document.activeElement)) i._tbClear(); i._tbSync(); } }
 function fillDetail(){
   const r = cur(); if (!r) return;
   $("#d-head-t").textContent = detail.draft ? "New item" : (r.completed ? "Completed item" : "Item");
@@ -252,7 +279,7 @@ function syncDetailDynamic(){
   $("#d-todo").checked = isTodo(r); $("#d-todo-l").hidden = isNoClass(r);
   $("#d-nc-note").hidden = !isNoClass(r);
   $("#d-time-l").textContent = sched ? "Starts" : "Due time";
-  $("#d-end-f").hidden = !sched; $("#d-end").value = r.endTime || "";
+  $("#d-end-f").hidden = !sched; $("#d-end").value = r.endTime || ""; syncTimeBoxes();
   $("#d-lec-f").hidden = r.type !== "Lecture" && r.lectureNumber == null;
   renderSubtasks(); renderRepeat(); renderItemReminders();
   $("#d-meta").textContent = detail.draft ? "" : [r.completed ? `Completed ${fmtDT(r.completedAt)}` : "", `Created ${fmtDT(r.createdAt)}`, r.sample ? "Sample item" : ""].filter(Boolean).join(" · ");
