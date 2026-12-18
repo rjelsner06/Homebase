@@ -28,21 +28,22 @@ const Meals = (() => {
   const MEALS = [["breakfast", "Breakfast"], ["lunch", "Lunch"], ["dinner", "Dinner"], ["snack", "Snack"]];
   /* nutrient keys: [key, label, unit, daily target for % bars (micros), group] */
   const NUT = [
-    ["k", "Calories", "kcal"], ["p", "Protein", "g"], ["c", "Carbs", "g"], ["f", "Fat", "g"], ["fi", "Fiber", "g", 28, "macro"], ["su", "Sugar", "g", 50, "macro"],
-    ["na", "Sodium", "mg", 2300, "micro"], ["K", "Potassium", "mg", 4700, "micro"], ["ca", "Calcium", "mg", 1300, "micro"], ["fe", "Iron", "mg", 18, "micro"],
-    ["mg", "Magnesium", "mg", 420, "micro"], ["zn", "Zinc", "mg", 11, "micro"], ["va", "Vitamin A", "mcg", 900, "micro"], ["vc", "Vitamin C", "mg", 90, "micro"],
-    ["vd", "Vitamin D", "mcg", 20, "micro"], ["b12", "Vitamin B12", "mcg", 2.4, "micro"],
+    ["k", "Calories", "kcal"], ["p", "Protein", "g"], ["c", "Carbs", "g"], ["f", "Fat", "g"], ["fi", "Fiber", "g", 38, "macro"], ["su", "Sugar", "g", 50, "macro"],
+    ["na", "Sodium", "mg", 2300, "min"], ["K", "Potassium", "mg", 4700, "min"], ["ca", "Calcium", "mg", 1300, "min"], ["fe", "Iron", "mg", 18, "min"], ["mg", "Magnesium", "mg", 420, "min"], ["zn", "Zinc", "mg", 11, "min"], ["ph", "Phosphorus", "mg", 1250, "min"], ["io", "Iodine", "mcg", 150, "min"],
+    ["va", "Vitamin A", "mcg", 900, "vit"], ["vc", "Vitamin C", "mg", 90, "vit"], ["vd", "Vitamin D", "mcg", 20, "vit"], ["e", "Vitamin E", "mg", 15, "vit"], ["vk", "Vitamin K", "mcg", 120, "vit"], ["b12", "Vitamin B12", "mcg", 2.4, "vit"], ["ch", "Choline", "mg", 550, "vit"],
+    ["b1", "Thiamin (B1)", "mg", 1.2, "ext"], ["b2", "Riboflavin (B2)", "mg", 1.3, "ext"], ["b3", "Niacin (B3)", "mg", 16, "ext"], ["b5", "Pantothenic acid (B5)", "mg", 5, "ext"], ["b6", "Vitamin B6", "mg", 1.7, "ext"], ["b7", "Biotin (B7)", "mcg", 30, "ext"], ["b9", "Folate (B9)", "mcg", 400, "ext"],
+    ["cu", "Copper", "mg", .9, "ext"], ["mn", "Manganese", "mg", 2.3, "ext"], ["se", "Selenium", "mcg", 55, "ext"], ["cr", "Chromium", "mcg", 35, "ext"], ["mo", "Molybdenum", "mcg", 45, "ext"], ["cl", "Chloride", "mg", 2300, "ext"],
   ];
   const KEYS = NUT.map(n => n[0]);
-  const COL = {k:"#FACC15", p:"#F472B6", c:"#38BDF8", f:"#FB923C"};
+  const COL = {k:"#FACC15", p:"#E879A8", c:"#5BB5E0", f:"#E8955A", fi:"#6CC48A"};
   const UNITS = ["each", "cup", "tbsp", "tsp", "oz", "g", "lb", "ml", "slice", "handful", "scoop", "serving"];
 
   /* ---------------- food list + parser live in js/foods.js (FoodLib) ---------------- */
   const r1 = n => Math.round(n * 10) / 10;
   const fmtN = n => (Math.round(n) === n ? String(n) : String(r1(n)));
   const parseBuiltIn = text => FoodLib.parse(text);
-  const customList = () => MealFoods.all().filter(o => o.d).map(o => ({id:o.id, ...o.d}));
-  const syncCustom = () => FoodLib.setCustom(customList());
+  const customList = () => MealFoods.all().filter(o => o.d && !o.d.ov).map(o => ({id:o.id, ...o.d}));
+  const syncCustom = () => { FoodLib.setOverrides(Object.fromEntries(MealFoods.all().filter(o => o.d && o.d.ov).map(o => [o.d.key, o.d.n]))); FoodLib.setCustom(customList()); };
 
   /* Ollama (local AI). It ONLY splits the sentence into foods + amounts. It never supplies nutrition numbers:
      those always come from the built-in food list (FoodLib), so a tiny model can't get them wrong. */
@@ -79,7 +80,20 @@ Meal: "${text}"`;
       for (const [k] of MEALS) if (k !== "snack"){ const has = entries(s).some(e => e.meal === k); if (has && !m[k]){ m[k] = true; ch = true; } }
       if (ch){ d.meals = m; Daily.putDay(s, d); } } catch(e){}
   }
-  const sum = list => { const t = blankNut(); for (const e of list) for (const k of KEYS) t[k] += +(e.nut || {})[k] || 0; return t; };
+  /* An entry that remembers its food + weight is recalculated from the food list every time, so fixing a food in "All foods" fixes every day
+     you already logged with it. Entries typed by hand (or from before this existed) keep the numbers they were saved with. */
+  function entryNut(e){
+    if (e.food && !e.pin){
+      const fd = FoodLib.byKey(e.food);
+      if (fd && fd.custom){ const o = {}; KEYS.forEach(k => { o[k] = r1((fd.per[k] || 0) * (+e.qty || 0)); }); return o; }
+      if (fd && e.grams > 0){ const o = {}; FoodLib.KEYS.forEach((k, j) => { o[k] = r1(fd.n[j] * e.grams / 100); }); return o; }
+    }
+    return e.nut || {};
+  }
+  const sum = list => { const t = blankNut(); for (const e of list){ const n = e.food !== undefined || e.grams !== undefined ? entryNut(e) : (e.nut || {}); for (const k of KEYS) t[k] += +n[k] || 0; } return t; };
+  const defGoal = k => (NUT.find(n => n[0] === k) || [])[3];
+  const goalOf = k => { const c = cfg(); return k === "k" ? c.kcal : (k === "p" || k === "c" || k === "f") ? c[k] : ((c.g2 || {})[k] ?? defGoal(k)); };
+  const gKey = k => k === "k" ? "kcal" : k;
   const dayTotals = s => sum(entries(s));
   const saved = () => MealSaved.all().filter(o => o.d).map(o => ({id:o.id, ...o.d})).sort((a, b) => a.name.localeCompare(b.name));
   const uid2 = () => Math.random().toString(36).slice(2, 10);
@@ -87,22 +101,36 @@ Meal: "${text}"`;
 
   /* ---------------- page state ---------------- */
   const defMeal = () => { const h = new Date().getHours(); return h < 11 ? "breakfast" : h < 15 ? "lunch" : h < 21 ? "dinner" : "snack"; };
-  const S = {date:null, meal:defMeal(), tab:"log", text:"", draft:null, busy:false, msg:"", editId:null, saveFor:null, test:"", ctl:null, goals:false};
+  const S = {date:null, meal:defMeal(), tab:"micro", text:"", draft:null, busy:false, msg:"", editId:null, saveFor:null, test:"", ctl:null, goalEdit:null, closed:{}, hopen:{}, cmp:[], fq:"", fsort:"az", foodEdit:null};
   const host = () => $("#meals");
   const dayName = s => s === todayS() ? "Today" : s === addDays(todayS(), -1) ? "Yesterday" : parseYmd(s).toLocaleDateString(undefined, {weekday:"long", month:"short", day:"numeric"});
 
   /* ---------------- drawing ---------------- */
   const bar = (v, goal, color, label, unit) => `<div class="ml-bar"><div class="ml-bl"><span>${label}</span><b>${fmtN(r1(v))}${goal ? ` / ${fmtN(goal)}` : ""} ${unit}</b></div><div class="ml-bt"><i style="width:${goal ? pct(v, goal) : 0}%;background:${color};box-shadow:0 0 10px ${color}"></i></div></div>`;
   const pendingCount = () => MealDays.all().reduce((n, o) => n + ((o.d && o.d.entries) || []).filter(e => e.pend).length, 0);
-  function summaryHTML(t, g){
+  const nutU = k => (NUT.find(n => n[0] === k) || [])[2] || "";
+  const goalBtn = (k, cls = "") => S.goalEdit === k
+    ? `<input type="number" min="0" step="any" inputmode="decimal" class="ml-gi" data-mlg="${gKey(k)}" value="${goalOf(k)}" aria-label="Goal for ${k}">`
+    : `<button type="button" class="ml-gb ${cls}" data-ml="goaledit" data-v="${k}" title="Tap to change this goal">Goal ${fmtN(goalOf(k))}${k === "k" ? "" : nutU(k)}</button>`;
+  const mac = n => ({p:Math.round(+n.p || 0), c:Math.round(+n.c || 0), f:Math.round(+n.f || 0)});
+  function mealRowsHTML(list){
+    return MEALS.map(([k, n]) => {
+      const l = list.filter(e => e.meal === k), t = sum(l), open = !S.closed[k];
+      return `<div class="ml-meal"><div class="ml-mh"><button type="button" class="ml-mt" data-ml="mealtog" data-v="${k}" aria-expanded="${open}"><i>${open ? "▾" : "▸"}</i><b>${n}</b>${l.length ? "" : `<small>nothing yet</small>`}</button>
+        <span class="ml-mk">${l.length ? Math.round(t.k) : ""}</span><button type="button" class="ml-plus" data-ml="meal" data-v="${k}" title="Add to ${n}" aria-label="Add food to ${n}">+</button>
+        ${l.length ? (S.saveFor === k ? "" : `<button type="button" class="linkb" data-ml="save" data-v="${k}">Save as meal</button>`) : ""}</div>
+        ${S.saveFor === k ? `<form data-ml-form="save" class="ml-sf"><input data-mlsn placeholder="Name this meal" value="${esc(S.saveName || "")}" aria-label="Meal name"><button class="btn small primary" type="submit">Save</button><button type="button" class="btn small ghost" data-ml="savex">Cancel</button></form>` : ""}
+        ${open && l.length ? `<ul class="ml-list">${l.map(entryHTML).join("")}</ul>` : ""}</div>`;
+    }).join("");
+  }
+  function summaryHTML(t, g, list){
     const left = g.kcal - t.k, kc = COL.k;
-    return `<div class="tile ml-sum" style="--k:${kc}"><div class="ml-cal"><div><small>Calories eaten</small><div class="ml-big">${Math.round(t.k).toLocaleString()}<span> / ${g.kcal.toLocaleString()}</span></div>
-      <em class="${left < 0 ? "over" : ""}">${left >= 0 ? Math.round(left).toLocaleString() + " left" : Math.round(-left).toLocaleString() + " over"}</em></div>
-      <button type="button" class="btn small ghost" data-ml="goals">${S.goals ? "Close goals" : "Edit goals"}</button></div>
+    return `<div class="ml-bento"><div class="ml-calc" style="--k:${kc}"><div class="ml-cal"><small>Calories</small>${goalBtn("k")}</div>
+      <div class="ml-big">${Math.round(t.k).toLocaleString()}</div><div class="ml-sub2">of ${g.kcal.toLocaleString()} · <b class="${left < 0 ? "over" : ""}">${left >= 0 ? Math.round(left).toLocaleString() + " left" : Math.round(-left).toLocaleString() + " over"}</b></div>
       <div class="ml-bt big"><i style="width:${pct(t.k, g.kcal)}%;background:${kc};box-shadow:0 0 12px ${kc}"></i></div>
-      <div class="ml-macros">${bar(t.p, g.p, COL.p, "Protein", "g")}${bar(t.c, g.c, COL.c, "Carbs", "g")}${bar(t.f, g.f, COL.f, "Fat", "g")}</div>
-      ${pendingCount() ? `<p class="ml-msg">${pendingCount()} entr${pendingCount() === 1 ? "y is" : "ies are"} marked "~" (rough estimate). Ollama will refine ${pendingCount() === 1 ? "it" : "them"} automatically next time this is open on the laptop with Ollama running. <button type="button" class="btn small" data-ml="refine" ${S.refining ? "disabled" : ""}>${S.refining ? "Refining…" : "Refine now"}</button></p>` : ""}
-      ${S.goals ? `<div class="ml-goals">${[["kcal", "Calories"], ["p", "Protein (g)"], ["c", "Carbs (g)"], ["f", "Fat (g)"]].map(([k, n]) => `<label>${n}<input type="number" min="0" inputmode="numeric" data-mlg="${k}" value="${g[k]}"></label>`).join("")}<span class="note">Saves as you type.</span></div>` : ""}</div>`;
+      <div class="ml-meals">${mealRowsHTML(list)}</div></div>
+      ${[["p", "Protein"], ["c", "Carbs"], ["f", "Fat"], ["fi", "Fiber"]].map(([k, n]) => `<div class="ml-mc" style="--c:${COL[k]}"><div class="ml-cal"><small>${n}</small>${goalBtn(k)}</div><div class="ml-mn">${fmtN(r1(t[k]))}<span> / ${fmtN(goalOf(k))} g</span></div><div class="ml-bt"><i style="width:${pct(t[k], goalOf(k))}%;background:${COL[k]}"></i></div></div>`).join("")}</div>
+      ${pendingCount() ? `<p class="ml-msg">${pendingCount()} entr${pendingCount() === 1 ? "y is" : "ies are"} marked "~" (rough estimate). Ollama will refine ${pendingCount() === 1 ? "it" : "them"} automatically next time this is open on the laptop with Ollama running. <button type="button" class="btn small" data-ml="refine" ${S.refining ? "disabled" : ""}>${S.refining ? "Refining…" : "Refine now"}</button></p>` : ""}`;
   }
   const unitSel = (u, attrs) => `<select ${attrs} aria-label="Unit">${[...new Set([...UNITS, u])].map(x => `<option${x === u ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
   const MAINK = [["k", "Calories"], ["p", "Protein (g)"], ["c", "Carbs (g)"], ["f", "Fat (g)"]];
@@ -154,39 +182,73 @@ Meal: "${text}"`;
       ${customList().length ? `<div class="ml-sub">My foods (counted per ${"serving or saved unit"}; tap × to remove)</div><div class="ml-chips">${customList().map(c => `<span class="ml-sv"><span class="btn small" title="per 1 ${esc(c.unit)}">${esc(c.name)} · ${Math.round(c.per.k)} kcal/${esc(c.unit)}</span><button type="button" class="dl-x" data-ml="delfood" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">×</button></span>`).join("")}</div>` : ""}
       ${rec.length ? `<div class="ml-sub">Recent foods (tap to add to ${nm})</div><div class="ml-chips">${rec.map((e, i) => `<button type="button" class="btn small" data-ml="recent" data-k="${esc(e.id)}" data-d="${esc(e.name)}|${esc(e.qty)}|${esc(e.unit)}">${esc(e.name)}</button>`).join("")}</div>` : ""}</div>`;
   }
-  function entryHTML(e){
-    return `<li><button type="button" class="ml-en" data-ml="edit" data-id="${esc(e.id)}"><span>${esc(e.name)}<small>${fmtN(e.qty)} ${esc(e.unit)}${e.pend ? " · rough, waiting for Ollama" : ""}</small></span><b>${e.pend ? "~" : ""}${Math.round(e.nut.k)}</b></button><button type="button" class="dl-x" data-ml="del" data-id="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">×</button></li>`;
+  function entryHTML(e, d){
+    const n = entryNut(e), m = mac(n), da = d ? ` data-d="${d}"` : "";
+    return `<li><button type="button" class="ml-en" data-ml="${d ? "hedit" : "edit"}" data-id="${esc(e.id)}"${da} title="Tap to edit"><span>${esc(e.name)}<small>${fmtN(e.qty)} ${esc(e.unit)}${e.pend ? " · rough, waiting for Ollama" : ""}</small><small class="ml-mm">${m.p}P · ${m.c}C · ${m.f}F</small></span><b>${e.pend ? "~" : ""}${Math.round(n.k || 0)}</b></button><button type="button" class="dl-x" data-ml="${d ? "hdel" : "del"}" data-id="${esc(e.id)}"${da} aria-label="Remove ${esc(e.name)}">×</button></li>`;
   }
-  function logTab(list){
-    const groups = MEALS.map(([k, n]) => { const l = list.filter(e => e.meal === k), t = sum(l);
-      return `<div class="ml-grp"><div class="ml-gh"><b>${n}</b><span>${l.length ? `${Math.round(t.k)} kcal · Protein ${Math.round(t.p)} · Carbs ${Math.round(t.c)} · Fat ${Math.round(t.f)}` : "nothing yet"}</span>
-        ${l.length ? (S.saveFor === k ? `<form data-ml-form="save" class="ml-sf"><input data-mlsn placeholder="Name this meal" value="${esc(S.saveName || "")}" aria-label="Meal name" autofocus><button class="btn small primary" type="submit">Save</button><button type="button" class="btn small ghost" data-ml="savex">Cancel</button></form>` : `<button type="button" class="btn small ghost" data-ml="save" data-v="${k}">Save as a meal</button>`) : ""}</div>
-        ${l.length ? `<ul class="ml-list">${l.map(entryHTML).join("")}</ul>` : ""}</div>`; }).join("");
-    return groups + historyHTML();
-  }
-  function historyHTML(){
+  const dateLbl = s => parseYmd(s).toLocaleDateString(undefined, {weekday:"short", month:"short", day:"numeric"});
+  function historyTab(){
     const g = cfg(), days = []; for (let i = 13; i >= 0; i--){ const s = addDays(todayS(), -i); days.push({s, t:dayTotals(s)}); }
     const mx = Math.max(g.kcal * 1.15, ...days.map(d => d.t.k), 1);
-    return `<div class="ml-hist"><h3>Calorie log, last 14 days</h3><div class="ml-bars">${days.map(d => `<button type="button" class="ml-hb${d.s === S.date ? " on" : ""}" data-ml="goto" data-d="${d.s}" title="${d.s}: ${Math.round(d.t.k)} kcal"><i style="height:${d.t.k ? Math.max(3, 100 * d.t.k / mx) : 0}%;background:${d.t.k > g.kcal ? "#F87171" : COL.k}"></i><span>${+d.s.slice(8)}</span></button>`).join("")}<u style="bottom:${100 * g.kcal / mx}%" title="Goal"></u></div>
-      <table class="ml-tb"><thead><tr><th>Day</th><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th></tr></thead><tbody>${[...days].reverse().filter(d => d.t.k).map(d => `<tr><td><button type="button" class="linkb" data-ml="goto" data-d="${d.s}">${dayName(d.s)}</button></td><td>${Math.round(d.t.k)}</td><td>${Math.round(d.t.p)}</td><td>${Math.round(d.t.c)}</td><td>${Math.round(d.t.f)}</td></tr>`).join("") || `<tr><td colspan="5" class="note">No meals logged in this range yet.</td></tr>`}</tbody></table></div>`;
+    const all = []; for (let i = 0; i < 60; i++){ const s = addDays(todayS(), -i), l = entries(s); if (l.length) all.push({s, l, t:sum(l)}); }
+    const cmp = S.cmp.filter(x => all.some(d => d.s === x));
+    return `<div class="ml-hist"><h3>Last 14 days</h3><div class="ml-bars">${days.map(d => `<button type="button" class="ml-hb${d.s === S.date ? " on" : ""}" data-ml="goto" data-d="${d.s}" title="${d.s}: ${Math.round(d.t.k)} kcal"><i style="height:${d.t.k ? Math.max(3, 100 * d.t.k / mx) : 0}%;background:${d.t.k > g.kcal ? "#F87171" : COL.k}"></i><span>${+d.s.slice(8)}</span></button>`).join("")}<u style="bottom:${100 * g.kcal / mx}%" title="Goal"></u></div>
+      <h3>Every day you logged <small class="note">tap a day to see and edit its foods; tick two or three to compare</small></h3>
+      ${cmp.length > 1 ? compareHTML(cmp.map(s => all.find(d => d.s === s))) : ""}
+      <div class="ml-days">${all.length ? all.map(d => `<div class="ml-day"><div class="ml-dr"><label class="ml-ck" title="Compare"><input type="checkbox" data-ml-cmp="${d.s}" ${cmp.includes(d.s) ? "checked" : ""}></label>
+        <button type="button" class="ml-dbtn" data-ml="hopen" data-d="${d.s}"><b>${dayName(d.s) === "Today" || dayName(d.s) === "Yesterday" ? dayName(d.s) : dateLbl(d.s)}</b><span class="ml-dk">${Math.round(d.t.k)} kcal</span><span class="m">${Math.round(d.t.p)}P · ${Math.round(d.t.c)}C · ${Math.round(d.t.f)}F · ${Math.round(d.t.fi)} fiber</span><i>${S.hopen[d.s] ? "▾" : "▸"}</i></button></div>
+        ${S.hopen[d.s] ? `<div class="ml-db">${MEALS.map(([k, n]) => { const l = d.l.filter(e => e.meal === k); return l.length ? `<div class="ml-sub">${n} · ${Math.round(sum(l).k)} kcal</div><ul class="ml-list">${l.map(e => entryHTML(e, d.s)).join("")}</ul>` : ""; }).join("")}<button type="button" class="btn small" data-ml="goto" data-d="${d.s}">Open this day to add or copy foods</button></div>` : ""}</div>`).join("") : `<p class="note">No meals logged yet.</p>`}</div></div>`;
+  }
+  function compareHTML(ds){
+    const rows = NUT.filter(n => ["k", "p", "c", "f", "fi", "su", "min", "vit"].includes(n[4] || "k") || !n[4]);
+    const two = ds.length === 2;
+    return `<div class="ml-cmpw"><table class="ml-tb ml-cmp"><thead><tr><th></th>${ds.map(d => `<th>${esc(dateLbl(d.s))}</th>`).join("")}${two ? "<th>Difference</th>" : ""}</tr></thead><tbody>${rows.map(([k, n, u]) => { const v = ds.map(d => d.t[k] || 0), df = two ? v[1] - v[0] : 0;
+      return `<tr><td>${n} <span class="m">${u}</span></td>${v.map(x => `<td>${fmtN(r1(x))}</td>`).join("")}${two ? `<td class="${df > 0 ? "up" : df < 0 ? "dn" : ""}">${df > 0 ? "+" : ""}${fmtN(r1(df))}</td>` : ""}</tr>`; }).join("")}</tbody></table></div>`;
+  }
+  /* ---- All foods: fix anything in the food list ---- */
+  const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const per = (fd, k) => fd.custom ? (fd.per[k] || 0) : (fd.n[FoodLib.KEYS.indexOf(k)] || 0);
+  function foodsTab(){
+    const q = S.fq.trim().toLowerCase(), seen = new Set(), list = [];
+    for (const fd of [...customList().map(c => FoodLib.byKey("c:" + c.id)), ...FoodLib.FOODS]){ if (!fd) continue; const key = fd.key || fd.names[0]; if (seen.has(key)) continue; seen.add(key); if (!q || fd.names.some(n => n.includes(q))) list.push(fd); }
+    list.sort(S.fsort === "kcal" ? (a, b) => per(b, "k") - per(a, "k") : S.fsort === "pro" ? (a, b) => per(b, "p") - per(a, "p") : S.fsort === "edit" ? (a, b) => (b.edited ? 1 : 0) - (a.edited ? 1 : 0) || a.names[0].localeCompare(b.names[0]) : (a, b) => a.names[0].localeCompare(b.names[0]));
+    const shown = list.slice(0, 60);
+    return `<div class="ml-pane"><h3>All foods <small class="note">fix a food and every day you logged with it updates</small></h3>
+      <div class="ml-fb"><input data-mlfq type="search" placeholder="Search foods (egg, rice, chicken…)" value="${esc(S.fq)}" aria-label="Search foods" style="flex:1;min-width:180px">
+      <select data-mlfs aria-label="Sort">${[["az", "A to Z"], ["kcal", "Most calories"], ["pro", "Most protein"], ["edit", "Edited first"]].map(([v, n]) => `<option value="${v}"${S.fsort === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+      <p class="note">Built-in foods are listed per 100 g (about 3.5 oz). Your own foods ("My foods") are per saved unit. ${list.length} found${list.length > 60 ? ", showing the first 60. Search to narrow." : "."}</p>
+      <div class="ml-fl">${shown.map(fd => { const key = fd.key || fd.names[0];
+        return S.foodEdit === key ? foodEditHTML(fd, key) : `<div class="ml-fr"><div class="ml-fn"><b>${esc(fd.names[0])}</b>${fd.edited ? ` <span class="ml-bdg">edited</span>` : ""}${fd.custom ? ` <span class="ml-bdg">mine</span>` : ""}</div><span class="m">${Math.round(per(fd, "k"))} kcal · ${r1(per(fd, "p"))}P · ${r1(per(fd, "c"))}C · ${r1(per(fd, "f"))}F${fd.custom ? " per " + esc(fd.unit) : ""}</span><button type="button" class="btn small" data-ml="foodedit" data-key="${esc(key)}">Edit</button></div>`; }).join("") || `<p class="note">No food matches that.</p>`}</div></div>`;
+  }
+  function foodEditHTML(fd, key){
+    const hint = fd.custom ? `Numbers for 1 ${esc(fd.unit)}.` : `Numbers per 100 g.${fd.i ? ` One item or slice weighs about ${fd.i} g.` : ""}${fd.c ? ` One cup weighs about ${fd.c} g.` : ""}`;
+    return `<form class="ml-fe" data-ml-form="food" data-key="${esc(key)}"><div class="ml-dh"><b>${esc(fd.names[0])}</b><span class="note">${hint} Leave a box at 0 if you don't know it.</span></div>
+      <div class="ml-mg">${NUT.map(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlf="${k}" value="${r1(per(fd, k))}"></label>`).join("")}</div>
+      <div class="ml-dact"><button type="submit" class="btn primary">Save food</button><button type="button" class="btn ghost" data-ml="fcancel">Cancel</button>${fd.edited ? `<button type="button" class="btn ghost" data-ml="freset" data-key="${esc(key)}">Back to original numbers</button>` : ""}</div></form>`;
   }
   function macroTab(t, g){
     const kc = t.p * 4 + t.c * 4 + t.f * 9 || 1, days = []; for (let i = 6; i >= 0; i--) days.push(dayTotals(addDays(S.date, -i)));
     const logged = days.filter(d => d.k), avg = k => logged.length ? logged.reduce((a, d) => a + d[k], 0) / logged.length : 0;
-    return `<div class="ml-pane"><h3>${dayName(S.date)}</h3>${bar(t.p, g.p, COL.p, "Protein", "g")}${bar(t.c, g.c, COL.c, "Carbs", "g")}${bar(t.f, g.f, COL.f, "Fat", "g")}${bar(t.fi, 28, "#4ADE80", "Fiber", "g")}${bar(t.su, 50, "#A78BFA", "Sugar (50 g is a common limit)", "g")}
+    return `<div class="ml-pane"><h3>${dayName(S.date)}</h3>${bar(t.p, g.p, COL.p, "Protein", "g")}${bar(t.c, g.c, COL.c, "Carbs", "g")}${bar(t.f, g.f, COL.f, "Fat", "g")}${bar(t.fi, goalOf("fi"), COL.fi, "Fiber", "g")}${bar(t.su, goalOf("su"), "#A78BFA", "Sugar (50 g is a common limit)", "g")}
       <div class="ml-split"><i style="width:${100 * t.p * 4 / kc}%;background:${COL.p}"></i><i style="width:${100 * t.c * 4 / kc}%;background:${COL.c}"></i><i style="width:${100 * t.f * 9 / kc}%;background:${COL.f}"></i></div>
       <p class="note">Share of calories from macros: protein ${Math.round(100 * t.p * 4 / kc)}% · carbs ${Math.round(100 * t.c * 4 / kc)}% · fat ${Math.round(100 * t.f * 9 / kc)}%</p>
-      <h3>Average of the last 7 days (days you logged: ${logged.length})</h3><div class="ml-avg">${[["k", "kcal"], ["p", "Protein g"], ["c", "Carbs g"], ["f", "Fat g"]].map(([k, n]) => `<div><small>${n}</small><b>${Math.round(avg(k))}</b></div>`).join("")}</div></div>`;
+      <h3>Average of the last 7 days (days you logged: ${logged.length})</h3><div class="ml-avg">${[["k", "kcal"], ["p", "Protein g"], ["c", "Carbs g"], ["f", "Fat g"], ["fi", "Fiber g"]].map(([k, n]) => `<div><small>${n}</small><b>${Math.round(avg(k))}</b></div>`).join("")}</div></div>`;
+  }
+  const mcol = (p, k) => k === "na" ? (p > 100 ? "#C98B7B" : "#7BC99A") : p >= 100 ? "#7BC99A" : p >= 60 ? "#C9B26B" : "#C98B7B";
+  function microRow([k, n, u], t, avg){
+    const v = t[k], goal = goalOf(k), p = goal > 0 ? Math.round(100 * v / goal) : 0, c = mcol(p, k);
+    return `<div class="ml-mr" title="7-day average: ${fmtN(r1(avg[k] || 0))} ${u}${k === "na" ? ". Lower is better; under the limit is green." : ""}"><div class="ml-mrh"><span>${n}</span><span><b style="color:${c}">${p}%</b> <span class="m">${fmtN(r1(v))} /</span> ${S.goalEdit === k ? `<input type="number" min="0" step="any" inputmode="decimal" class="ml-gi" data-mlg="${gKey(k)}" value="${goal}" aria-label="Goal for ${esc(n)}">` : `<button type="button" class="ml-gb" data-ml="goaledit" data-v="${k}" title="Tap to change this goal">${fmtN(goal)} ${u}</button>`}</span></div><div class="ml-bt thin"><i style="width:${Math.min(100, p)}%;background:${c}"></i></div></div>`;
   }
   function microTab(t){
     const days = []; for (let i = 6; i >= 0; i--) days.push(dayTotals(addDays(S.date, -i)));
-    const logged = days.filter(d => d.k);
-    return `<div class="ml-pane"><h3>${dayName(S.date)}: % of a typical daily target</h3>${NUT.filter(n => n[4] === "micro").map(([k, n, u, dv]) => { const v = t[k], p = Math.round(100 * v / dv), avg = logged.length ? logged.reduce((a, d) => a + d[k], 0) / logged.length : 0;
-      const hi = k === "na"; return `<div class="ml-bar"><div class="ml-bl"><span>${n}</span><b>${fmtN(r1(v))} ${u} · ${p}%</b></div><div class="ml-bt"><i style="width:${Math.min(100, p)}%;background:${hi && p > 100 ? "#F87171" : "#34D399"}"></i></div><small class="note">7-day average ${fmtN(r1(avg))} ${u}${hi ? " (lower is better)" : ""}</small></div>`; }).join("")}
-      <p class="note">Vitamins and minerals come from the built-in food database. Foods you added yourself ("My foods") only count what you typed in.</p>
-      <p class="note">Targets are common adult daily values, rough guides rather than medical advice. Values are typical averages for each food, so real amounts vary, especially for vitamins.</p></div>`;
+    const logged = days.filter(d => d.k), avg = {}; for (const k of KEYS) avg[k] = logged.length ? logged.reduce((a, d) => a + d[k], 0) / logged.length : 0;
+    const grp = g => NUT.filter(n => n[4] === g);
+    return `<div class="ml-pane"><h3>${dayName(S.date)}: % of your daily goal <small class="note">green = reached, gold = getting there, rust = low. Tap a goal to change it.</small></h3>
+      <div class="ml-two"><div class="ml-mcol"><h4>Minerals</h4>${grp("min").map(n => microRow(n, t, avg)).join("")}</div><div class="ml-mcol"><h4>Vitamins</h4>${grp("vit").map(n => microRow(n, t, avg)).join("")}</div></div>
+      <details class="ml-ext"><summary>Extended: B vitamins, folate and trace minerals</summary><div class="ml-two ml-mcol">${grp("ext").map(n => microRow(n, t, avg)).join("")}</div></details>
+      <p class="note">Numbers come from the built-in food database. Some foods are missing a few vitamins or minerals and count 0 for those; open "All foods" to fix any food. Foods you added yourself only count what you typed. Goals are common adult daily values, rough guides rather than medical advice.</p></div>`;
   }
-  const GUIDE = `<details class="tile ml-guide"><summary>Set up Ollama so meals are estimated by AI (Windows, free, about 10 minutes)</summary>
+    const GUIDE = `<details class="tile ml-guide"><summary>Set up Ollama so meals are estimated by AI (Windows, free, about 10 minutes)</summary>
     <p class="note">Ollama is a free program that runs an AI on your own computer. Nothing is sent online. You only do this once. <b>Skip it any time:</b> the built-in parser and food database work without it. Ollama only helps when you word things in an unusual way, and it never makes up the nutrition numbers.</p>
     <ol>
       <li><b>Install it.</b> Go to <b>ollama.com/download</b>, download the Windows installer, run it and click Install. A little llama icon appears near the clock when it is running.</li>
@@ -205,9 +267,9 @@ Meal: "${text}"`;
     const g = cfg(), list = entries(S.date), t = sum(list), top = document.scrollingElement.scrollTop;
     el.innerHTML = `<div class="tr-top"><a class="btn small ml-back" href="#track">← Track</a><h2 class="tr-h">Meals <em>tracker</em></h2>
       <div class="ml-dn"><button type="button" class="btn small" data-ml="prev" aria-label="Previous day">‹</button><button type="button" class="btn small" data-ml="today">${esc(dayName(S.date))}</button><button type="button" class="btn small" data-ml="next" aria-label="Next day" ${S.date >= todayS() ? "disabled" : ""}>›</button></div></div>
-      ${summaryHTML(t, g)}<div class="ml-cols">${addHTML()}${repeatHTML()}</div>
-      <div class="ml-tabs ml-seg" role="tablist">${[["log", "Calories log"], ["macro", "Macros"], ["micro", "Micronutrients"]].map(([k, n]) => `<button type="button" role="tab" data-ml="tab" data-v="${k}" aria-pressed="${S.tab === k}">${n}</button>`).join("")}</div>
-      <div class="tile ml-tabbody">${S.tab === "log" ? logTab(list) : S.tab === "macro" ? macroTab(t, g) : microTab(t)}</div>${GUIDE}`;
+      ${summaryHTML(t, g, list)}<div class="ml-cols">${addHTML()}${repeatHTML()}</div>
+      <div class="ml-tabs ml-seg" role="tablist">${[["hist", "History"], ["macro", "Macros"], ["micro", "Micronutrients"], ["foods", "All foods"]].map(([k, n]) => `<button type="button" role="tab" data-ml="tab" data-v="${k}" aria-pressed="${S.tab === k}">${n}</button>`).join("")}</div>
+      <div class="tile ml-tabbody">${S.tab === "hist" ? historyTab() : S.tab === "macro" ? macroTab(t, g) : S.tab === "foods" ? foodsTab() : microTab(t)}</div>${GUIDE}`;
     document.scrollingElement.scrollTop = top;
   }
 
@@ -243,21 +305,21 @@ Meal: "${text}"`;
     if (!rows.length){ S.msg = "Nothing to add."; return render(true); }
     let list = entries(S.date).slice();
     const gid = d.builtin && !id0 && !rows.some(r => r.edited) ? uid2() : null;
-    const mk = r => ({id:uid2(), meal:S.meal, name:String(r.name).trim() || "Food", qty:+r.qty || 1, unit:r.unit || "serving", nut:rowNut(r), t:Date.now(), ...(gid ? {pend:{gid, text:d.text}} : {})});
+    const mk = r => ({id:uid2(), meal:S.meal, name:String(r.name).trim() || "Food", qty:+r.qty || 1, unit:r.unit || "serving", nut:rowNut(r), t:Date.now(), ...(r.food ? {food:r.food, grams:r.grams || 0, size:r.size || ""} : {}), ...(r.pinned ? {pin:1} : {}), ...(gid ? {pend:{gid, text:d.text}} : {})});
     if (id0){ const i = list.findIndex(e => e.id === id0); const neu = rows.map(mk); neu[0].id = id0; list.splice(i < 0 ? list.length : i, 1, ...neu); }
     else list.push(...rows.map(mk));
     putEntries(S.date, list); S.draft = null; S.editId = null; S.text = ""; S.msg = ""; render(true);
     toast(`Added ${Math.round(sum(rows.map(r => ({nut:r.nut}))).k)} kcal`);
   }
   function addEntries(items, meal){   // copy items into the selected day/meal
-    const list = entries(S.date).concat(items.map(e => ({id:uid2(), meal:meal || S.meal, name:e.name, qty:e.qty, unit:e.unit, nut:{...e.nut}, t:Date.now()})));
+    const list = entries(S.date).concat(items.map(e => ({id:uid2(), meal:meal || S.meal, name:e.name, qty:e.qty, unit:e.unit, nut:{...entryNut(e)}, ...(e.food ? {food:e.food, grams:e.grams || 0, size:e.size || ""} : {}), ...(e.pin ? {pin:1} : {}), t:Date.now()})));
     putEntries(S.date, list); render(true);
   }
   function rowChange(el){
     const row = el.closest("[data-i]"), r = S.draft.rows[+row.dataset.i], k = el.dataset.mlr;
     r.edited = true;
     if (k === "name"){ r.name = el.value; return; }
-    if (k.startsWith("n:")){ r.nut[k.slice(2)] = Math.max(0, parseFloat(el.value) || 0); const was = r.unknown; r.unknown = false; refreshTotal(); if (was || !r.food) render(true); return; }
+    if (k.startsWith("n:")){ r.pinned = true; r.nut[k.slice(2)] = Math.max(0, parseFloat(el.value) || 0); const was = r.unknown; r.unknown = false; refreshTotal(); if (was || !r.food) render(true); return; }
     const fd = r.food && FoodLib.byKey(r.food), redo = () => { const o = FoodLib.nutFor(fd, +r.qty || 0, r.unit, r.size); r.nut = o.nut; r.grams = o.grams; r.warn = [...(o.guess ? [`I'm guessing how much one ${r.unit} of this weighs. Check the amount.`] : []), ...FoodLib.check(r)]; };
     if (k === "qty"){ const q = Math.max(0, parseFloat(el.value) || 0), old = +r.qty || 0; r.qty = q;
       if (fd) redo(); else if (old > 0) KEYS.forEach(x => { r.nut[x] = r1(r.nut[x] * q / old); }); }
@@ -281,7 +343,7 @@ Meal: "${text}"`;
         let rows; try { rows = await askOllama(g.text); } catch(e){ failed = e.message; break; }
         if (rows.every(r => r.unknown)) continue;
         const cur = entries(g.day), first = cur.findIndex(e => e.pend && e.pend.gid === gid); if (first < 0) continue;
-        const old = cur[first], neu = rows.map((r, i) => ({id:i ? uid2() : old.id, meal:old.meal, name:r.name, qty:r.qty, unit:r.unit, nut:r.nut, t:old.t}));
+        const old = cur[first], neu = rows.map((r, i) => ({id:i ? uid2() : old.id, meal:old.meal, name:r.name, qty:r.qty, unit:r.unit, nut:r.nut, ...(r.food ? {food:r.food, grams:r.grams || 0, size:r.size || ""} : {}), t:old.t}));
         putEntries(g.day, [...cur.slice(0, first), ...neu, ...cur.slice(first + 1).filter(e => !(e.pend && e.pend.gid === gid))]); done++;
       }
     } finally { S.refining = false; }
@@ -328,8 +390,16 @@ Meal: "${text}"`;
       case "prev": S.date = addDays(S.date, -1); S.draft = null; S.editId = null; break;
       case "next": if (S.date < todayS()) S.date = addDays(S.date, 1); S.draft = null; S.editId = null; break;
       case "today": S.date = todayS(); break;
-      case "goto": S.date = b.dataset.d; S.tab = "log"; break;
-      case "goals": S.goals = !S.goals; break;
+      case "goto": S.date = b.dataset.d; S.draft = null; S.editId = null; document.scrollingElement.scrollTop = 0; break;
+      case "goaledit": S.goalEdit = v; break;
+      case "mealtog": S.closed[v] = !S.closed[v]; break;
+      case "hopen": S.hopen[b.dataset.d] = !S.hopen[b.dataset.d]; break;
+      case "hedit": case "hdel": { const d = b.dataset.d, list = entries(d), x = list.find(q => q.id === b.dataset.id); if (!x) return;
+        if (k === "hdel"){ putEntries(d, list.filter(q => q.id !== x.id)); render(true); toast(`Removed ${x.name}`, () => { putEntries(d, [...entries(d), x]); render(true); }); return; }
+        S.date = d; S.meal = x.meal; S.editId = x.id; setDraft([{name:x.name, qty:x.qty, unit:x.unit, size:x.size || "", food:x.food, grams:x.grams || 0, pinned:!!x.pin, nut:{...blankNut(), ...entryNut(x)}}], "Editing a saved entry"); document.scrollingElement.scrollTop = 0; break; }
+      case "foodedit": S.foodEdit = b.dataset.key; break;
+      case "fcancel": S.foodEdit = null; break;
+      case "freset": { const o = MealFoods.all().find(q => q.d && q.d.ov && q.d.key === b.dataset.key); if (o) MealFoods.del(o.id); syncCustom(); S.foodEdit = null; toast("Back to the original numbers"); break; }
       case "manual": S.editId = null; setDraft([{name:"", qty:1, unit:"serving", nut:blankNut()}], "Typed by you"); break;
       case "rowadd": S.draft.rows.push({name:"", qty:1, unit:"serving", nut:blankNut()}); break;
       case "rowx": S.draft.rows.splice(+b.dataset.i, 1); if (!S.draft.rows.length){ S.draft = null; S.editId = null; } break;
@@ -338,7 +408,7 @@ Meal: "${text}"`;
       case "stop": S.stopped = true; if (S.ctl) S.ctl.abort(); return;
       case "del": { const list = entries(S.date), x = list.find(q => q.id === b.dataset.id); putEntries(S.date, list.filter(q => q.id !== b.dataset.id)); render(true);
         if (x) toast(`Removed ${x.name}`, () => { putEntries(S.date, [...entries(S.date), x]); render(true); }); return; }
-      case "edit": { const x = entries(S.date).find(q => q.id === b.dataset.id); if (!x) return; S.meal = x.meal; S.editId = x.id; setDraft([{name:x.name, qty:x.qty, unit:x.unit, nut:{...blankNut(), ...x.nut}}], "Editing a saved entry"); break; }
+      case "edit": { const x = entries(S.date).find(q => q.id === b.dataset.id); if (!x) return; S.meal = x.meal; S.editId = x.id; setDraft([{name:x.name, qty:x.qty, unit:x.unit, size:x.size || "", food:x.food, grams:x.grams || 0, pinned:!!x.pin, nut:{...blankNut(), ...entryNut(x)}}], "Editing a saved entry"); S.tab = S.tab; break; }
       case "cp-meal": { const l = entries(addDays(S.date, -1)).filter(x => x.meal === S.meal); return addEntries(l); }
       case "cp-day": { const l = entries(addDays(S.date, -1)); const list = entries(S.date).concat(l.map(x => ({...x, id:uid2(), t:Date.now()}))); putEntries(S.date, list); break; }
       case "usesv": { const m = saved().find(x => x.id === b.dataset.id); if (m) return addEntries(m.items); return; }
@@ -349,30 +419,40 @@ Meal: "${text}"`;
       case "savefood": { const r = S.draft && S.draft.rows[+b.dataset.i], q = r && (+r.qty || 0), nm = r && String(r.name).trim().toLowerCase();
         if (!r || !nm || q <= 0){ S.msg = "Give it a name and an amount first."; break; }
         const per = {}; KEYS.forEach(x => { per[x] = r1((+r.nut[x] || 0) / q); }); const id = nm.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || uid2();
-        MealFoods.put(id, {v:1, name:nm, unit:r.unit, per}); syncCustom(); r.food = "c:" + id; r.custom = true; r.unknown = false; r.warn = [];
+        MealFoods.put(id, {v:1, name:nm, unit:r.unit, per}); syncCustom(); r.food = "c:" + id; r.custom = true; r.pinned = false; r.unknown = false; r.warn = [];
         toast(`Saved "${nm}" to My foods`); break; }
       case "delfood": { const o = MealFoods.all().find(x => x.id === b.dataset.id); MealFoods.del(b.dataset.id); syncCustom(); render(true); if (o && o.d) toast(`Removed ${o.d.name} from My foods`, () => { MealFoods.put(o.id, o.d); syncCustom(); render(true); }); return; }
       case "test": return testOllama();
       case "refine": S.lastRefine = 0; refine(true); return;
     }
     render(true);
+    if (k === "goaledit"){ const i = host().querySelector("[data-mlg]"); if (i){ i.focus(); i.select(); } }
     if (k === "save"){ const i = host().querySelector("[data-mlsn]"); if (i) i.focus(); }
   });
   document.addEventListener("submit", e => {
     const f = e.target.closest("[data-ml-form]"); if (!f || !host() || !host().contains(f)) return; e.preventDefault();
     if (f.dataset.mlForm === "est") return estimate();
+    if (f.dataset.mlForm === "food"){ const key = f.dataset.key, vals = {}; f.querySelectorAll("[data-mlf]").forEach(i => { vals[i.dataset.mlf] = Math.max(0, parseFloat(i.value) || 0); });
+      if (key.startsWith("c:")){ const o = MealFoods.all().find(q => q.id === key.slice(2)); if (o && o.d) MealFoods.put(o.id, {...o.d, per:{...o.d.per, ...vals}}); }
+      else { const n = FoodLib.KEYS.map(k => vals[k] || 0), old = MealFoods.all().find(q => q.d && q.d.ov && q.d.key === key); MealFoods.put(old ? old.id : "ov-" + slug(key), {v:1, ov:1, key, n}); }
+      syncCustom(); S.foodEdit = null; render(true); toast("Saved. Past days using this food are updated too."); return; }
     const name = (f.querySelector("[data-mlsn]").value || "").trim(); if (!name) return;
-    const items = entries(S.date).filter(x => x.meal === S.saveFor).map(x => ({name:x.name, qty:x.qty, unit:x.unit, nut:x.nut}));
+    const items = entries(S.date).filter(x => x.meal === S.saveFor).map(x => ({name:x.name, qty:x.qty, unit:x.unit, nut:entryNut(x), ...(x.food ? {food:x.food, grams:x.grams || 0, size:x.size || ""} : {}), ...(x.pin ? {pin:1} : {})}));
     MealSaved.put(uid2(), {v:1, name, meal:S.saveFor, items}); S.saveFor = null; render(true); toast(`Saved "${name}"`);
   });
   document.addEventListener("change", e => {
     const h = host(); if (!h || !h.contains(e.target)) return; const t = e.target;
     if (t.dataset.mlr && S.draft) return rowChange(t);
-    if (t.dataset.mlg){ const c = cfg(); MealCfg.put("cfg", {...c, [t.dataset.mlg]:Math.max(0, parseFloat(t.value) || 0)}); render(true); return; }
+    if (t.dataset.mlg){ const c = cfg(), k = t.dataset.mlg, v = Math.max(0, parseFloat(t.value) || 0), main = ["kcal", "p", "c", "f"].includes(k);
+      MealCfg.put("cfg", main ? {...c, [k]:v} : {...c, g2:{...(c.g2 || {}), [k]:v}}); S.goalEdit = null; render(true); return; }
+    if (t.dataset.mlfs){ S.fsort = t.value; render(true); return; }
+    if (t.dataset.mlCmp){ const d = t.dataset.mlCmp; S.cmp = t.checked ? [...S.cmp.filter(x => x !== d), d].slice(-3) : S.cmp.filter(x => x !== d); render(true); return; }
     if (t.dataset.mlc){ const c = cfg(); MealCfg.put("cfg", {...c, [t.dataset.mlc]:t.type === "checkbox" ? t.checked : t.value.trim() || c.model}); render(true); }
   });
-  document.addEventListener("input", e => { const t = e.target; if (t.matches && t.matches("[data-mlt]")) S.text = t.value; if (t.dataset && t.dataset.mlsn !== undefined) S.saveName = t.value;
-    if (t.dataset && t.dataset.mlr && t.dataset.mlr.startsWith("n:") && S.draft){ const r = S.draft.rows[+t.closest("[data-i]").dataset.i]; r.nut[t.dataset.mlr.slice(2)] = Math.max(0, parseFloat(t.value) || 0); r.edited = true; refreshTotal(); } });
+  document.addEventListener("input", e => { const t = e.target;
+    if (t.matches && t.matches("[data-mlfq]") && host() && host().contains(t)){ S.fq = t.value; render(true); const i = host().querySelector("[data-mlfq]"); if (i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; } if (t.matches && t.matches("[data-mlt]")) S.text = t.value; if (t.dataset && t.dataset.mlsn !== undefined) S.saveName = t.value;
+    if (t.dataset && t.dataset.mlr && t.dataset.mlr.startsWith("n:") && S.draft){ const r = S.draft.rows[+t.closest("[data-i]").dataset.i]; r.nut[t.dataset.mlr.slice(2)] = Math.max(0, parseFloat(t.value) || 0); r.edited = true; r.pinned = true; refreshTotal(); } });
+  document.addEventListener("focusout", e => { const t = e.target; if (t && t.dataset && t.dataset.mlg && S.goalEdit) setTimeout(() => { const a = document.activeElement; if (a && a.dataset && a.dataset.mlg) return; S.goalEdit = null; render(true); }, 150); });
   let subbed = false;
   function ensureSubs(){ if (subbed) return; subbed = true; for (const St of [MealDays, MealSaved, MealCfg, MealFoods]) St.subscribe(() => { syncCustom(); render(); refine(); }); }
   return {render: () => { ensureSubs(); syncCustom(); render(); refine(); warmUp(); }, parseBuiltIn, dayTotals, KEYS};
