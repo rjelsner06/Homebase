@@ -50,19 +50,68 @@ const Trends = (() => {
   function miniCard(id, m, pts, big, sub, link){
     return `<a class="tile tr-mini" href="${link || "#" + id}" style="--k:${m.color}"><div class="tr-mh"><b>${m.name}</b><span>${sub}</span></div><div class="tr-big" style="color:${m.color}">${big}</div>${chart(pts, m.color, m.goal ? m.goal() : null)}</a>`;
   }
+  /* ---- type in or fix any past day: pick what, pick a date, type the value ---- */
+  const lf = {k:"weight", date:null, v:""};
+  const kinds = () => [["weight", "Weight"], ["sleep", "Sleep (hours)"], ["water", "Water (" + Daily.cfg().wunit + ")"], ...Daily.habits().map(h => ["h:" + h.id, h.name + (h.step ? " (min)" : " (done?)")])];
+  function curVal(k, s){
+    const d = Daily.day(s);
+    if (k === "weight") return d.weight != null ? String(d.weight) : "";
+    if (k === "sleep") return d.sleep != null ? String(Math.round(d.sleep * 100) / 100) : "";
+    if (k === "water") return d.water ? String(Math.round(Daily.cfg().wunit === "oz" ? d.water / OZ : d.water)) : "";
+    const h = hab(k.slice(2)), v = d.habits && d.habits[h.id]; return h && h.step ? (typeof v === "number" ? String(v) : v ? String(h.step) : "") : (v ? "1" : "");
+  }
+  function logPanel(){
+    if (!lf.date) lf.date = todayS();
+    if (!kinds().some(([k]) => k === lf.k)) lf.k = "weight";
+    const isChk = lf.k.startsWith("h:") && !(hab(lf.k.slice(2)) || {}).step;
+    return `<div class="tile tr-log"><b>Log or fix a past day</b>
+      <select data-lf="k" aria-label="What to log">${kinds().map(([k, n]) => `<option value="${esc(k)}"${k === lf.k ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
+      <input type="date" data-lf="date" max="${todayS()}" value="${lf.date}" aria-label="Date">
+      ${isChk ? `<label class="tr-chk"><input type="checkbox" data-lf="chk"${curVal(lf.k, lf.date) ? " checked" : ""}> Done that day</label>` : `<input type="number" step="any" inputmode="decimal" data-lf="v" placeholder="value" value="${esc(curVal(lf.k, lf.date))}" aria-label="Value">`}
+      <button type="button" class="btn small primary" data-lfsave>Save</button><button type="button" class="btn small" data-lfclear>Clear that day</button><span class="note" data-lfmsg></span><a class="btn small" href="#today" style="margin-left:auto">Add or edit habits</a></div>`;
+  }
+  function lfWrite(clear){
+    const s = lf.date, d = Daily.day(s), k = lf.k, box = $("#trk"), vEl = box.querySelector('[data-lf="v"]'), cEl = box.querySelector('[data-lf="chk"]');
+    const raw = vEl ? vEl.value.trim() : "", n = parseFloat(raw), c = cEl ? cEl.checked : false;
+    if (!clear && !cEl && !(n >= 0)) return "Type a number first.";
+    d.habits = {...(d.habits || {})};
+    if (k === "weight"){ if (clear) d.weight = null; else { d.weight = n; d.wunit = d.wunit || "lb"; } }
+    else if (k === "sleep"){ if (clear){ d.sleep = null; delete d.bed; delete d.wake; } else { d.sleep = Math.round(Math.min(n, 24) * 100) / 100; delete d.bed; delete d.wake; } }
+    else if (k === "water"){ d.water = clear ? 0 : Math.round(Daily.cfg().wunit === "oz" ? n * OZ : n); }
+    else { const h = hab(k.slice(2)); if (!h) return "That habit is gone."; if (clear || (cEl ? !c : n === 0)) delete d.habits[h.id]; else d.habits[h.id] = h.step ? n : true; }
+    Daily.putDay(s, d); return clear ? "Cleared." : "Saved ✓";
+  }
+  document.addEventListener("change", e => {
+    const f = e.target.closest("[data-lf]"); if (!f || !$("#trk").contains(f)) return;
+    if (f.dataset.lf === "k") lf.k = f.value; else if (f.dataset.lf === "date" && f.value) lf.date = f.value; else return;
+    render();
+  });
+  document.addEventListener("click", e => {
+    const sv = e.target.closest("[data-lfsave],[data-lfclear]"); if (!sv || !$("#trk").contains(sv)) return;
+    const msg = lfWrite(!!sv.hasAttribute("data-lfclear"));
+    const m = $("#trk").querySelector("[data-lfmsg]"); if (m) m.textContent = msg;
+  });
   function renderTrack(host){
     document.body.style.setProperty("--pc", "#FB923C");
-    const cards = Object.keys(M).map(id => { const m = M[id], pts = series(m, range), vs = pts.filter(p => p.v != null).map(p => p.v), n = vs.length;
+    const cards = Object.keys(M).filter(id => !["habits", "piano", "reading"].includes(id)).map(id => { const m = M[id], pts = series(m, range), vs = pts.filter(p => p.v != null).map(p => p.v), n = vs.length;
       const unit = id === "weight" ? (Daily.day(todayS()).wunit || "lb") : m.unit, tot = vs.reduce((a, b) => a + b, 0);
       const big = !n ? "none" : (m.agg === "sum" ? f1(tot) + " " + unit + " total" : f1(tot / n) + " " + unit + " avg");
       return miniCard(id, m, pts, big, n + " of " + range + " days"); });
+    const HC = ["#A3E635", "#FACC15", "#22D3EE", "#C084FC", "#FB7185", "#34D399", "#F59E0B", "#60A5FA"];
+    Daily.habits().forEach((h, i) => {
+      const m = {name:h.name, color:HC[i % HC.length], unit:h.step ? "min" : "days", agg:h.step ? "sum" : "sum", val:d => { const v = d.habits && d.habits[h.id]; return h.step ? (Number(v) || 0) : (v ? 1 : 0); }};
+      const pts = series(m, range), tot = pts.reduce((a, p) => a + (p.v || 0), 0);
+      cards.push(miniCard("habit-" + h.id, m, pts, h.step ? tot + " min total" : tot + " of " + range + " days", "habit", "#today"));
+    });
     const wp = weekSeries(range), wm = {name:"Workouts", color:"#F87171"}, wt = wp.reduce((a, p) => a + p.v, 0);
     cards.push(miniCard("lifts", wm, wp, wt + " in " + range + " days", "per week · open Lifts", "#lifts"));
-    host.innerHTML = `<div class="tr-top"><h2 class="tr-h">Track <em>everything</em></h2><div class="seg" role="group" aria-label="Range">${[7, 30, 90].map(n => `<button type="button" data-trr="${n}" aria-pressed="${n === range}">${n} days</button>`).join("")}</div></div><div class="tr-grid">${cards.join("")}</div>`;
+    host.innerHTML = `<div class="tr-top"><h2 class="tr-h">Track <em>everything</em></h2><div class="seg" role="group" aria-label="Range">${[7, 30, 90].map(n => `<button type="button" data-trr="${n}" aria-pressed="${n === range}">${n} days</button>`).join("")}</div></div>${logPanel()}<div class="tr-grid">${cards.join("")}</div>`;
   }
   function stat(label, val, color){ return `<div class="tr-stat" style="--k:${color}"><small>${label}</small><b>${val}</b></div>`; }
   function render(){
+    ensureSubs();
     const host = $("#trk"); if (!host || typeof page === "undefined" || page !== "trk") return;
+    const a = document.activeElement; if (a && host.contains(a) && a.matches("input[type=number]")) return;
     const id = trkId, m = M[id], soon = SOON[id];
     if (id === "track") return renderTrack(host);
     document.body.style.setProperty("--pc", m ? m.color : soon ? soon[1] : "#FB923C");
@@ -81,6 +130,10 @@ const Trends = (() => {
       ${chart(pts, m.color, goal)}</div>`;
   }
   document.addEventListener("click", e => { const b = e.target.closest("[data-trr]"); if (b){ range = +b.dataset.trr; render(); } });
-  for (const S of [typeof DayLogs !== "undefined" && DayLogs, typeof Habits !== "undefined" && Habits, typeof DailyCfg !== "undefined" && DailyCfg]) if (S && S.subscribe) S.subscribe(() => render());
+  let subbed = false;
+  function ensureSubs(){   // daily.js loads after this file, so hook up on first use
+    if (subbed || typeof DayLogs === "undefined") return; subbed = true;
+    for (const S of [DayLogs, Habits, DailyCfg]) if (S && S.subscribe) S.subscribe(() => render());
+  }
   return {render, IDS, M, SOON};
 })();
