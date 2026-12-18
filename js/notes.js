@@ -193,9 +193,9 @@ const noteText = html => { const d = new DOMParser().parseFromString(`<body>${ht
  
 /* ---------- Notes page: folders, cards grouped by recency, editor ---------- */
 const NT_UI = "homebase.notesui.v1";
-const nt = {folder:"all", note:null, loaded:null, q:"", renaming:null, mobileEdit:false, side:true, full:false, range:null, size:12, color:"#E03131", hl:"#FFD43B80", subs:true, collapsed:new Set(), zoom:1};
-try { const u = JSON.parse(localStorage.getItem(NT_UI) || "{}"); nt.side = u.side !== false; nt.subs = u.subs !== false; nt.collapsed = new Set(u.collapsed || []); } catch(e){}
-const saveNtUI = () => { try { localStorage.setItem(NT_UI, JSON.stringify({side:nt.side, subs:nt.subs, collapsed:[...nt.collapsed]})); } catch(e){} };
+const nt = {folder:"all", note:null, loaded:null, q:"", renaming:null, mobileEdit:false, side:true, full:false, range:null, size:12, color:"#E03131", hl:"#FFD43B80", subs:false, collapsed:new Set(), zoom:1};
+try { const u = JSON.parse(localStorage.getItem(NT_UI) || "{}"); nt.side = u.side !== false; nt.subs = u.subsOn === true; nt.collapsed = new Set(u.collapsed || []); } catch(e){}
+const saveNtUI = () => { try { localStorage.setItem(NT_UI, JSON.stringify({side:nt.side, subsOn:nt.subs, collapsed:[...nt.collapsed]})); } catch(e){} };
 const FOLDER_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg>';
 const ntBody = $("#nt-body");
 function noteCount(fid){
