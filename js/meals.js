@@ -174,21 +174,20 @@ const Meals = (() => {
   /* Ollama (local AI). Returns rows, or throws a plain-language Error. */
   const cfg = () => ({kcal:2200, p:140, c:250, f:70, useAI:true, model:"llama3.2", ...(MealCfg.get("cfg") || {})});
   const ollamaUrl = () => String((Settings.get().ai || {}).localUrl || "http://localhost:11434").replace(/\/+$/, "");
-  const PROMPT = text => `You are a nutrition estimator. The user ate: "${text}".
-Split it into separate foods. For EACH food give the TOTAL nutrition for the amount eaten (not per 100 g), using typical values. Estimate sizes sensibly (a medium banana is about 118 g, a large handful of nuts about 40 g).
-Reply with JSON only, in this exact shape:
-{"items":[{"name":"egg","quantity":"4 large","kcal":0,"protein_g":0,"carbs_g":0,"fat_g":0,"fiber_g":0,"sugar_g":0,"sodium_mg":0,"potassium_mg":0,"calcium_mg":0,"iron_mg":0,"magnesium_mg":0,"zinc_mg":0,"vitamin_a_mcg":0,"vitamin_c_mg":0,"vitamin_d_mcg":0,"vitamin_b12_mcg":0}]}
-Use numbers only (no units) in the number fields.`;
+  /* Short prompt on purpose: small local models are slow, and every extra number costs seconds. Only the 6 main numbers are asked for. */
+  const PROMPT = text => `Estimate nutrition for: "${text}"
+One item per food, TOTAL for the amount eaten. JSON only, numbers without units:
+{"items":[{"name":"egg","quantity":"4 large","kcal":0,"protein_g":0,"carbs_g":0,"fat_g":0,"fiber_g":0,"sugar_g":0}]}`;
   const MAP = {k:"kcal", p:"protein_g", c:"carbs_g", f:"fat_g", fi:"fiber_g", su:"sugar_g", na:"sodium_mg", K:"potassium_mg", ca:"calcium_mg", fe:"iron_mg", mg:"magnesium_mg", zn:"zinc_mg", va:"vitamin_a_mcg", vc:"vitamin_c_mg", vd:"vitamin_d_mcg", b12:"vitamin_b12_mcg"};
   async function askOllama(text, signal){
     let r; const url = ollamaUrl() + "/api/chat";
     try {
-      r = await fetch(url, {method:"POST", signal, headers:{"content-type":"application/json"}, body:JSON.stringify({model:cfg().model || "llama3.2", stream:false, format:"json", options:{temperature:0}, messages:[{role:"user", content:PROMPT(text)}]})});
+      r = await fetch(url, {method:"POST", signal, headers:{"content-type":"application/json"}, body:JSON.stringify({model:cfg().model || "llama3.2", stream:false, format:"json", keep_alive:"30m", options:{temperature:0, num_predict:600}, messages:[{role:"user", content:PROMPT(text)}]})});
     } catch(e){ if (e.name === "AbortError") throw e; throw new Error("Couldn't reach Ollama. Is it running, and did you finish the setup steps below?"); }
     if (r.status === 404) throw new Error(`Ollama doesn't have the model "${cfg().model}" yet. Run: ollama pull ${cfg().model}`);
     if (r.status === 403) throw new Error("Ollama blocked this website. Set OLLAMA_ORIGINS (step 3 of the setup guide below), then restart Ollama.");
     if (!r.ok) throw new Error(`Ollama error ${r.status}.`);
-    const j = await r.json(), txt = (j.message && j.message.content) || "";
+    S.ol = {state:"ok", msg:"Ready"}; const j = await r.json(), txt = (j.message && j.message.content) || "";
     let o; try { o = JSON.parse(txt); } catch(e){ const m = txt.match(/\{[\s\S]*\}/); try { o = m && JSON.parse(m[0]); } catch(e2){} }
     const arr = o && (Array.isArray(o) ? o : o.items || Object.values(o).find(Array.isArray));
     if (!arr || !arr.length) throw new Error("Ollama's answer wasn't readable.");
@@ -235,7 +234,7 @@ Use numbers only (no units) in the number fields.`;
       ${S.goals ? `<div class="ml-goals">${[["kcal", "Calories"], ["p", "Protein (g)"], ["c", "Carbs (g)"], ["f", "Fat (g)"]].map(([k, n]) => `<label>${n}<input type="number" min="0" inputmode="numeric" data-mlg="${k}" value="${g[k]}"></label>`).join("")}<span class="note">Saves as you type.</span></div>` : ""}</div>`;
   }
   const unitSel = (u, attrs) => `<select ${attrs} aria-label="Unit">${[...new Set([...UNITS, u])].map(x => `<option${x === u ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
-  const MAINK = [["k", "kcal"], ["p", "P"], ["c", "C"], ["f", "F"]];
+  const MAINK = [["k", "Calories"], ["p", "Protein (g)"], ["c", "Carbs (g)"], ["f", "Fat (g)"]];
   function rowHTML(r, i){
     return `<div class="ml-row${r.unknown ? " unk" : ""}" data-i="${i}">
       <input class="ml-nm" data-mlr="name" value="${esc(r.name)}" aria-label="Food name" placeholder="food">
@@ -249,18 +248,25 @@ Use numbers only (no units) in the number fields.`;
     const t = sum(d.rows.map(r => ({nut:r.nut})));
     return `<div class="ml-draft"><div class="ml-dh"><b>${S.editId ? "Edit" : "Check the estimate"}</b><span class="note">${esc(d.src)}. Fix anything that looks off.</span></div>
       ${d.rows.map(rowHTML).join("")}
-      <div class="ml-dt"><span>Total: <b>${Math.round(t.k)} kcal</b> · P ${r1(t.p)} g · C ${r1(t.c)} g · F ${r1(t.f)} g</span>
+      <div class="ml-dt"><span>Total: <b>${Math.round(t.k)} kcal</b> · Protein ${r1(t.p)} g · Carbs ${r1(t.c)} g · Fat ${r1(t.f)} g</span>
       <button type="button" class="btn small" data-ml="rowadd">+ Add food</button></div>
       <div class="ml-dact"><button type="button" class="btn primary" data-ml="commit">${S.editId ? "Save changes" : "Add to " + MEALS.find(m => m[0] === S.meal)[1]}</button><button type="button" class="btn ghost" data-ml="cancel">Cancel</button></div></div>`;
   }
+  /* ---- Ollama status: always visible, always says what is wrong in plain words ---- */
+  const S_LABEL = {unknown:["Ollama: not checked yet", "gray"], checking:["Ollama: checking…", "gray"], loading:["Ollama: connected, loading the AI (first time takes a minute)…", "amber"], ok:["Ollama: ready ✓", "green"], slow:["Ollama: working but slow", "amber"], off:["Ollama: not reachable", "red"], nomodel:["Ollama: model missing", "red"], disabled:["Ollama: turned off (using built-in list)", "gray"]};
+  function statusHTML(){
+    const st = cfg().useAI ? (S.ol && S.ol.state) || "unknown" : "disabled", [l, c] = S_LABEL[st] || S_LABEL.unknown;
+    return `<p class="ml-stat ${c}"><i></i><span>${esc(l)}</span><button type="button" class="linkb" data-ml="test">Test</button>${S.ol && S.ol.msg && st !== "ok" && st !== "disabled" ? `<small>${esc(S.ol.msg)}</small>` : ""}</p>`;
+  }
+  const progText = () => (S.el || 0) < 8 ? "Asking Ollama…" : (S.el || 0) < 30 ? `Still working (${S.el}s). Normal if the AI is loading for the first time.` : `Still waiting (${S.el}s). Ollama is slow on this computer. It will give up soon and use the built-in list; press Stop to skip the wait.`;
   function addHTML(){
     const nm = MEALS.find(m => m[0] === S.meal)[1];
     return `<div class="tile ml-add"><div class="ml-seg" role="group" aria-label="Meal">${MEALS.map(([k, n]) => `<button type="button" data-ml="meal" data-v="${k}" aria-pressed="${S.meal === k}">${n}</button>`).join("")}</div>
       <form data-ml-form="est" class="ml-form"><textarea data-mlt rows="2" placeholder="What did you eat? e.g. 4 eggs with 1/2 cup cheese, a medium banana, a large handful of almonds" aria-label="What did you eat?">${esc(S.text)}</textarea>
-      <div class="ml-fb"><button type="submit" class="btn primary" ${S.busy ? "disabled" : ""}>${S.busy ? "Estimating…" : "Estimate " + nm.toLowerCase()}</button>${S.busy ? `<button type="button" class="btn" data-ml="stop">Stop</button>` : ""}
+      <div class="ml-fb"><button type="submit" class="btn primary" ${S.busy ? "disabled" : ""}>${S.busy ? "Estimating… " + (S.el || 0) + "s" : "Estimate " + nm.toLowerCase()}</button>${S.busy ? `<button type="button" class="btn" data-ml="stop">Stop</button>` : ""}
       <button type="button" class="btn" data-ml="manual">Type numbers myself</button>
       <span class="note">${cfg().useAI ? "Tries Ollama, then the built-in food list." : "Using the built-in food list."}</span></div></form>
-      ${S.msg ? `<p class="ml-msg">${esc(S.msg)}</p>` : ""}${draftHTML()}</div>`;
+      ${statusHTML()}${S.busy ? `<p class="ml-msg ml-prog">${esc(progText())}</p>` : ""}${S.msg ? `<p class="ml-msg">${esc(S.msg)}</p>` : ""}${draftHTML()}</div>`;
   }
   function repeatHTML(){
     const y = addDays(S.date, -1), ye = entries(y), ym = ye.filter(e => e.meal === S.meal), nm = MEALS.find(m => m[0] === S.meal)[1].toLowerCase();
@@ -278,7 +284,7 @@ Use numbers only (no units) in the number fields.`;
   }
   function logTab(list){
     const groups = MEALS.map(([k, n]) => { const l = list.filter(e => e.meal === k), t = sum(l);
-      return `<div class="ml-grp"><div class="ml-gh"><b>${n}</b><span>${l.length ? `${Math.round(t.k)} kcal · P ${Math.round(t.p)} · C ${Math.round(t.c)} · F ${Math.round(t.f)}` : "nothing yet"}</span>
+      return `<div class="ml-grp"><div class="ml-gh"><b>${n}</b><span>${l.length ? `${Math.round(t.k)} kcal · Protein ${Math.round(t.p)} · Carbs ${Math.round(t.c)} · Fat ${Math.round(t.f)}` : "nothing yet"}</span>
         ${l.length ? (S.saveFor === k ? `<form data-ml-form="save" class="ml-sf"><input data-mlsn placeholder="Name this meal" value="${esc(S.saveName || "")}" aria-label="Meal name" autofocus><button class="btn small primary" type="submit">Save</button><button type="button" class="btn small ghost" data-ml="savex">Cancel</button></form>` : `<button type="button" class="btn small ghost" data-ml="save" data-v="${k}">Save as a meal</button>`) : ""}</div>
         ${l.length ? `<ul class="ml-list">${l.map(entryHTML).join("")}</ul>` : ""}</div>`; }).join("");
     return groups + historyHTML();
@@ -287,7 +293,7 @@ Use numbers only (no units) in the number fields.`;
     const g = cfg(), days = []; for (let i = 13; i >= 0; i--){ const s = addDays(todayS(), -i); days.push({s, t:dayTotals(s)}); }
     const mx = Math.max(g.kcal * 1.15, ...days.map(d => d.t.k), 1);
     return `<div class="ml-hist"><h3>Calorie log, last 14 days</h3><div class="ml-bars">${days.map(d => `<button type="button" class="ml-hb${d.s === S.date ? " on" : ""}" data-ml="goto" data-d="${d.s}" title="${d.s}: ${Math.round(d.t.k)} kcal"><i style="height:${d.t.k ? Math.max(3, 100 * d.t.k / mx) : 0}%;background:${d.t.k > g.kcal ? "#F87171" : COL.k}"></i><span>${+d.s.slice(8)}</span></button>`).join("")}<u style="bottom:${100 * g.kcal / mx}%" title="Goal"></u></div>
-      <table class="ml-tb"><thead><tr><th>Day</th><th>kcal</th><th>P</th><th>C</th><th>F</th></tr></thead><tbody>${[...days].reverse().filter(d => d.t.k).map(d => `<tr><td><button type="button" class="linkb" data-ml="goto" data-d="${d.s}">${dayName(d.s)}</button></td><td>${Math.round(d.t.k)}</td><td>${Math.round(d.t.p)}</td><td>${Math.round(d.t.c)}</td><td>${Math.round(d.t.f)}</td></tr>`).join("") || `<tr><td colspan="5" class="note">No meals logged in this range yet.</td></tr>`}</tbody></table></div>`;
+      <table class="ml-tb"><thead><tr><th>Day</th><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th></tr></thead><tbody>${[...days].reverse().filter(d => d.t.k).map(d => `<tr><td><button type="button" class="linkb" data-ml="goto" data-d="${d.s}">${dayName(d.s)}</button></td><td>${Math.round(d.t.k)}</td><td>${Math.round(d.t.p)}</td><td>${Math.round(d.t.c)}</td><td>${Math.round(d.t.f)}</td></tr>`).join("") || `<tr><td colspan="5" class="note">No meals logged in this range yet.</td></tr>`}</tbody></table></div>`;
   }
   function macroTab(t, g){
     const kc = t.p * 4 + t.c * 4 + t.f * 9 || 1, days = []; for (let i = 6; i >= 0; i--) days.push(dayTotals(addDays(S.date, -i)));
@@ -302,6 +308,7 @@ Use numbers only (no units) in the number fields.`;
     const logged = days.filter(d => d.k);
     return `<div class="ml-pane"><h3>${dayName(S.date)}: % of a typical daily target</h3>${NUT.filter(n => n[4] === "micro").map(([k, n, u, dv]) => { const v = t[k], p = Math.round(100 * v / dv), avg = logged.length ? logged.reduce((a, d) => a + d[k], 0) / logged.length : 0;
       const hi = k === "na"; return `<div class="ml-bar"><div class="ml-bl"><span>${n}</span><b>${fmtN(r1(v))} ${u} · ${p}%</b></div><div class="ml-bt"><i style="width:${Math.min(100, p)}%;background:${hi && p > 100 ? "#F87171" : "#34D399"}"></i></div><small class="note">7-day average ${fmtN(r1(avg))} ${u}${hi ? " (lower is better)" : ""}</small></div>`; }).join("")}
+      <p class="note">Ollama only estimates calories, protein, carbs, fat, fiber and sugar (to stay fast). Vitamins and minerals will show 0 for AI estimates. You can type them in under "More".</p>
       <p class="note">Targets are common adult daily values, rough guides rather than medical advice. Estimates from Ollama or the built-in list are approximate, especially for vitamins.</p></div>`;
   }
   const GUIDE = `<details class="tile ml-guide"><summary>Set up Ollama so meals are estimated by AI (Windows, free, about 10 minutes)</summary>
@@ -338,10 +345,11 @@ Use numbers only (no units) in the number fields.`;
     S.busy = true; S.msg = ""; S.draft = null; render(true);
     let rows = null, src = "Built-in food list (rough estimates)", note = "";
     if (cfg().useAI){
-      const ctl = new AbortController(); S.ctl = ctl; const to = setTimeout(() => ctl.abort(), 90000);
+      const ctl = new AbortController(); S.ctl = ctl; const warm = S.ol && S.ol.state === "ok", to = setTimeout(() => ctl.abort(), warm ? 45000 : 120000);
+      S.el = 0; S.tick = setInterval(() => { S.el++; const b = host() && host().querySelector(".ml-prog"), f = host() && host().querySelector("[data-ml-form] button[type=submit]"); if (b) b.textContent = progText(); if (f) f.textContent = "Estimating… " + S.el + "s"; }, 1000);
       try { rows = await askOllama(text, ctl.signal); src = `Estimated by Ollama (${cfg().model})`; }
-      catch(e){ if (e.name === "AbortError"){ rows = null; note = S.stopped ? "Stopped." : "Ollama took too long. "; } else note = e.message + " "; }
-      clearTimeout(to);
+      catch(e){ if (e.name === "AbortError"){ rows = null; note = S.stopped ? "Stopped." : `Ollama took too long (over ${warm ? 45 : 120} seconds). `; if (!S.stopped) S.ol = {state:"slow", msg:'Too slow on this computer. Try a smaller model: run "ollama pull llama3.2:1b" and type llama3.2:1b in the Model box.'}; } else note = e.message + " "; }
+      clearTimeout(to); clearInterval(S.tick);
     }
     S.ctl = null; S.busy = false;
     if (S.stopped){ S.stopped = false; S.msg = "Stopped."; return render(true); }
@@ -377,7 +385,7 @@ Use numbers only (no units) in the number fields.`;
     render(true);
   }
   function refreshTotal(){
-    const t = sum(S.draft.rows.map(r => ({nut:r.nut}))), el = host().querySelector(".ml-dt span"); if (el) el.innerHTML = `Total: <b>${Math.round(t.k)} kcal</b> · P ${r1(t.p)} g · C ${r1(t.c)} g · F ${r1(t.f)} g`;
+    const t = sum(S.draft.rows.map(r => ({nut:r.nut}))), el = host().querySelector(".ml-dt span"); if (el) el.innerHTML = `Total: <b>${Math.round(t.k)} kcal</b> · Protein ${r1(t.p)} g · Carbs ${r1(t.c)} g · Fat ${r1(t.f)} g`;
   }
   /* Phone entries that only got the built-in estimate are marked pend:{gid, text}. On a device where Ollama works,
      redo them with Ollama and swap in the better numbers. Fails quietly when Ollama isn't there (e.g. on the phone). */
@@ -401,15 +409,35 @@ Use numbers only (no units) in the number fields.`;
     render(true);
   }
   setTimeout(() => refine(), 9000); setInterval(() => refine(), 600000);
-  async function testOllama(){
-    S.test = "Checking…"; render(true);
+  const tmo = ms => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
+  /* Check = is it running, is the model downloaded. Then warm = load the model into memory so the first real estimate is quick. */
+  async function checkOllama(full){
+    const want = cfg().model, t0 = Date.now(); S.ol = {state:"checking"}; S.test = ""; render(true);
+    let names;
     try {
-      const r = await fetch(ollamaUrl() + "/api/tags"); if (!r.ok) throw new Error("status " + r.status);
-      const j = await r.json(), names = (j.models || []).map(m => m.name), want = cfg().model, have = names.some(n => n === want || n.split(":")[0] === want.split(":")[0]);
-      S.test = have ? `Connected ✓ Ollama is running and has "${want}". You're all set.` : names.length ? `Connected, but "${want}" isn't downloaded. You have: ${names.join(", ")}. Type one of those in the Model box, or run: ollama pull ${want}` : `Connected, but no models are downloaded yet. Do step 2 (ollama pull ${want}).`;
-    } catch(e){ S.test = "Couldn't connect. Check that Ollama is running (llama icon near the clock), that you did step 3 and restarted Ollama, and that you're on the Windows laptop. Safari on iPhone can't reach it; the built-in list is used there."; }
+      const r = await fetch(ollamaUrl() + "/api/tags", {signal:tmo(5000)}); if (!r.ok) throw new Error("status " + r.status);
+      names = ((await r.json()).models || []).map(m => m.name);
+    } catch(e){ S.ol = {state:"off", msg:"Can't reach Ollama. Check that it is running (llama icon near the clock), that you did step 3 of the guide and restarted Ollama, and that you're on the Windows laptop. An iPhone can't reach it."}; if (full) S.test = S.ol.msg; return render(true); }
+    if (!names.some(n => n === want || n.split(":")[0] === want.split(":")[0])){ S.ol = {state:"nomodel", msg: names.length ? `"${want}" isn't downloaded. You have: ${names.join(", ")}. Type one of those in the Model box, or run: ollama pull ${want}` : `No models downloaded yet. Run: ollama pull ${want}`}; if (full) S.test = S.ol.msg; return render(true); }
+    S.ol = {state:"loading", msg:"Ollama is running. Loading the model into memory…"}; render(true);
+    try {
+      const r = await fetch(ollamaUrl() + "/api/chat", {method:"POST", signal:tmo(150000), headers:{"content-type":"application/json"}, body:JSON.stringify({model:want, stream:false, keep_alive:"30m", messages:[{role:"user", content:"Say OK"}], options:{num_predict:5}})});
+      if (r.status === 403) throw new Error("Ollama blocked this website. Set OLLAMA_ORIGINS (step 3), then restart Ollama.");
+      if (!r.ok) throw new Error("Ollama answered with error " + r.status + ".");
+      const sec = Math.round((Date.now() - t0) / 1000);
+      if (sec > 40) S.ol = {state:"slow", msg:`It works but took ${sec}s just to say hello, so meals will be slow. Try a smaller model: run "ollama pull llama3.2:1b" and put llama3.2:1b in the Model box.`};
+      else S.ol = {state:"ok", msg:"Ready"};
+      if (full) S.test = sec > 40 ? S.ol.msg : `Works ✓ Ollama loaded "${want}" and answered in ${sec} second${sec === 1 ? "" : "s"}. It's now kept warm for 30 minutes, so meal estimates should be quick.`;
+    } catch(e){
+      const slow = e.name === "AbortError";
+      S.ol = {state: slow ? "slow" : "off", msg: slow ? `Ollama is running but didn't answer in 2.5 minutes. "${want}" is probably too big for this computer. Try: ollama pull llama3.2:1b, then type llama3.2:1b in the Model box.` : e.message};
+      if (full) S.test = S.ol.msg;
+    }
     render(true);
   }
+  const testOllama = () => checkOllama(true);
+  let warmed = false;
+  function warmUp(){ if (warmed || !cfg().useAI) return; warmed = true; checkOllama(false); }
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-ml]"), h = host(); if (!b || !h || !h.contains(b)) return;
     const k = b.dataset.ml, v = b.dataset.v;
@@ -460,5 +488,5 @@ Use numbers only (no units) in the number fields.`;
     if (t.dataset && t.dataset.mlr && t.dataset.mlr.startsWith("n:") && S.draft){ const r = S.draft.rows[+t.closest("[data-i]").dataset.i]; r.nut[t.dataset.mlr.slice(2)] = Math.max(0, parseFloat(t.value) || 0); r.edited = true; refreshTotal(); } });
   let subbed = false;
   function ensureSubs(){ if (subbed) return; subbed = true; for (const St of [MealDays, MealSaved, MealCfg]) St.subscribe(() => { render(); refine(); }); }
-  return {render: () => { ensureSubs(); render(); refine(); }, parseBuiltIn, dayTotals, KEYS};
+  return {render: () => { ensureSubs(); render(); refine(); warmUp(); }, parseBuiltIn, dayTotals, KEYS};
 })();
