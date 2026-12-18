@@ -623,6 +623,6 @@ dialog#dlg-paste{width:min(720px,calc(100vw - 32px))}
 .tw .row .btn{padding:4px 10px}
 
 /* AM/PM time boxes in the item dialog (js/todo.js setupTimeBox) */
-.tbox{display:flex;align-items:center;gap:4px;border:1px solid var(--line,#333);border-radius:10px;padding:4px 8px;width:max-content}
-.tbox input{width:2ch;min-width:34px;text-align:center;background:none;border:0;color:inherit;font:inherit;padding:6px 2px}
-.tbox .tb-ap{border:0;border-radius:8px;padding:6px 10px;font:inherit;font-weight:600;cursor:pointer;background:var(--pc,#555);color:#000}
+.tbox{display:flex;align-items:center;gap:2px;border:1px solid var(--line,#333);border-radius:10px;padding:4px 6px;box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow:hidden}
+.tbox input,.field .tbox input:not([type=checkbox]){width:2.4ch;min-width:0;flex:1 1 0;text-align:center;background:none;border:0;color:inherit;font:inherit;padding:6px 2px}
+.tbox .tb-ap{flex:none;border:0;border-radius:8px;padding:6px 8px;font:inherit;font-weight:600;cursor:pointer;background:var(--pc,#555);color:#000}
