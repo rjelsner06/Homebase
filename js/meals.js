@@ -455,5 +455,16 @@ Meal: "${text}"`;
   document.addEventListener("focusout", e => { const t = e.target; if (t && t.dataset && t.dataset.mlg && S.goalEdit) setTimeout(() => { const a = document.activeElement; if (a && a.dataset && a.dataset.mlg) return; S.goalEdit = null; render(true); }, 150); });
   let subbed = false;
   function ensureSubs(){ if (subbed) return; subbed = true; for (const St of [MealDays, MealSaved, MealCfg, MealFoods]) St.subscribe(() => { syncCustom(); render(); refine(); }); }
-  return {render: () => { ensureSubs(); syncCustom(); render(); refine(); warmUp(); }, parseBuiltIn, dayTotals, KEYS};
+  /* Tracker boxes: a day "lights up" when the calorie goal is hit (kcal), every priority vitamin is at its goal (vit),
+     or every priority vitamin + mineral is (micro; sodium is a limit, not a target, so it is skipped; "Extended" nutrients are never counted).
+     Tapping a box in Track sets a manual override stored on the day (mealOk / vitOk / microOk) so a day can be fixed by hand. */
+  const GRP = {kcal:null, vit:["vit"], micro:["vit", "min"]};
+  function metAuto(s, kind){
+    const t = dayTotals(s); if (kind === "kcal") return cfg().kcal > 0 && t.k >= cfg().kcal;
+    const ks = NUT.filter(n => GRP[kind].includes(n[4]) && n[0] !== "na").map(n => n[0]);
+    return ks.every(k => goalOf(k) > 0 && t[k] >= goalOf(k));
+  }
+  const FLD = {kcal:"mealOk", vit:"vitOk", micro:"microOk"};
+  const goalMet = (s, kind = "kcal") => { const o = (Daily.day(s) || {})[FLD[kind]]; return o === true || o === false ? o : metAuto(s, kind); };
+  return {goalMet, FLD, render: () => { ensureSubs(); syncCustom(); render(); refine(); warmUp(); }, parseBuiltIn, dayTotals, KEYS};
 })();
