@@ -15,7 +15,7 @@ const Trends = (() => {
     habits: {name:"Habits", color:"#A3E635", unit:"done", val:d => { const n = Object.keys(d.habits || {}).filter(k => d.habits[k]).length; return n || null; }, agg:"avg"},
   };
   const SOON = {goals:["Weekly goals","#F472B6"], wishlist:["Wishlist","#F87171"], money:["Money","#4ADE80"], career:["Career","#38BDF8"], deadlines:["Deadlines","#F87171"], readlist:["Reading list","#FB923C"]};
-  const IDS = [...Object.keys(M), ...Object.keys(SOON)];
+  const IDS = ["track", ...Object.keys(M), ...Object.keys(SOON)];
   let range = 30;
   const f1 = n => (Math.round(n * 10) / 10).toLocaleString();
 
@@ -42,10 +42,29 @@ const Trends = (() => {
       ${seg.flat().map(q => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${pts.length > 45 ? 2 : 3.5}" fill="#0E0E0E" stroke="${color}" stroke-width="2"><title>${q[2].s}: ${f1(q[2].v)}</title></circle>`).join("")}
     </svg><div class="tr-ax"><span>${pts[0].s.slice(5)}</span><span>${pts[pts.length - 1].s.slice(5)}</span></div>`;
   }
+  function weekSeries(n){
+    const L = Daily.liftDates(), ws0 = ymd(weekStart(new Date())), k = Math.max(2, Math.round(n / 7)), out = [];
+    for (let i = k - 1; i >= 0; i--){ const w = addDays(ws0, -7 * i); let c = 0; for (let j = 0; j < 7; j++){ const s = addDays(w, j); if (s <= todayS() && Daily.workoutDone(s, L)) c++; } out.push({s:w, v:c}); }
+    return out;
+  }
+  function miniCard(id, m, pts, big, sub, link){
+    return `<a class="tile tr-mini" href="${link || "#" + id}" style="--k:${m.color}"><div class="tr-mh"><b>${m.name}</b><span>${sub}</span></div><div class="tr-big" style="color:${m.color}">${big}</div>${chart(pts, m.color, m.goal ? m.goal() : null)}</a>`;
+  }
+  function renderTrack(host){
+    document.body.style.setProperty("--pc", "#FB923C");
+    const cards = Object.keys(M).map(id => { const m = M[id], pts = series(m, range), vs = pts.filter(p => p.v != null).map(p => p.v), n = vs.length;
+      const unit = id === "weight" ? (Daily.day(todayS()).wunit || "lb") : m.unit, tot = vs.reduce((a, b) => a + b, 0);
+      const big = !n ? "none" : (m.agg === "sum" ? f1(tot) + " " + unit + " total" : f1(tot / n) + " " + unit + " avg");
+      return miniCard(id, m, pts, big, n + " of " + range + " days"); });
+    const wp = weekSeries(range), wm = {name:"Workouts", color:"#F87171"}, wt = wp.reduce((a, p) => a + p.v, 0);
+    cards.push(miniCard("lifts", wm, wp, wt + " in " + range + " days", "per week · open Lifts", "#lifts"));
+    host.innerHTML = `<div class="tr-top"><h2 class="tr-h">Track <em>everything</em></h2><div class="seg" role="group" aria-label="Range">${[7, 30, 90].map(n => `<button type="button" data-trr="${n}" aria-pressed="${n === range}">${n} days</button>`).join("")}</div></div><div class="tr-grid">${cards.join("")}</div>`;
+  }
   function stat(label, val, color){ return `<div class="tr-stat" style="--k:${color}"><small>${label}</small><b>${val}</b></div>`; }
   function render(){
     const host = $("#trk"); if (!host || typeof page === "undefined" || page !== "trk") return;
     const id = trkId, m = M[id], soon = SOON[id];
+    if (id === "track") return renderTrack(host);
     document.body.style.setProperty("--pc", m ? m.color : soon ? soon[1] : "#FB923C");
     if (!m){ const [n] = soon || [id];
       host.innerHTML = `<div class="tile"><h2 class="tr-h">${esc(n)}</h2><p class="note">This page is a placeholder. It's in the menu so it's ready to be built next.</p></div>`; return; }
