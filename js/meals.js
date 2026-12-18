@@ -223,6 +223,7 @@ Use numbers only (no units) in the number fields.`;
 
   /* ---------------- drawing ---------------- */
   const bar = (v, goal, color, label, unit) => `<div class="ml-bar"><div class="ml-bl"><span>${label}</span><b>${fmtN(r1(v))}${goal ? ` / ${fmtN(goal)}` : ""} ${unit}</b></div><div class="ml-bt"><i style="width:${goal ? pct(v, goal) : 0}%;background:${color};box-shadow:0 0 10px ${color}"></i></div></div>`;
+  const pendingCount = () => MealDays.all().reduce((n, o) => n + ((o.d && o.d.entries) || []).filter(e => e.pend).length, 0);
   function summaryHTML(t, g){
     const left = g.kcal - t.k, kc = COL.k;
     return `<div class="tile ml-sum" style="--k:${kc}"><div class="ml-cal"><div><small>Calories eaten</small><div class="ml-big">${Math.round(t.k).toLocaleString()}<span> / ${g.kcal.toLocaleString()}</span></div>
@@ -230,6 +231,7 @@ Use numbers only (no units) in the number fields.`;
       <button type="button" class="btn small ghost" data-ml="goals">${S.goals ? "Close goals" : "Edit goals"}</button></div>
       <div class="ml-bt big"><i style="width:${pct(t.k, g.kcal)}%;background:${kc};box-shadow:0 0 12px ${kc}"></i></div>
       <div class="ml-macros">${bar(t.p, g.p, COL.p, "Protein", "g")}${bar(t.c, g.c, COL.c, "Carbs", "g")}${bar(t.f, g.f, COL.f, "Fat", "g")}</div>
+      ${pendingCount() ? `<p class="ml-msg">${pendingCount()} entr${pendingCount() === 1 ? "y is" : "ies are"} marked "~" (rough estimate). Ollama will refine ${pendingCount() === 1 ? "it" : "them"} automatically next time this is open on the laptop with Ollama running. <button type="button" class="btn small" data-ml="refine" ${S.refining ? "disabled" : ""}>${S.refining ? "Refining…" : "Refine now"}</button></p>` : ""}
       ${S.goals ? `<div class="ml-goals">${[["kcal", "Calories"], ["p", "Protein (g)"], ["c", "Carbs (g)"], ["f", "Fat (g)"]].map(([k, n]) => `<label>${n}<input type="number" min="0" inputmode="numeric" data-mlg="${k}" value="${g[k]}"></label>`).join("")}<span class="note">Saves as you type.</span></div>` : ""}</div>`;
   }
   const unitSel = (u, attrs) => `<select ${attrs} aria-label="Unit">${[...new Set([...UNITS, u])].map(x => `<option${x === u ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
@@ -272,7 +274,7 @@ Use numbers only (no units) in the number fields.`;
       ${rec.length ? `<div class="ml-sub">Recent foods (tap to add to ${nm})</div><div class="ml-chips">${rec.map((e, i) => `<button type="button" class="btn small" data-ml="recent" data-k="${esc(e.id)}" data-d="${esc(e.name)}|${esc(e.qty)}|${esc(e.unit)}">${esc(e.name)}</button>`).join("")}</div>` : ""}</div>`;
   }
   function entryHTML(e){
-    return `<li><button type="button" class="ml-en" data-ml="edit" data-id="${esc(e.id)}"><span>${esc(e.name)}<small>${fmtN(e.qty)} ${esc(e.unit)}</small></span><b>${Math.round(e.nut.k)}</b></button><button type="button" class="dl-x" data-ml="del" data-id="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">×</button></li>`;
+    return `<li><button type="button" class="ml-en" data-ml="edit" data-id="${esc(e.id)}"><span>${esc(e.name)}<small>${fmtN(e.qty)} ${esc(e.unit)}${e.pend ? " · rough, waiting for Ollama" : ""}</small></span><b>${e.pend ? "~" : ""}${Math.round(e.nut.k)}</b></button><button type="button" class="dl-x" data-ml="del" data-id="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">×</button></li>`;
   }
   function logTab(list){
     const groups = MEALS.map(([k, n]) => { const l = list.filter(e => e.meal === k), t = sum(l);
@@ -345,14 +347,15 @@ Use numbers only (no units) in the number fields.`;
     if (S.stopped){ S.stopped = false; S.msg = "Stopped."; return render(true); }
     if (!rows){ rows = parseBuiltIn(text); if (note) note += "Used the built-in food list instead."; }
     if (!rows.length){ S.msg = note + "Couldn't find any foods in that. Try 'Type numbers myself'."; return render(true); }
-    setDraft(rows, src); S.msg = note; render(true);
+    setDraft(rows, src); S.draft.text = text; S.draft.builtin = src.startsWith("Built-in") && cfg().useAI; S.msg = note + (S.draft.builtin ? " Saved this way, Homebase will let Ollama refine it later when the laptop has it running." : ""); render(true);
   }
   function commit(){
     const d = S.draft; if (!d) return;
     const rows = d.rows.filter(r => String(r.name).trim() || +r.nut.k), id0 = S.editId;
     if (!rows.length){ S.msg = "Nothing to add."; return render(true); }
     let list = entries(S.date).slice();
-    const mk = r => ({id:uid2(), meal:S.meal, name:String(r.name).trim() || "Food", qty:+r.qty || 1, unit:r.unit || "serving", nut:rowNut(r), t:Date.now()});
+    const gid = d.builtin && !id0 && !rows.some(r => r.edited) ? uid2() : null;
+    const mk = r => ({id:uid2(), meal:S.meal, name:String(r.name).trim() || "Food", qty:+r.qty || 1, unit:r.unit || "serving", nut:rowNut(r), t:Date.now(), ...(gid ? {pend:{gid, text:d.text}} : {})});
     if (id0){ const i = list.findIndex(e => e.id === id0); const neu = rows.map(mk); neu[0].id = id0; list.splice(i < 0 ? list.length : i, 1, ...neu); }
     else list.push(...rows.map(mk));
     putEntries(S.date, list); S.draft = null; S.editId = null; S.text = ""; S.msg = ""; render(true);
@@ -364,6 +367,7 @@ Use numbers only (no units) in the number fields.`;
   }
   function rowChange(el){
     const row = el.closest("[data-i]"), r = S.draft.rows[+row.dataset.i], k = el.dataset.mlr;
+    r.edited = true;
     if (k === "name"){ r.name = el.value; return; }
     if (k.startsWith("n:")){ r.nut[k.slice(2)] = Math.max(0, parseFloat(el.value) || 0); r.unknown = false; refreshTotal(); return; }
     const fd = r.food && FOODS.find(x => x.names[0] === r.food);
@@ -375,6 +379,28 @@ Use numbers only (no units) in the number fields.`;
   function refreshTotal(){
     const t = sum(S.draft.rows.map(r => ({nut:r.nut}))), el = host().querySelector(".ml-dt span"); if (el) el.innerHTML = `Total: <b>${Math.round(t.k)} kcal</b> · P ${r1(t.p)} g · C ${r1(t.c)} g · F ${r1(t.f)} g`;
   }
+  /* Phone entries that only got the built-in estimate are marked pend:{gid, text}. On a device where Ollama works,
+     redo them with Ollama and swap in the better numbers. Fails quietly when Ollama isn't there (e.g. on the phone). */
+  async function refine(manual){
+    if (S.refining || !cfg().useAI || (!manual && Date.now() - (S.lastRefine || 0) < 60000)) return;
+    const groups = new Map();
+    for (const o of MealDays.all()) for (const e of ((o.d && o.d.entries) || [])) if (e.pend) groups.set(e.pend.gid, {day:o.id, text:e.pend.text});
+    if (!groups.size) return;
+    S.lastRefine = Date.now(); S.refining = true; if (manual) render(true);
+    let done = 0, failed = "";
+    try {
+      for (const [gid, g] of groups){
+        let rows; try { rows = await askOllama(g.text); } catch(e){ failed = e.message; break; }
+        const cur = entries(g.day), first = cur.findIndex(e => e.pend && e.pend.gid === gid); if (first < 0) continue;
+        const old = cur[first], neu = rows.map((r, i) => ({id:i ? uid2() : old.id, meal:old.meal, name:r.name, qty:r.qty, unit:r.unit, nut:r.nut, t:old.t}));
+        putEntries(g.day, [...cur.slice(0, first), ...neu, ...cur.slice(first + 1).filter(e => !(e.pend && e.pend.gid === gid))]); done++;
+      }
+    } finally { S.refining = false; }
+    if (done) toast(`Ollama refined ${done} meal ${done === 1 ? "entry" : "entries"}`);
+    else if (manual && failed) S.msg = failed;
+    render(true);
+  }
+  setTimeout(() => refine(), 9000); setInterval(() => refine(), 600000);
   async function testOllama(){
     S.test = "Checking…"; render(true);
     try {
@@ -412,6 +438,7 @@ Use numbers only (no units) in the number fields.`;
       case "save": S.saveFor = v; S.saveName = ""; break;
       case "savex": S.saveFor = null; break;
       case "test": return testOllama();
+      case "refine": S.lastRefine = 0; refine(true); return;
     }
     render(true);
     if (k === "save"){ const i = host().querySelector("[data-mlsn]"); if (i) i.focus(); }
@@ -430,8 +457,8 @@ Use numbers only (no units) in the number fields.`;
     if (t.dataset.mlc){ const c = cfg(); MealCfg.put("cfg", {...c, [t.dataset.mlc]:t.type === "checkbox" ? t.checked : t.value.trim() || c.model}); render(true); }
   });
   document.addEventListener("input", e => { const t = e.target; if (t.matches && t.matches("[data-mlt]")) S.text = t.value; if (t.dataset && t.dataset.mlsn !== undefined) S.saveName = t.value;
-    if (t.dataset && t.dataset.mlr && t.dataset.mlr.startsWith("n:") && S.draft){ const r = S.draft.rows[+t.closest("[data-i]").dataset.i]; r.nut[t.dataset.mlr.slice(2)] = Math.max(0, parseFloat(t.value) || 0); refreshTotal(); } });
+    if (t.dataset && t.dataset.mlr && t.dataset.mlr.startsWith("n:") && S.draft){ const r = S.draft.rows[+t.closest("[data-i]").dataset.i]; r.nut[t.dataset.mlr.slice(2)] = Math.max(0, parseFloat(t.value) || 0); r.edited = true; refreshTotal(); } });
   let subbed = false;
-  function ensureSubs(){ if (subbed) return; subbed = true; for (const St of [MealDays, MealSaved, MealCfg]) St.subscribe(() => render()); }
-  return {render: () => { ensureSubs(); render(); }, parseBuiltIn, dayTotals, KEYS};
+  function ensureSubs(){ if (subbed) return; subbed = true; for (const St of [MealDays, MealSaved, MealCfg]) St.subscribe(() => { render(); refine(); }); }
+  return {render: () => { ensureSubs(); render(); refine(); }, parseBuiltIn, dayTotals, KEYS};
 })();
