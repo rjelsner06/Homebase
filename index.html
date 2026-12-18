@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/sections.css">
 <link rel="stylesheet" href="css/daily.css">
 <link rel="stylesheet" href="css/dash.css">
+<link rel="stylesheet" href="css/meals.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
 <script>/* set the theme before first paint (same rules as the Settings module). The theme is copied to
@@ -129,6 +130,9 @@ document.documentElement.dataset.theme=t;}catch(e){}</script>
   <section id="pg-cal" data-pagebox="cal" hidden><div id="cal-host"></div></section>
 
   <!-- ===== TRENDS (water, sleep, weight… drawn by js/trends.js) ===== -->
+  <!-- ===== MEALS: calorie, macro and micronutrient tracker (js/meals.js) ===== -->
+  <section id="pg-meals" data-pagebox="meals" hidden><div id="meals"></div></section>
+
   <section id="pg-trk" data-pagebox="trk" hidden><div id="trk"></div></section>
 
   <!-- ===== TO-DO ===== -->
@@ -722,7 +726,7 @@ document.documentElement.dataset.theme=t;}catch(e){}</script>
      files after a push. Change it (any new text) whenever you change files in js/. -->
 <script src="js/storage.js?v=2026-12-18a"></script>
 <script>
-HBStore.boot("2026-12-19a", [
+HBStore.boot("2026-12-19b", [
   "js/import-core.js",
   "js/core.js",
   "js/ui.js",
@@ -740,6 +744,7 @@ HBStore.boot("2026-12-19a", [
   "js/grocery.js",
   "js/sections.js",
   "js/daily.js",
+  "js/meals.js",
   "js/dash.js",
   "js/reminders.js",
   "js/files.js",
