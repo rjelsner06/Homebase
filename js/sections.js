@@ -61,6 +61,7 @@ const Sections = (() => {
   /* Built-in sections. "lock": always in the bar (Home). Order here is the default order. */
   const BUILTIN = [
     {id:"dash",    name:"Dashboard",icon:"i:grid",     place:"main", lock:true},
+    {id:"cal",     name:"Calendar", icon:"i:cal",      place:"main"},
     {id:"today",   name:"Today",    icon:"i:pulse",    place:"main"},
     {id:"notes",   name:"Notes",    icon:"i:notes",    place:"main"},
     {id:"grocery", name:"Grocery",  icon:"i:cart",     place:"main"},

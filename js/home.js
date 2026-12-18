@@ -806,7 +806,7 @@ addEventListener("resize", closeMore);
  
 /* ---------- pages (hash routing) ----------
    #home, #notes, … are the built-in sections; #s/<id> is a section of your own (js/sections.js). */
-const PAGES = ["dash","todo","notes","items","deleted","grocery","lifts","today"];
+const PAGES = ["dash","cal","todo","notes","items","deleted","grocery","lifts","today"];
 let page = "dash";
 function route(){
   const [p, sub] = location.hash.slice(1).split("/");
@@ -818,6 +818,7 @@ function route(){
   document.body.className = "pg-" + page;
   if (page !== "sec" && page !== "lifts") document.title = "Homebase";
   $$("[data-pagebox]").forEach(el => el.hidden = el.dataset.pagebox !== page);
+  if (page === "cal"){ const t = $("#t-cal"), h = $("#cal-host"); if (t && h && t.parentElement !== h) h.appendChild(t); }
   Sections.markCurrent(page === "sec" ? decodeURIComponent(sub) : page); closeMore();
   if (ready) renderAll();
   if (page === "todo" || page === "notes") requestAnimationFrame(fitTodo);
