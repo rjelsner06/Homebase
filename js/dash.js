@@ -343,6 +343,7 @@ const Dash = (() => {
   });
   function render(){
     drawNav();
+    const ts = document.getElementById("today-summary"); if (ts && typeof page !== "undefined" && page === "today") ts.innerHTML = summaryHTML(todayS()).replace("grid-area:ai;", "");
     if (typeof page === "undefined" || page !== "dash"){ return; }
     const a = document.activeElement;
     if (a && root.querySelector(".ds-grid").contains(a) && a.matches("input")){ queued = true; return; }
