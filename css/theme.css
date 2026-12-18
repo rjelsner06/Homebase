@@ -34,3 +34,6 @@ body.pg-cal .cal-title{color:var(--pc)}
 .tr-mh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.tr-mh b{font:400 24px var(--f-display);color:var(--ink)}.tr-mh span{color:var(--muted);font-size:12px}
 .tr-big{font:400 30px var(--f-display);margin:2px 0}
 .tr-mini .tr-svg{height:130px}
+.tile.tr-log{display:flex;flex-direction:row;text-align:left;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;margin-bottom:14px}.tr-log>b{font:400 20px var(--f-display);margin-right:6px}
+.tr-log select,.tr-log input[type=date],.tr-log input[type=number]{background:#151515;border:1px solid #2a2a2a;border-radius:10px;color:var(--ink);padding:7px 10px;color-scheme:dark}.tr-log input[type=number]{width:110px}
+.tr-chk{display:flex;gap:6px;align-items:center}

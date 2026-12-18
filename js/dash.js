@@ -152,6 +152,7 @@ const Dash = (() => {
      SLEEP: tiles (usual = last week's average, 5-minute steps) until saved, then the dial
      Bed and wake are hours on one scale: 23.5 = 11:30 PM, 24.25 = 12:15 AM, 31 = 7:00 AM.
      ===================================================================== */
+  const tval = x => { x = ((x % 24) + 24) % 24; let h = Math.floor(x + 1e-6), m = Math.round((x - h) * 60); if (m === 60){ h = (h + 1) % 24; m = 0; } return pad(h) + ":" + pad(m); };
   const r5 = x => Math.round(x * 12) / 12;
   function usual(t){
     const B = [], W = [];
@@ -172,8 +173,8 @@ const Dash = (() => {
     if (!st.sw) st.sw = typeof d.bed === "number" && typeof d.wake === "number" ? {bed:d.bed, wake:d.wake} : usual(t);
     const o = st.sw;
     return card("sleep", "#818CF8", "Sleep", st.sleepEdit ? `<button type="button" class="ds-link" data-dssleep="cancel">Cancel</button>` : "",
-      `<div class="ds-tt"><div class="bed"><small>🌙 Bed</small><b data-sw="bed">${clock(o.bed)}</b><span><button type="button" data-swk="bed" data-swd="-1" aria-label="Bedtime 5 minutes earlier">−</button><button type="button" data-swk="bed" data-swd="1" aria-label="Bedtime 5 minutes later">+</button></span></div>
-        <div class="wake"><small>☀️ Wake</small><b data-sw="wake">${clock(o.wake)}</b><span><button type="button" data-swk="wake" data-swd="-1" aria-label="Wake time 5 minutes earlier">−</button><button type="button" data-swk="wake" data-swd="1" aria-label="Wake time 5 minutes later">+</button></span></div></div>
+      `<div class="ds-tt"><div class="bed"><small>🌙 Bed</small><input type="time" class="ds-tin" data-swt="bed" data-sw="bed" step="300" aria-label="Bedtime, type a time" value="${tval(o.bed)}"><span><button type="button" data-swk="bed" data-swd="-1" aria-label="Bedtime 5 minutes earlier">−</button><button type="button" data-swk="bed" data-swd="1" aria-label="Bedtime 5 minutes later">+</button></span></div>
+        <div class="wake"><small>☀️ Wake</small><input type="time" class="ds-tin" data-swt="wake" data-sw="wake" step="300" aria-label="Wake time, type a time" value="${tval(o.wake)}"><span><button type="button" data-swk="wake" data-swd="-1" aria-label="Wake time 5 minutes earlier">−</button><button type="button" data-swk="wake" data-swd="1" aria-label="Wake time 5 minutes later">+</button></span></div></div>
       <div class="ds-snote">Usual = last week's average</div>
       <div class="ds-srow"><span class="ds-dur" data-sw="dur">${hm(o.wake - o.bed)}</span><button type="button" class="ds-save" data-dssleep="save">Save ✓</button></div>`);
   }
@@ -181,7 +182,7 @@ const Dash = (() => {
     const o = st.sw; if (!o) return;
     const s = dir / 12; o[k] = r5(o[k] + s); if (o.wake - o.bed < .5 || o.wake - o.bed > 16) o[k] = r5(o[k] - s);
     const w = root.querySelector('[data-sw="bed"]'); if (!w) return;
-    w.textContent = clock(o.bed); root.querySelector('[data-sw="wake"]').textContent = clock(o.wake); root.querySelector('[data-sw="dur"]').textContent = hm(o.wake - o.bed);
+    w.value = tval(o.bed); root.querySelector('[data-sw="wake"]').value = tval(o.wake); root.querySelector('[data-sw="dur"]').textContent = hm(o.wake - o.bed);
   }
 
   /* =====================================================================
@@ -364,6 +365,13 @@ const Dash = (() => {
 
   /* ---------- events ---------- */
   const putDay = (s, d) => Daily.putDay(s, d);
+  box.addEventListener("change", e => {
+    const i = e.target.closest("[data-swt]"); if (!i || !st.sw || !i.value) return;
+    const [hh, mm] = i.value.split(":").map(Number), h = hh + mm / 60, k = i.dataset.swt, o = st.sw, old = o[k];
+    o[k] = r5(k === "bed" ? (h >= 12 ? h : h + 24) : h + 24);
+    if (o.wake - o.bed < .5 || o.wake - o.bed > 16){ o[k] = old; toast("That makes the sleep shorter than 30 minutes or longer than 16 hours, so I kept the old time."); }
+    swStep(k, 0);
+  });
   box.addEventListener("click", e => {
     const q = sel => e.target.closest(sel);
     let b;

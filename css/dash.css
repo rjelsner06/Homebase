@@ -252,3 +252,4 @@ html.ds-open .ds-tog{left:calc(var(--ds-navw) - 50px)}
 .ds-pbtns .ds-ghost{border-color:#2E2E2E;background:none;color:var(--ds-mut)}
 .ds-nav a,.ds-nav a:hover{text-decoration:none}
 .ds-grp{font:600 10px var(--ds-mono);letter-spacing:.14em;text-transform:uppercase;color:#555;margin:14px 0 4px 11px}
+.ds-tin{display:block;width:100%;background:none;border:0;border-bottom:1px dashed #333;text-align:center;font-family:var(--ds-serif);font-size:28px;margin:2px 0 8px;color:inherit;color-scheme:dark;padding:0}.ds-tin:focus{outline:0;border-bottom-color:currentColor}.ds-tt .bed .ds-tin{color:#A5B4FC}.ds-tt .wake .ds-tin{color:#FDBA74}
