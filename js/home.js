@@ -806,14 +806,14 @@ addEventListener("resize", closeMore);
  
 /* ---------- pages (hash routing) ----------
    #home, #notes, … are the built-in sections; #s/<id> is a section of your own (js/sections.js). */
-const PAGES = ["home","todo","notes","items","deleted","grocery","lifts","today"];
+const PAGES = ["dash","home","todo","notes","items","deleted","grocery","lifts","today"];
 let page = "home";
 function route(){
   const [p, sub] = location.hash.slice(1).split("/");
   if (ready && checkSetupLink()) return;
   if (p === "link" && sub && ready) setTimeout(() => openLink(decodeURIComponent(sub), true), 0);
   if (p === "item" && sub && ready){ history.replaceState(null, "", "#home"); setTimeout(() => openDetail(decodeURIComponent(sub)), 0); }
-  page = p === "s" && sub ? "sec" : PAGES.includes(p) ? p : "home";
+  page = p === "s" && sub ? "sec" : PAGES.includes(p) ? p : p ? "home" : "dash";   // no hash: the Dashboard
   if (page === "todo" && sub) todoState.list = (sub === "history" || SMART.some(s => s.k === sub)) ? sub : "all";
   document.body.className = "pg-" + page;
   if (page !== "sec" && page !== "lifts") document.title = "Homebase";
@@ -825,7 +825,7 @@ function route(){
 window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); const sc = $("#todo-scroll"); if (sc) sc.scrollTop = 0; });
  
 function renderAll(){
-  renderCal(); renderHomeTodo(); renderTodoPage(); renderNotes(); renderItems(); renderDeleted(); Grocery.render(); if (typeof Daily !== "undefined") Daily.render();
+  renderCal(); renderHomeTodo(); renderTodoPage(); renderNotes(); renderItems(); renderDeleted(); Grocery.render(); if (typeof Daily !== "undefined") Daily.render(); if (typeof Dash !== "undefined") Dash.render();
   $("#courses").innerHTML = allCourses().map(c => `<option value="${esc(c)}">`).join("");
   $("#clear-samples").hidden = !Store.all().some(r => r.sample);
   const urgent = smartCount("today") + smartCount("overdue");

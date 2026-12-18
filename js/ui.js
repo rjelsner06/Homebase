@@ -208,6 +208,7 @@ function wmo(c){
   if (c<=77) return ["Snow","snow"]; if (c<=82) return ["Showers","rain"]; if (c<=86) return ["Snow showers","snow"]; return ["Thunderstorms","storm"];
 }
 function renderWeather(d, sample){
+  window.HB_WX = {d, sample}; document.dispatchEvent(new CustomEvent("hb:weather"));   // the Dashboard banner reads this too
   const [desc, ic] = wmo(d.current.weather_code);
   $("#wx-icon").innerHTML = ICONS[ic];
   $("#wx-temp").textContent = Math.round(d.current.temperature_2m) + "°";

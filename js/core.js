@@ -693,7 +693,7 @@ function seed(){
    ===================================================================== */
 const isTodo = r => r.type !== "No Class" && (typeof r.todo === "boolean" ? r.todo : typeTodo(r.type));
 const doneToday = r => r.completed && r.completedAt && ymd(new Date(r.completedAt)) === todayS();
-const isActive = r => !r.completed || doneToday(r);          // checked items linger until midnight
+const isActive = r => !r.completed || doneToday(r) || (r.completedAt && Date.now() - new Date(r.completedAt).getTime() < MS_DAY);   // checked items stay for 24 hours (and until midnight)
 const itemColor = r => { const c = catDef(r.category); return c.hasCourse ? courseColor(r.course) : (c.color || "var(--pers)"); };
 const isOutline = r => catDef(r.category).look === "outline";
 const catLabel = r => catDef(r.category).hasCourse ? (r.course || r.category) : r.category;

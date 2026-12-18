@@ -16,6 +16,8 @@
 <link rel="stylesheet" href="css/viewer.css">
 <link rel="stylesheet" href="css/sections.css">
 <link rel="stylesheet" href="css/daily.css">
+<link rel="stylesheet" href="css/dash.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
 <script>/* set the theme before first paint (same rules as the Settings module). The theme is copied to
    localStorage as homebase.theme.v1; everything else is in IndexedDB. Older copies kept it in homebase.settings.v1. */
 try{var s=JSON.parse(localStorage.getItem("homebase.theme.v1")||"null")||(JSON.parse(localStorage.getItem("homebase.settings.v1")||"{}").theme)||{},m=s.mode||"auto",t;
@@ -27,7 +29,7 @@ document.documentElement.dataset.theme=t;}catch(e){}</script>
  
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="#home"><i><b></b><b></b><b></b><b></b></i>Homebase</a>
+    <a class="brand" href="#dash"><i><b></b><b></b><b></b><b></b></i>Homebase</a>
     <!-- Sections: the tabs and the ⋯ menu are drawn by js/sections.js (Settings → Sections to change them) -->
     <nav class="tabs" id="nav-tabs" aria-label="Sections">
       <button type="button" class="more-b" id="more-b" aria-haspopup="true" aria-expanded="false" aria-label="More sections" title="More">⋯<span class="more-dot" id="more-dot" hidden></span></button>
@@ -242,6 +244,11 @@ document.documentElement.dataset.theme=t;}catch(e){}</script>
       <div id="gr-list" class="gr-list" aria-live="polite"></div>
       <div id="gr-cart" class="gr-cart" hidden></div>
     </div>
+  </section>
+
+  <!-- ===== DASHBOARD: the new home screen (js/dash.js draws it; its left menu shows on wide screens) ===== -->
+  <section id="pg-dash" data-pagebox="dash" hidden>
+    <div id="dash"></div>
   </section>
 
   <!-- ===== TODAY: quick log, habits, water, workout (js/daily.js fills each block in) ===== -->
@@ -705,7 +712,7 @@ document.documentElement.dataset.theme=t;}catch(e){}</script>
      files after a push. Change it (any new text) whenever you change files in js/. -->
 <script src="js/storage.js?v=2026-12-18a"></script>
 <script>
-HBStore.boot("2026-12-18a", [
+HBStore.boot("2026-12-19a", [
   "js/import-core.js",
   "js/core.js",
   "js/ui.js",
@@ -722,6 +729,7 @@ HBStore.boot("2026-12-18a", [
   "js/grocery.js",
   "js/sections.js",
   "js/daily.js",
+  "js/dash.js",
   "js/reminders.js",
   "js/files.js",
   "js/notefiles.js",

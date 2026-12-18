@@ -222,6 +222,7 @@ const Daily = (() => {
   }
 
   const hab = {edit:false};
+  const PARTS = [["morning","Morning"], ["afternoon","Afternoon"], ["evening","Evening"], ["","Any time"]];
   function habitsHTML(){
     const t = todayS(), d = day(t), L = habits(), due = L.filter(h => habitDue(h, t)), done = due.filter(h => d.habits[h.id]).length;
     const last7 = [...Array(7)].map((_, i) => addDays(t, i - 6));
@@ -233,7 +234,8 @@ const Daily = (() => {
           ${h.step ? `<label class="dl-step" title="Daily goal in minutes"><input type="number" min="1" max="600" inputmode="numeric" value="${habitGoal(h)}" data-dact="habgoal" aria-label="Daily goal in minutes"> goal</label>` : ""}
           <button type="button" class="dl-x" data-dact="habdel" aria-label="Remove ${esc(h.name)}" title="Remove">×</button></div>
         <div class="dl-her"><span class="dl-sw">${DL_COLORS.map(c => `<button type="button" style="background:${c}" data-dact="habcolor" data-v="${c}" aria-label="Color" aria-pressed="${c === h.color}"></button>`).join("")}</span>
-          <span class="dl-days" aria-label="Days it counts">${DAYS.map((x, i) => `<button type="button" data-dact="habday" data-v="${i}" aria-pressed="${!h.days || !h.days.length || h.days.includes(i)}" aria-label="${DAYN[i]}">${x}</button>`).join("")}</span></div></li>`).join("")}</ul>
+          <span class="dl-days" aria-label="Days it counts">${DAYS.map((x, i) => `<button type="button" data-dact="habday" data-v="${i}" aria-pressed="${!h.days || !h.days.length || h.days.includes(i)}" aria-label="${DAYN[i]}">${x}</button>`).join("")}</span></div>
+        <div class="dl-her"><span class="dl-part" aria-label="Time of day (for the Dashboard check-in)">${PARTS.map(([k, n]) => `<button type="button" data-dact="habpart" data-v="${k}" aria-pressed="${(h.part || "") === k}">${n}</button>`).join("")}</span></div></li>`).join("")}</ul>
       <form class="dl-hadd" data-dact="habadd" autocomplete="off"><input maxlength="40" placeholder="New habit, e.g. Stretch" aria-label="New habit name"><button type="submit" class="dl-go">Add</button></form>
     </section>`;
     return `<section class="dl-card dl-hab" style="--acc:#22C55E" aria-label="Today's habits, ${done} of ${due.length} done">
@@ -306,7 +308,17 @@ const Daily = (() => {
     </section>`;
   }
 
-  const HTML = {quicklog:quicklogHTML, habits:habitsHTML, water:waterHTML, workout:workoutHTML};
+  /* One-line quick log for the Dashboard's top bar: same parser, same Undo. */
+  function qbarHTML(){
+    return `<form class="dl-qform dl-qbar" data-dact="log" autocomplete="off"><span class="dl-qstar" aria-hidden="true">✦</span>
+        <input class="dl-qin" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="200"
+          placeholder="Quick log: drank 24oz, slept 7.5h, weight 172, piano 20 min" aria-label="Quick log. Type what you did, like drank 24oz or weight 172">
+        ${SR ? `<button type="button" class="dl-mic" data-dact="mic" aria-label="Say it instead of typing" title="Talk instead of typing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>` : ""}
+        <button type="submit" class="dl-go" aria-label="Log it">Log</button>
+      </form><div class="dl-qprev" aria-live="polite" hidden></div>`;
+  }
+
+  const HTML = {quicklog:quicklogHTML, qbar:qbarHTML, habits:habitsHTML, water:waterHTML, workout:workoutHTML};
   const html = which => (HTML[which] || (() => ""))();
 
   /* Re-draws every block on the page. A block you're typing in waits until you leave the box. */
@@ -315,6 +327,7 @@ const Daily = (() => {
     pending = false;
     for (const el of document.querySelectorAll("[data-daily]")){
       const which = el.dataset.daily, a = document.activeElement;
+      if (which === "qbar" && el.querySelector(".dl-qform")) continue;
       if (which === "quicklog" && el.querySelector(".dl-qform")){ el.querySelector(".dl-qlive").innerHTML = quicklogLive(); continue; }
       if (a && el.contains(a) && a.matches("input")){ pending = true; continue; }
       el.innerHTML = html(which);
@@ -353,6 +366,7 @@ const Daily = (() => {
     }
     else if (a === "habedit"){ hab.edit = !hab.edit; render(); }
     else if (a === "habcolor") editHabit(hid, {color:v});
+    else if (a === "habpart") editHabit(hid, {part:v || null});
     else if (a === "habday"){ const h = Habits.get(hid); let ds = h.days && h.days.length ? [...h.days] : [0,1,2,3,4,5,6]; ds = ds.includes(+v) ? ds.filter(x => x !== +v) : [...ds, +v].sort(); if (ds.length) editHabit(hid, {days:ds}); }
     else if (a === "habdel"){ const h = Habits.get(hid); editHabit(hid, {deleted:true}); toast(`Removed "${h.name}".`, () => editHabit(hid, {deleted:false})); }
     else if (a === "water") toggleWater(+v);
@@ -389,5 +403,7 @@ const Daily = (() => {
       ["habits","Habit check-in","today's habits and streaks"], ["water","Water","one tap per glass"], ["workout","Workout","today's workout and streak"]])
     Sections.registerWidget("daily-" + k, {name, desc, html:() => `<div data-daily="${k}" class="dl-embed">${html(k)}</div>`});
 
-  return {html, render, parse, spoken, day, habits, streak:habitStreak, weekStreak};
+  /* Dashboard helpers (js/dash.js) */
+  const editHabits = () => { hab.edit = true; render(); };
+  return {html, render, parse, spoken, day, putDay, habits, habitGoal, streak:habitStreak, weekStreak, cfg, setCfg, liftDates, workoutDone, editHabits};
 })();
