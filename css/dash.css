@@ -252,4 +252,22 @@ html.ds-open .ds-tog{left:calc(var(--ds-navw) - 50px)}
 .ds-pbtns .ds-ghost{border-color:#2E2E2E;background:none;color:var(--ds-mut)}
 .ds-nav a,.ds-nav a:hover{text-decoration:none}
 .ds-grp{font:600 10px var(--ds-mono);letter-spacing:.14em;text-transform:uppercase;color:#555;margin:14px 0 4px 11px}
-.ds-tin{display:block;width:100%;background:none;border:0;border-bottom:1px dashed #333;text-align:center;font-family:var(--ds-serif);font-size:28px;margin:2px 0 8px;color:inherit;color-scheme:dark;padding:0}.ds-tin:focus{outline:0;border-bottom-color:currentColor}.ds-tt .bed .ds-tin{color:#A5B4FC}.ds-tt .wake .ds-tin{color:#FDBA74}
+.ds-tin{display:flex;align-items:baseline;justify-content:center;gap:1px;font-family:var(--ds-serif);font-size:30px;margin:2px 0 8px;line-height:1.1}
+.ds-tin input{width:2.1ch;min-width:0;box-sizing:content-box;background:none;border:0;border-bottom:1px dashed transparent;font:inherit;color:inherit;text-align:center;padding:0 2px;outline:0}
+.ds-tin input:hover,.ds-tin input:focus{border-bottom-color:currentColor}
+.ds-tin .ds-hh{text-align:right}.ds-tin .ds-mm{text-align:left}
+.ds-tt .ds-tin .ds-ap{width:auto;height:auto;border:0;background:none;touch-action:auto;font:400 15px var(--ds-sans);color:var(--ds-mut);margin-left:5px;padding:2px 4px;cursor:pointer;border-radius:6px}.ds-tt .ds-tin .ds-ap:hover{color:var(--ds-ink);background:rgba(255,255,255,.06)}
+.ds-tt .bed .ds-tin{color:#A5B4FC}.ds-tt .wake .ds-tin{color:#FDBA74}
+/* thin dark scrollbars everywhere; the menu scrolls without a bar so the close button never collides with it */
+*{scrollbar-width:thin;scrollbar-color:#2b2b2b transparent}
+::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#262626;border-radius:8px}::-webkit-scrollbar-thumb:hover{background:#383838}
+.ds-nav{scrollbar-width:none}.ds-nav::-webkit-scrollbar{display:none}
+.ds-list{max-height:560px}
+.ds-tt>div{min-width:0}.ds-tin{font-size:clamp(22px,2.1vw,30px)}.ds-tin input{width:2ch}.ds-tt .ds-tin .ds-ap{margin-left:2px;font-size:13px}
+.ds-tin{position:relative}
+.ds-tt .ds-tin .ds-ap{position:absolute;left:calc(50% + 2.2ch);bottom:3px;margin:0}
+.ds-tt .ds-tin .ds-ap{left:calc(50% + 3.4ch);font-size:12px}
+.ds-tt .ds-tin .ds-ap{left:auto;right:3px;bottom:5px;font-size:10.5px;padding:1px 2px}
+.ds-tt{min-width:0}.ds-tin{font-size:26px}.ds-tin input{width:1.7ch;padding:0}.ds-tt>div{padding:10px 4px}
+.ds-tt{grid-template-columns:repeat(2,minmax(0,1fr))}.ds-tt .ds-tin{font-size:28px}.ds-tt>div span{flex-wrap:nowrap}
+.ds-tin input{width:2ch;overflow:visible}.ds-tin .ds-mm{width:2.1ch}
