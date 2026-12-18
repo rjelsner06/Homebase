@@ -31,3 +31,21 @@ html.hb-light .ds-nav a:hover{background:#F1EFEB}
 html.hb-light .ds-tog{background:#fff;border-color:#D5D0C7}
 html.hb-light .ds-card{box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.06)}
 html.hb-light .ds-ql .dl-go{background:#1B1B1B;color:#fff}
+/* Today cards (css/daily.css) already have a light palette; switch it on here */
+html.hb-light .dl-card{--card:#FFFFFF;--card-2:#F3F1ED;--ink2:#1B1B1B;--mut:#6A6862;--ln:#E1DDD6}
+html.hb-light .dl-card{background-image:none!important;box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.05)}
+html.hb-light .dl-ql{background:linear-gradient(160deg,#FFF3E8,#FFFFFF)!important}
+/* Goals page: warm cream instead of black */
+html.hb-light .gl-page{background:radial-gradient(120% 45% at 50% 0%,#FFE6DB 0%,#FFF8F4 62%);border-color:#F3D3C6}
+html.hb-light .gl-seg{border-color:#F0CDBE}
+html.hb-light .gl-sub,html.hb-light .gl-hero small,html.hb-light .gl-seg button,html.hb-light .gl-ct button{color:#8A5A4A}
+html.hb-light .gl-seg button[aria-pressed="true"],html.hb-light .gl-add button{color:#fff}
+html.hb-light .gl-hero{background:linear-gradient(160deg,#FFE9DF,#FFFFFF);box-shadow:0 4px 24px #FF3B1F18}
+html.hb-light .gl-ring{background:conic-gradient(var(--g) calc(var(--v)*1%),#F5D9CE 0)}
+html.hb-light .gl-ring i{background:#FFFFFF}
+html.hb-light .gl-row{background:#FFFFFF;border-color:#F3D3C6}
+html.hb-light .gl-row.done .gl-tx{color:#B09A90}
+html.hb-light .gl-add input{background:#FFFFFF;border-color:#F0B9A5}
+html.hb-light .gl-pg{background:#F5D9CE}
+html.hb-light .gl-plus{border-color:#F0B9A5}
+html.hb-light .gl-cb{border-color:#E0866D;color:#fff}
