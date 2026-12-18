@@ -609,6 +609,7 @@ function nextSwitch(d = new Date()){
 }
 function overrideActive(){ const th = Settings.get().theme; return th.mode === "auto" && th.override && new Date(th.override.until) > new Date(); }
 function currentTheme(){
+  return "dark";   // one theme only (Mono)
   const th = Settings.get().theme;
   if (th.mode === "light" || th.mode === "dark") return th.mode;
   if (th.mode === "system") return mq && mq.matches ? "dark" : "light";

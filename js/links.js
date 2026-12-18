@@ -145,7 +145,7 @@ $("#lx-hint").addEventListener("click", e => {
 $("#dlg-link").addEventListener("close", () => {
   clearTimeout(lx.timer); lx.id = null;
   $("#lx-body").querySelectorAll("iframe:not(#lx-lifts)").forEach(f => { appWins.delete(f.contentWindow); f.remove(); });
-  if (/^#link\//.test(location.hash)) history.replaceState(null, "", "#home");
+  if (/^#link\//.test(location.hash)) history.replaceState(null, "", "#dash");
 });
 
 /* ---------- uploaded HTML: sandboxed, with storage kept by Homebase ---------- */

@@ -1,0 +1,28 @@
+/* Homebase: page accents. Every page gets one neon color (--pc); cards get a hairline border and soft glow in it. */
+body.pg-cal{--pc:#818CF8}body.pg-todo{--pc:#FB923C}body.pg-notes{--pc:#38BDF8}body.pg-grocery{--pc:#4ADE80}
+body.pg-lifts{--pc:#F87171}body.pg-items{--pc:#F472B6}body.pg-deleted{--pc:#94A3B8}body.pg-sec{--pc:#A78BFA}
+body[class*="pg-"]{--pc:var(--pc,#FB923C)}
+body:not(.pg-dash) .wrap .tile,body:not(.pg-dash) .wrap .notes > aside,body:not(.pg-dash) .wrap .notes > section{
+  border:1px solid color-mix(in srgb,var(--pc,#FB923C) 42%,#1c1c1c);box-shadow:0 0 24px color-mix(in srgb,var(--pc,#FB923C) 13%,transparent),inset 0 1px 0 rgba(255,255,255,.03);background:var(--tile)}
+.cal-title,.page-h h2,.nt-head h2,.gr-title,.todo-ht h2{font-family:var(--f-display);font-weight:400;font-size:34px;letter-spacing:0;color:var(--ink)}
+body.pg-cal .cal-title{color:var(--pc)}
+#pg-cal #cal-x{display:none}
+#pg-cal #t-cal{padding:20px}
+#pg-cal .seg button[aria-pressed="true"],.seg button[aria-pressed="true"]{background:var(--pc,#FB923C);color:#111;box-shadow:0 0 14px color-mix(in srgb,var(--pc,#FB923C) 45%,transparent)}
+.day.today .n,.wk-col.today .dn,.md.today{background:var(--pc,#FB923C);color:#111;box-shadow:0 0 12px color-mix(in srgb,var(--pc,#FB923C) 55%,transparent)}
+.day.sel{border-color:var(--pc,#FB923C);box-shadow:0 0 14px color-mix(in srgb,var(--pc,#FB923C) 30%,transparent)}
+.wk-col.today{border-color:var(--pc,#FB923C)}
+.btn.primary{background:var(--grad);color:#1F0A00;border-color:transparent;box-shadow:0 6px 18px rgba(249,115,22,.3)}
+#dlg-settings{border:1px solid #A78BFA66;box-shadow:0 0 40px rgba(167,139,250,.18)}
+#dlg-settings h3,#dlg-settings h4{color:#C4B5FD}
+
+/* ---------- trend pages ---------- */
+.tr-card{padding:22px}
+.tr-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.tr-top .seg{margin-left:auto}
+.tr-h{font-family:var(--f-display);font-weight:400;font-size:38px;margin:0}.tr-h em{color:var(--pc)}
+.tr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.tr-stat{border:1px solid color-mix(in srgb,var(--k) 40%,#222);border-radius:12px;padding:10px 14px;background:#121212}
+.tr-stat small{color:var(--muted);display:block}.tr-stat b{font:400 30px var(--f-display);color:var(--ink)}
+.tr-svg{width:100%;height:260px;display:block}.tr-ax{display:flex;justify-content:space-between;color:var(--muted);font:11px var(--f-mono)}
+.tr-empty{padding:50px 10px;text-align:center;color:var(--muted)}
+.tile h2.tr-h,.tr-card h2.tr-h{font:400 38px var(--f-display);text-transform:none;letter-spacing:0;color:var(--ink)}.tile h2.tr-h em{color:var(--pc);font-style:italic}

@@ -3,42 +3,22 @@
 /* Layout: phone-home-screen widget grid — 3 columns on desktop, 2 on tablet, stacked on phone.
    Other pages (To-do, All items, Deleted) swap in below the header. */
 :root{
-  --bg:#D7DBE2; --tile:#FFFFFF; --tile-2:#F1F3F6; --ink:#141B2B; --muted:#56637A; --line:#D5DAE2;
-  --accent:#0F8F99; --accent-2:#4F46E5; --accent-ink:#FFFFFF; --accent-soft:#D7F3F4;
-  --grad:linear-gradient(135deg,#0F9AA5 0%,#3B5BDB 100%);
-  --ok:#16A34A; --warn:#D97706; --bad:#DC2626; --bad-soft:#FDE4E2; --warn-soft:#FEF0D6; --ok-soft:#DCF5E5; --info:#2563EB; --info-soft:#DCE8FD;
-  --c1:#2563EB; --c2:#EA580C; --c3:#7C3AED; --c4:#059669; --c5:#DB2777; --c6:#B7791F; --c7:#0891B2; --c8:#DC2626; --c9:#4D7C0F; --c10:#4F46E5;
-  --t-homework:#4F46E5; --t-exam:#DC2626; --t-quiz:#EA580C; --t-lab:#0D9488; --t-project:#9333EA; --t-reading:#16A34A; --t-lecture:#0284C7; --t-recitation:#0E7490; --t-event:#DB2777; --t-task:#CA8A04; --t-other:#64748B; --t-review:#7C3AED; --t-no-class:#64748B;
-  --pers:#475569;
-  --h-weather:#0284C7; --h-mail:#7C3AED; --h-due:#EA580C; --h-import:#059669; --h-cal:#4F46E5; --h-notes:#2563EB; --cal-bg:#EDEFF8; --cal-cell:#F8F9FD;
-  --tint:8%; --tint2:16%; --chipmix:18%; --chipmix2:30%;
-  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-  --f-body:"Figtree", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --f-mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --r:18px; --shadow:0 1px 2px rgba(23,32,43,.06), 0 4px 16px rgba(23,32,43,.06);
+  /* Mono theme: the one and only palette (always dark). Change colors here and the whole app follows. */
+  --bg:#070707; --tile:#0E0E0E; --tile-2:#151515; --ink:#F2F2F2; --muted:#8A8A8A; --line:#232323;
+  --accent:#FB923C; --accent-2:#F472B6; --accent-ink:#1F0A00; --accent-soft:#2A1808;
+  --grad:linear-gradient(180deg,#FDA35C,#F97316);
+  --ok:#4ADE80; --warn:#FBBF24; --bad:#F87171; --bad-soft:#2E1517; --warn-soft:#2E2410; --ok-soft:#112A1B; --info:#38BDF8; --info-soft:#102433;
+  --c1:#38BDF8; --c2:#FB923C; --c3:#A78BFA; --c4:#4ADE80; --c5:#F472B6; --c6:#FACC15; --c7:#22D3EE; --c8:#F87171; --c9:#A3E635; --c10:#818CF8;
+  --t-homework:#818CF8; --t-exam:#F87171; --t-quiz:#FB923C; --t-lab:#2DD4BF; --t-project:#C084FC; --t-reading:#4ADE80; --t-lecture:#38BDF8; --t-recitation:#67E8F9; --t-event:#F472B6; --t-task:#FACC15; --t-other:#94A3B8; --t-review:#A78BFA; --t-no-class:#94A3B8;
+  --pers:#B4C0D3;
+  --h-weather:#38BDF8; --h-mail:#A78BFA; --h-due:#FB923C; --h-import:#4ADE80; --h-cal:#818CF8; --h-notes:#38BDF8; --cal-bg:var(--tile); --cal-cell:var(--tile-2);
+  --tint:12%; --tint2:24%; --chipmix:26%; --chipmix2:40%;
+  --f-display:"Instrument Serif", Georgia, serif;
+  --f-body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r:16px; --shadow:0 1px 2px rgba(0,0,0,.5), 0 8px 24px rgba(0,0,0,.3); color-scheme:dark;
+  --ds-navw:232px;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0A0F1C; --tile:#131A2B; --tile-2:#1B2338; --ink:#E9EEF7; --muted:#97A3BA; --line:#27314A;
-  --accent:#2DD4BF; --accent-2:#818CF8; --accent-ink:#04211F; --accent-soft:#123A3A;
-  --grad:linear-gradient(135deg,#0E7490 0%,#4338CA 100%);
-  --ok:#4ADE80; --warn:#FBBF24; --bad:#F87171; --bad-soft:#3B1A1D; --warn-soft:#3A2C10; --ok-soft:#123323; --info:#60A5FA; --info-soft:#15284A;
-  --c1:#60A5FA; --c2:#FB923C; --c3:#A78BFA; --c4:#34D399; --c5:#F472B6; --c6:#FACC15; --c7:#22D3EE; --c8:#F87171; --c9:#A3E635; --c10:#818CF8;
-  --t-homework:#818CF8; --t-exam:#F87171; --t-quiz:#FB923C; --t-lab:#2DD4BF; --t-project:#C084FC; --t-reading:#4ADE80; --t-lecture:#38BDF8; --t-recitation:#67E8F9; --t-event:#F472B6; --t-task:#FACC15; --t-other:#94A3B8; --t-review:#A78BFA; --t-no-class:#94A3B8;
-  --pers:#B4C0D3;
-  --h-weather:#38BDF8; --h-mail:#A78BFA; --h-due:#FB923C; --h-import:#34D399; --h-cal:#818CF8; --h-notes:#60A5FA; --cal-bg:var(--tile); --cal-cell:var(--tile-2);
-  --tint:12%; --tint2:24%; --chipmix:26%; --chipmix2:40%;
-  --shadow:0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.22); color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0A0F1C; --tile:#131A2B; --tile-2:#1B2338; --ink:#E9EEF7; --muted:#97A3BA; --line:#27314A;
-  --accent:#2DD4BF; --accent-2:#818CF8; --accent-ink:#04211F; --accent-soft:#123A3A;
-  --grad:linear-gradient(135deg,#0E7490 0%,#4338CA 100%);
-  --ok:#4ADE80; --warn:#FBBF24; --bad:#F87171; --bad-soft:#3B1A1D; --warn-soft:#3A2C10; --ok-soft:#123323; --info:#60A5FA; --info-soft:#15284A;
-  --c1:#60A5FA; --c2:#FB923C; --c3:#A78BFA; --c4:#34D399; --c5:#F472B6; --c6:#FACC15; --c7:#22D3EE; --c8:#F87171; --c9:#A3E635; --c10:#818CF8;
-  --t-homework:#818CF8; --t-exam:#F87171; --t-quiz:#FB923C; --t-lab:#2DD4BF; --t-project:#C084FC; --t-reading:#4ADE80; --t-lecture:#38BDF8; --t-recitation:#67E8F9; --t-event:#F472B6; --t-task:#FACC15; --t-other:#94A3B8; --t-review:#A78BFA; --t-no-class:#94A3B8;
-  --pers:#B4C0D3;
-  --h-weather:#38BDF8; --h-mail:#A78BFA; --h-due:#FB923C; --h-import:#34D399; --h-cal:#818CF8; --h-notes:#60A5FA; --cal-bg:var(--tile); --cal-cell:var(--tile-2);
-  --tint:12%; --tint2:24%; --chipmix:26%; --chipmix2:40%;
-  --shadow:0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.22); color-scheme:dark}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}

@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/sections.css">
 <link rel="stylesheet" href="css/daily.css">
 <link rel="stylesheet" href="css/dash.css">
+<link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
 <script>/* set the theme before first paint (same rules as the Settings module). The theme is copied to
    localStorage as homebase.theme.v1; everything else is in IndexedDB. Older copies kept it in homebase.settings.v1. */
@@ -36,7 +37,7 @@ document.documentElement.dataset.theme=t;}catch(e){}</script>
     </nav>
     <div class="more-m" id="more-m" role="menu" hidden></div>
     <div class="actions">
-      <button class="btn icon" id="btn-edit-home" type="button" aria-label="Edit home screen" title="Edit home screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 20l1-3 4.5-4.5a1.4 1.4 0 0 1 2 2L17 19z"/></svg></button><button class="btn icon" id="btn-theme" type="button" aria-label="Switch theme"></button><button class="btn icon" id="btn-settings" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <button class="btn icon" id="btn-edit-home" type="button" hidden></button><button class="btn icon" id="btn-theme" type="button" hidden></button><button class="btn icon" id="btn-settings" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       <button class="btn" id="btn-import-top" type="button">Import schedule</button>
       <button class="btn primary" id="btn-add" type="button">+ Add item</button>
     </div>
@@ -124,6 +125,12 @@ document.documentElement.dataset.theme=t;}catch(e){}</script>
   </main>
   <div class="wpop" id="wpop" role="dialog" aria-label="Widget options" hidden></div>
  
+  <!-- ===== CALENDAR (the calendar tile is moved in here by js/calendar.js) ===== -->
+  <section id="pg-cal" data-pagebox="cal" hidden><div id="cal-host"></div></section>
+
+  <!-- ===== TRENDS (water, sleep, weight… drawn by js/trends.js) ===== -->
+  <section id="pg-trk" data-pagebox="trk" hidden><div id="trk"></div></section>
+
   <!-- ===== TO-DO ===== -->
   <section id="pg-todo" data-pagebox="todo" hidden>
     <div class="todo-page">
@@ -403,7 +410,7 @@ document.documentElement.dataset.theme=t;}catch(e){}</script>
         <ul class="lk-list" id="st-links"></ul>
         <p class="note">Links show in the row under the header and open in a pop-up. Drag ⋮⋮ (or use ↑ ↓) to reorder. Leave a web link's title blank to show just its symbol.</p>
       </div>
-      <div class="st-sec" id="st-appear">
+      <div class="st-sec" id="st-appear" hidden>
         <h4>Appearance</h4>
         <div class="seg" id="st-mode" role="group" aria-label="Theme">
           <button type="button" data-mode="auto">Automatic</button><button type="button" data-mode="light">Light</button><button type="button" data-mode="dark">Dark</button><button type="button" data-mode="system">Match device</button>
@@ -717,6 +724,7 @@ HBStore.boot("2026-12-19a", [
   "js/core.js",
   "js/ui.js",
   "js/calendar.js",
+  "js/trends.js",
   "js/todo.js",
   "js/notes.js",
   "js/home.js",

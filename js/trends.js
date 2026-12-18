@@ -1,0 +1,67 @@
+/* Homebase: TRENDS. One page per tracked thing (water, sleep, weight, meals, piano, reading, habits) showing a glowing
+   trend line, 7/30/90-day range and a few stats. Reads the same daily logs the Today page and Dashboard write.
+   Pages that aren't built yet (goals, wishlist, money, career, deadlines) show a placeholder. */
+const Trends = (() => {
+  const OZ = 29.5735;
+  const habitMin = (d, id) => { const v = d.habits && d.habits[id]; return v === true ? 1 : Number(v) || 0; };
+  const hab = id => Daily.habits().find(h => h.id === id);
+  const M = {
+    water:  {name:"Water",  color:"#38BDF8", unit:"oz",  goal:() => Daily.cfg().waterGoal / OZ, val:d => d.water ? d.water / OZ : null, agg:"avg"},
+    sleep:  {name:"Sleep",  color:"#818CF8", unit:"h",   goal:() => 8,  val:d => d.sleep != null ? d.sleep : null, agg:"avg"},
+    weight: {name:"Weight", color:"#F472B6", unit:"",    val:d => d.weight != null ? d.weight : null, agg:"avg"},
+    meals:  {name:"Meals",  color:"#FACC15", unit:"meals", val:d => { const n = Object.values(d.meals || {}).filter(Boolean).length; return n || null; }, agg:"avg"},
+    piano:  {name:"Piano",  color:"#4ADE80", unit:"min", val:d => habitMin(d, "piano") || null, agg:"sum", habit:"piano"},
+    reading:{name:"Reading",color:"#FB923C", unit:"min", val:d => habitMin(d, "read") || null, agg:"sum", habit:"read"},
+    habits: {name:"Habits", color:"#A3E635", unit:"done", val:d => { const n = Object.keys(d.habits || {}).filter(k => d.habits[k]).length; return n || null; }, agg:"avg"},
+  };
+  const SOON = {goals:["Weekly goals","#F472B6"], wishlist:["Wishlist","#F87171"], money:["Money","#4ADE80"], career:["Career","#38BDF8"], deadlines:["Deadlines","#F87171"], readlist:["Reading list","#FB923C"]};
+  const IDS = [...Object.keys(M), ...Object.keys(SOON)];
+  let range = 30;
+  const f1 = n => (Math.round(n * 10) / 10).toLocaleString();
+
+  function series(m, n){
+    const t = todayS(), pts = [];
+    for (let i = n - 1; i >= 0; i--){ const s = addDays(t, -i), v = m.val(Daily.day(s)); pts.push({s, v}); }
+    return pts;
+  }
+  function chart(pts, color, goal){
+    const W = 800, H = 220, P = 26, vs = pts.filter(p => p.v != null).map(p => p.v);
+    if (!vs.length) return `<div class="tr-empty">No data in this range yet. Log it from Today or the quick log bar.</div>`;
+    let lo = Math.min(...vs, goal ?? Infinity), hi = Math.max(...vs, goal ?? -Infinity); if (lo === hi){ lo -= 1; hi += 1; }
+    const pad = (hi - lo) * .15; lo -= pad; hi += pad;
+    const x = i => P + (W - 2 * P) * (pts.length === 1 ? .5 : i / (pts.length - 1)), y = v => H - P - (H - 2 * P) * (v - lo) / (hi - lo);
+    const seg = []; let cur = [];
+    pts.forEach((p, i) => { if (p.v == null){ if (cur.length) seg.push(cur); cur = []; } else cur.push([x(i), y(p.v), p]); }); if (cur.length) seg.push(cur);
+    const path = c => c.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" ");
+    const id = "g" + color.slice(1);
+    return `<svg class="tr-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Trend chart">
+      <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+      ${[0, .5, 1].map(k => `<line x1="${P}" x2="${W - P}" y1="${P + (H - 2 * P) * k}" y2="${P + (H - 2 * P) * k}" stroke="#222"/>`).join("")}
+      ${goal != null ? `<line x1="${P}" x2="${W - P}" y1="${y(goal)}" y2="${y(goal)}" stroke="#555" stroke-dasharray="5 5"/>` : ""}
+      ${seg.map(c => c.length > 1 ? `<path d="${path(c)} L${c[c.length - 1][0]} ${H - P} L${c[0][0]} ${H - P}Z" fill="url(#${id})"/><path d="${path(c)}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" style="filter:drop-shadow(0 0 6px ${color})"/>` : "").join("")}
+      ${seg.flat().map(q => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${pts.length > 45 ? 2 : 3.5}" fill="#0E0E0E" stroke="${color}" stroke-width="2"><title>${q[2].s}: ${f1(q[2].v)}</title></circle>`).join("")}
+    </svg><div class="tr-ax"><span>${pts[0].s.slice(5)}</span><span>${pts[pts.length - 1].s.slice(5)}</span></div>`;
+  }
+  function stat(label, val, color){ return `<div class="tr-stat" style="--k:${color}"><small>${label}</small><b>${val}</b></div>`; }
+  function render(){
+    const host = $("#trk"); if (!host || typeof page === "undefined" || page !== "trk") return;
+    const id = trkId, m = M[id], soon = SOON[id];
+    document.body.style.setProperty("--pc", m ? m.color : soon ? soon[1] : "#FB923C");
+    if (!m){ const [n] = soon || [id];
+      host.innerHTML = `<div class="tile"><h2 class="tr-h">${esc(n)}</h2><p class="note">This page is a placeholder. It's in the menu so it's ready to be built next.</p></div>`; return; }
+    const pts = series(m, range), vs = pts.filter(p => p.v != null).map(p => p.v), days = vs.length;
+    const unit = id === "weight" ? (Daily.day(todayS()).wunit || "lb") : m.unit;
+    const tot = vs.reduce((a, b) => a + b, 0), avg = days ? tot / days : 0;
+    const last = [...pts].reverse().find(p => p.v != null);
+    const first = pts.find(p => p.v != null), delta = first && last ? last.v - first.v : 0;
+    const goal = m.goal ? m.goal() : null;
+    host.innerHTML = `<div class="tile tr-card"><div class="tr-top"><h2 class="tr-h">${m.name} <em>trend</em></h2>
+      <div class="seg" role="group" aria-label="Range">${[7, 30, 90].map(n => `<button type="button" data-trr="${n}" aria-pressed="${n === range}">${n} days</button>`).join("")}</div></div>
+      <div class="tr-stats">${stat("Latest", last ? f1(last.v) + " " + unit : "none", m.color)}${stat("Average / day logged", days ? f1(avg) + " " + unit : "none", m.color)}
+      ${m.agg === "sum" ? stat("Total", f1(tot) + " " + unit, m.color) : stat("Change", days > 1 ? (delta > 0 ? "+" : "") + f1(delta) + " " + unit : "none", m.color)}${stat("Days logged", days + " of " + range, m.color)}</div>
+      ${chart(pts, m.color, goal)}</div>`;
+  }
+  document.addEventListener("click", e => { const b = e.target.closest("[data-trr]"); if (b){ range = +b.dataset.trr; render(); } });
+  for (const S of [typeof DayLogs !== "undefined" && DayLogs, typeof Habits !== "undefined" && Habits, typeof DailyCfg !== "undefined" && DailyCfg]) if (S && S.subscribe) S.subscribe(() => render());
+  return {render, IDS, M, SOON};
+})();

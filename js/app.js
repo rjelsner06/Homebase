@@ -67,7 +67,7 @@ Sync.subscribe(() => {
 /* A setup link from another device: #hbsetup=<base64 of {url, key}>. Works on a fresh load or in an open tab. */
 function checkSetupLink(){
   const m = location.hash.match(/^#hbsetup=(.+)$/); if (!m) return false;
-  history.replaceState(null, "", "#home");
+  history.replaceState(null, "", "#dash");
   try {
     const c = JSON.parse(atob(decodeURIComponent(m[1])));
     if (c && /^https:\/\//.test(c.url) && c.key){

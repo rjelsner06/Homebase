@@ -61,10 +61,23 @@ const Sections = (() => {
   /* Built-in sections. "lock": always in the bar (Home). Order here is the default order. */
   const BUILTIN = [
     {id:"dash",    name:"Dashboard",icon:"i:grid",     place:"main", lock:true},
-    {id:"home",    name:"Home",     icon:"i:home",     place:"main"},
+    {id:"cal",     name:"Calendar", icon:"i:cal",      place:"main"},
     {id:"today",   name:"Today",    icon:"i:pulse",    place:"main"},
     {id:"notes",   name:"Notes",    icon:"i:notes",    place:"main"},
     {id:"grocery", name:"Grocery",  icon:"i:cart",     place:"main"},
+    {id:"water",   name:"Water",    icon:"i:flask",     place:"main"},
+    {id:"sleep",   name:"Sleep",    icon:"i:star",      place:"main"},
+    {id:"weight",  name:"Weight",   icon:"i:chart",     place:"main"},
+    {id:"meals",   name:"Meals",    icon:"i:apple",     place:"main"},
+    {id:"piano",   name:"Piano",    icon:"i:music",     place:"main"},
+    {id:"reading", name:"Reading",  icon:"i:book",      place:"main"},
+    {id:"habits",  name:"Habits",   icon:"i:bolt",      place:"main"},
+    {id:"deadlines",name:"Deadlines",icon:"i:cap",      place:"main"},
+    {id:"goals",   name:"Weekly goals",icon:"i:check",  place:"main"},
+    {id:"readlist",name:"Reading list",icon:"i:list",   place:"main"},
+    {id:"wishlist",name:"Wishlist", icon:"i:heart",     place:"main"},
+    {id:"money",   name:"Money",    icon:"i:globe",     place:"main"},
+    {id:"career",  name:"Career",   icon:"i:code",      place:"main"},
     {id:"todo",    name:"To-do",    icon:"i:check",    place:"more"},
     {id:"items",   name:"All items",icon:"i:list",     place:"more"},
     {id:"deleted", name:"Deleted",  icon:"i:trash",    place:"more"},
@@ -449,7 +462,7 @@ const Sections = (() => {
     const id = sx && sx.id, s = id && get(id); if (!s || s.builtin) return;
     if (!(await confirmBox({title:`Delete “${s.name}”?`, body:"The section is removed on all your devices. The notes, links and apps it showed are not deleted.", ok:"Delete"}))) return;
     const d = raw(id); SecStore.del(id); $("#dlg-sx").close();
-    if (cur === id) location.hash = "#home";
+    if (cur === id) location.hash = "#dash";
     toast(`Deleted “${trunc(s.name, 28)}”`, () => SecStore.put(id, d));
   };
   $("#dlg-sx").addEventListener("close", () => { sx = null; });

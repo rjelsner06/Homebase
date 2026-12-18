@@ -144,7 +144,7 @@ $("#cal-body").addEventListener("click", e => {
   if (day){ cal.selected = day.dataset.day; const d = parseYmd(cal.selected); if (d.getMonth() !== cal.cursor.getMonth() || d.getFullYear() !== cal.cursor.getFullYear()) cal.cursor = new Date(d.getFullYear(), d.getMonth(), 1); renderCal(); }
 });
 function defaultAddDate(){
-  if (page !== "home") return todayS();
+  if (page !== "cal") return todayS();
   if (cal.view === "day") return ymd(cal.cursor);
   if (cal.view === "month") return cal.selected;
   if (cal.view === "week"){ const ws = ymd(weekStart(cal.cursor)), t = todayS(); return (t >= ws && t <= addDays(ws,6)) ? t : ws; }
