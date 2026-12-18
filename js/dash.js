@@ -92,18 +92,18 @@ const Dash = (() => {
   function dueLists(t){
     const open = Store.all().filter(r => isTodo(r) && !r.completed && !BIG.has(r.type) && !st.hiding.has(r.id)).sort(listSort);
     const t1 = addDays(t, 1), t7 = addDays(t, 7);
-    return [open.filter(r => r.date <= t), open.filter(r => r.date === t1), open.filter(r => r.date > t1 && r.date <= t7)];
+    return [open.filter(r => r.date <= t), open.filter(r => r.date === t1), open.filter(r => r.date > t1 && r.date <= t7), open.filter(r => r.date > t7)];
   }
   function dueRow(r, t){
     const late = r.date < t, n = late ? Math.round((parseYmd(t) - parseYmd(r.date)) / MS_DAY) : 0;
-    const sub = late ? `Late · ${plural(n, "day")}` : catLabel(r) + (r.date > addDays(t, 1) ? ` · ${fmtDate(r.date, {weekday:"short"})}` : "");
+    const sub = late ? `Late · ${plural(n, "day")}` : catLabel(r) + (r.date > addDays(t, 7) ? ` · ${fmtDate(r.date, {month:"short", day:"numeric"})}` : r.date > addDays(t, 1) ? ` · ${fmtDate(r.date, {weekday:"short"})}` : "");
     const hot = r.date === t && r.time && toMin(r.time) - nowMin() < 6 * 60;
     return `<div class="ds-r${late ? " late" : ""}" data-open="${r.id}" data-rid="${r.id}" style="--k:${late ? "#F87171" : itemColor(r)}" tabindex="0">
       <input type="checkbox" class="ds-cb" data-dsdone="${r.id}" aria-label="Mark ${esc(r.title)} done">
       <div class="ds-tx"><b>${esc(r.title)}</b><span class="ds-chip">${esc(sub)}</span></div>${r.time ? `<span class="ds-tm${hot ? " hot" : ""}">${fmtTime(r.time)}</span>` : ""}</div>`;
   }
   function dueHTML(t){
-    const L = dueLists(t), names = ["Today", "Tomorrow", "This week"], cur = L[st.tab];
+    const L = dueLists(t), names = ["Today", "Tomorrow", "This week", "Later"], cur = L[st.tab];
     const wk = ymd(weekStart(new Date())), wend = addDays(wk, 6), inWeek = Store.all().filter(r => isTodo(r) && !BIG.has(r.type) && r.date >= wk && r.date <= wend);
     const done = inWeek.filter(r => r.completed).length, total = inWeek.length;
     return card("due", "#F472B6", "Due soon", `<a href="#todo">See all</a>`, `<div class="ds-due">
@@ -317,10 +317,10 @@ const Dash = (() => {
   const GROUP = {dash:"Daily", cal:"", today:"", todo:"", track:"Track",
     deadlines:"Plan", goals:"", grocery:"", readlist:"", wishlist:"", notes:"More", money:"", career:"", items:"", deleted:""};
   { let g = ""; for (const k of Object.keys(GROUP)){ if (GROUP[k]) g = GROUP[k]; else GROUP[k] = g; } }
-  const ORD = Object.keys(GROUP);
+  const ORD = Object.keys(GROUP), CORE = ["dash", "cal", "today", "todo", "track", "grocery", "notes"];   // always in the menu, even if hidden in Settings
   const isCur = h => { const c = (location.hash || "#dash").split("/").slice(0, h.startsWith("#s/") ? 2 : 1).join("/"); return c === h; };
   function navHTML(){
-    const L = Sections.list().filter(s => s.place !== "hidden" && s.id !== "lifts").sort((a, b) => (ORD.indexOf(a.id) + 1 || 999) - (ORD.indexOf(b.id) + 1 || 999)); let lastG = "";
+    const L = Sections.list().filter(s => (s.place !== "hidden" || CORE.includes(s.id)) && s.id !== "lifts").sort((a, b) => (ORD.indexOf(a.id) + 1 || 999) - (ORD.indexOf(b.id) + 1 || 999)); let lastG = "";
     return `<div class="ds-brand"><i></i>Homebase</div>
       ${L.map(s => ((GROUP[s.id] || "Yours") !== lastG ? (lastG = GROUP[s.id] || "Yours", `<div class="ds-grp">${lastG}</div>`) : "") + `<a href="${esc(s.href)}" class="${isCur(s.href) ? "on" : ""}" style="--k:var(--${s.color || "c1"}, #888)">${Sections.iconHTML(s)}<span>${esc(s.name)}</span>${Sections.count(s.id) ? `<em>${Sections.count(s.id)}</em>` : ""}</a>`).join("")}
       <div class="ds-navb"><button type="button" data-dsnav="add">+ Add item</button><button type="button" data-dsnav="import">Import schedule</button><button type="button" data-dsnav="settings">Settings</button></div>`;
