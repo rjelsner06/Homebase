@@ -251,3 +251,4 @@ html.ds-open .ds-tog{left:calc(var(--ds-navw) - 50px)}
 .ds-pbtns button{border-radius:999px;padding:8px 14px;border:1.5px solid rgba(129,140,248,.55);background:rgba(129,140,248,.08);color:var(--ds-ink);font-weight:600;cursor:pointer}
 .ds-pbtns .ds-ghost{border-color:#2E2E2E;background:none;color:var(--ds-mut)}
 .ds-nav a,.ds-nav a:hover{text-decoration:none}
+.ds-grp{font:600 10px var(--ds-mono);letter-spacing:.14em;text-transform:uppercase;color:#555;margin:14px 0 4px 11px}

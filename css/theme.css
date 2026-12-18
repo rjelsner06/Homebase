@@ -15,3 +15,14 @@ body.pg-cal .cal-title{color:var(--pc)}
 .btn.primary{background:var(--grad);color:#1F0A00;border-color:transparent;box-shadow:0 6px 18px rgba(249,115,22,.3)}
 #dlg-settings{border:1px solid #A78BFA66;box-shadow:0 0 40px rgba(167,139,250,.18)}
 #dlg-settings h3,#dlg-settings h4{color:#C4B5FD}
+
+/* ---------- trend pages ---------- */
+.tr-card{padding:22px}
+.tr-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.tr-top .seg{margin-left:auto}
+.tr-h{font-family:var(--f-display);font-weight:400;font-size:38px;margin:0}.tr-h em{color:var(--pc)}
+.tr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.tr-stat{border:1px solid color-mix(in srgb,var(--k) 40%,#222);border-radius:12px;padding:10px 14px;background:#121212}
+.tr-stat small{color:var(--muted);display:block}.tr-stat b{font:400 30px var(--f-display);color:var(--ink)}
+.tr-svg{width:100%;height:260px;display:block}.tr-ax{display:flex;justify-content:space-between;color:var(--muted);font:11px var(--f-mono)}
+.tr-empty{padding:50px 10px;text-align:center;color:var(--muted)}
+.tile h2.tr-h,.tr-card h2.tr-h{font:400 38px var(--f-display);text-transform:none;letter-spacing:0;color:var(--ink)}.tile h2.tr-h em{color:var(--pc);font-style:italic}

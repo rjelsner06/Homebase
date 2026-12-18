@@ -314,11 +314,15 @@ const Dash = (() => {
   /* =====================================================================
      PAGE: left menu, top bar (with the quick log), grid
      ===================================================================== */
+  const GROUP = {dash:"Daily", cal:"", today:"", todo:"", water:"Track", sleep:"", weight:"", meals:"", piano:"", reading:"", habits:"", lifts:"",
+    deadlines:"Plan", goals:"", grocery:"", readlist:"", wishlist:"", notes:"More", money:"", career:"", items:"", deleted:""};
+  { let g = ""; for (const k of Object.keys(GROUP)){ if (GROUP[k]) g = GROUP[k]; else GROUP[k] = g; } }
+  const ORD = Object.keys(GROUP);
   const isCur = h => { const c = (location.hash || "#dash").split("/").slice(0, h.startsWith("#s/") ? 2 : 1).join("/"); return c === h; };
   function navHTML(){
-    const L = Sections.list().filter(s => s.place !== "hidden");
+    const L = Sections.list().filter(s => s.place !== "hidden").sort((a, b) => (ORD.indexOf(a.id) + 1 || 999) - (ORD.indexOf(b.id) + 1 || 999)); let lastG = "";
     return `<div class="ds-brand"><i></i>Homebase</div>
-      ${L.map(s => `<a href="${esc(s.href)}" class="${isCur(s.href) ? "on" : ""}" style="--k:var(--${s.color || "c1"}, #888)">${Sections.iconHTML(s)}<span>${esc(s.name)}</span>${Sections.count(s.id) ? `<em>${Sections.count(s.id)}</em>` : ""}</a>`).join("")}
+      ${L.map(s => ((GROUP[s.id] || "Yours") !== lastG ? (lastG = GROUP[s.id] || "Yours", `<div class="ds-grp">${lastG}</div>`) : "") + `<a href="${esc(s.href)}" class="${isCur(s.href) ? "on" : ""}" style="--k:var(--${s.color || "c1"}, #888)">${Sections.iconHTML(s)}<span>${esc(s.name)}</span>${Sections.count(s.id) ? `<em>${Sections.count(s.id)}</em>` : ""}</a>`).join("")}
       <div class="ds-navb"><button type="button" data-dsnav="add">+ Add item</button><button type="button" data-dsnav="import">Import schedule</button><button type="button" data-dsnav="settings">Settings</button></div>`;
   }
   function build(){
