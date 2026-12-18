@@ -3,33 +3,34 @@
    month goals use week:"M:2026-12" and year goals use week:"Y:2026", so nothing old is touched. */
 "use strict";
 const Goals = (() => {
-  const st = {tab:"week", adding:false};
-  const keyOf = tab => tab === "week" ? ymd(weekStart(new Date())) : tab === "month" ? "M:" + todayS().slice(0, 7) : "Y:" + todayS().slice(0, 4);
+  const st = {tab:"day", adding:false};
+  const keyOf = tab => tab === "day" ? "D:" + todayS() : tab === "week" ? ymd(weekStart(new Date())) : tab === "month" ? "M:" + todayS().slice(0, 7) : "Y:" + todayS().slice(0, 4);
   const list = tab => WeekGoalStore.all().filter(o => o.d && o.d.week === keyOf(tab) && !o.d.carried).map(o => ({id:o.id, ...o.d}))
     .sort((a, b) => (a.order || 0) - (b.order || 0) || (a.created || 0) - (b.created || 0));
-  const NAME = {week:"My Goals", month:"This Month", year:"The Year"};
-  const SUB = {week:"What I'm here to get done this week.", month:"The month's targets. Check them often.", year:"The big ones. Look at these often."};
+  const NAME = {day:"Today", week:"My Goals", month:"This Month", year:"The Year"};
+  const SUB = {day:"What has to happen today.", week:"What I'm here to get done this week.", month:"The month's targets. Check them often.", year:"The big ones. Look at these often."};
   function hero(tab, L){
     const done = L.filter(g => g.done).length, left = L.length - done, pct = L.length ? Math.round(100 * done / L.length) : 0, t = new Date();
     const msg = !L.length ? "Set your first goal." : !left ? "All done. Outstanding." : left === 1 ? "One to go. Finish it." : `${left} to go. Finish strong.`;
     let info;
-    if (tab === "week") info = (n => `${n} day${n === 1 ? "" : "s"} left in the week`)(6 - t.getDay());
+    if (tab === "day") info = (h => h >= 21 ? "Day is almost over" : `${24 - h} hours left today`)(t.getHours());
+    else if (tab === "week") info = (n => `${n} day${n === 1 ? "" : "s"} left in the week`)(6 - t.getDay());
     else if (tab === "month") info = `${new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate() - t.getDate()} days left in ${t.toLocaleDateString(undefined, {month:"long"})}`;
     else info = `${Math.ceil((new Date(t.getFullYear() + 1, 0, 1) - t) / 864e5)} days until ${t.getFullYear() + 1}`;
-    return `<div class="gl-hero"><div class="gl-ring" style="--v:${pct}"><i>${done}/${L.length}</i></div><div><small>${tab === "week" ? "THIS WEEK" : tab === "month" ? "THIS MONTH" : "THIS YEAR"}</small><b>${msg}</b><small>${info}</small></div></div>`;
+    return `<div class="gl-hero"><div class="gl-ring" style="--v:${pct}"><i>${done}/${L.length}</i></div><div><small>${tab === "day" ? "TODAY" : tab === "week" ? "THIS WEEK" : tab === "month" ? "THIS MONTH" : "THIS YEAR"}</small><b>${msg}</b><small>${info}</small></div></div>`;
   }
   function render(host){
-    document.body.style.setProperty("--pc", "#E8C468");
+    document.body.style.setProperty("--pc", "#FF3EA5");
     const L = list(st.tab), t = new Date();
     const rows = L.map((g, i) => `<div class="gl-row${g.done ? " done" : ""}${st.tab === "year" ? " big" : ""}">
       ${st.tab === "year" ? `<span class="gl-n">${i + 1}</span>` : ""}<button type="button" class="gl-cb" data-glt="${esc(g.id)}" aria-pressed="${!!g.done}" aria-label="${g.done ? "Mark not done" : "Mark done"}: ${esc(g.text)}">${g.done ? "✓" : ""}</button>
       <span class="gl-tx">${esc(g.text)}</span><button type="button" class="gl-x" data-gld="${esc(g.id)}" aria-label="Delete goal">×</button></div>`).join("");
-    const add = st.adding ? `<form class="gl-add" data-glform><input maxlength="90" placeholder="${st.tab === "year" ? "A big goal for the year" : "New goal"}" aria-label="New goal" autofocus><button type="submit">Add</button></form>`
+    const add = st.adding ? `<form class="gl-add" data-glform><input maxlength="90" placeholder="${st.tab === "year" ? "A big goal for the year" : st.tab === "day" ? "Goal for today" : "New goal"}" aria-label="New goal" autofocus><button type="submit">Add</button></form>`
       : `<button type="button" class="gl-plus" data-glnew>＋ Add a goal</button>`;
     host.innerHTML = `<div class="gl-page"><div class="gl-k">${t.toLocaleDateString(undefined, {weekday:"short", month:"short", day:"numeric"})}</div>
       <h2 class="gl-h">${NAME[st.tab].replace(/^(\S+ )?(\S+)$/, (m, a, b) => (a || "") + "<em>" + b + "</em>")}</h2><div class="gl-sub">${SUB[st.tab]}</div>
-      <div class="gl-seg" role="group" aria-label="Goal range">${["week", "month", "year"].map(k => `<button type="button" data-glr="${k}" aria-pressed="${st.tab === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join("")}</div>
-      ${hero(st.tab, L)}${rows}${add}</div>`;
+      <div class="gl-seg" role="group" aria-label="Goal range">${["day", "week", "month", "year"].map(k => `<button type="button" data-glr="${k}" aria-pressed="${st.tab === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join("")}</div>
+      ${hero(st.tab, L)}<div class="gl-grid">${rows}</div>${add}</div>`;
     if (st.adding){ const i = host.querySelector(".gl-add input"); if (i) i.focus(); }
   }
   document.addEventListener("click", e => {
