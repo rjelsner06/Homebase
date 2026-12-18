@@ -9,7 +9,7 @@
 
    To wipe the offline copy (rarely needed): change VERSION below, push, and reload twice. */
 "use strict";
-const VERSION = "hb-offline-v6";
+const VERSION = "hb-offline-v7";
 const SLOW_MS = 4000;
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
