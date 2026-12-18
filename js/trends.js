@@ -67,7 +67,7 @@ const Trends = (() => {
     return `<div class="tile tr-log"><b>Log or fix a past day</b>
       <select data-lf="k" aria-label="What to log">${kinds().map(([k, n]) => `<option value="${esc(k)}"${k === lf.k ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
       <input type="date" data-lf="date" max="${todayS()}" value="${lf.date}" aria-label="Date">
-      ${isChk ? `<label class="tr-chk"><input type="checkbox" data-lf="chk"${curVal(lf.k, lf.date) ? " checked" : ""}> Done that day</label>` : `<input type="number" step="any" inputmode="decimal" data-lf="v" placeholder="value" value="${esc(curVal(lf.k, lf.date))}" aria-label="Value">`}
+      <span data-lfval>${isChk ? `<label class="tr-chk"><input type="checkbox" data-lf="chk"${curVal(lf.k, lf.date) ? " checked" : ""}> Done that day</label>` : `<input type="number" step="any" inputmode="decimal" data-lf="v" placeholder="value" value="${esc(curVal(lf.k, lf.date))}" aria-label="Value">`}</span>
       <button type="button" class="btn small primary" data-lfsave>Save</button><button type="button" class="btn small" data-lfclear>Clear that day</button><span class="note" data-lfmsg></span><a class="btn small" href="#today" style="margin-left:auto">Add or edit habits</a></div>`;
   }
   function lfWrite(clear){
@@ -81,10 +81,19 @@ const Trends = (() => {
     else { const h = hab(k.slice(2)); if (!h) return "That habit is gone."; if (clear || (cEl ? !c : n === 0)) delete d.habits[h.id]; else d.habits[h.id] = h.step ? n : true; }
     Daily.putDay(s, d); return clear ? "Cleared." : "Saved ✓";
   }
+  /* Changing the date or kind redraws ONLY the little log box, and never while a box in it is being typed in
+     (redrawing the whole page used to knock the cursor out of the value box after the first digit). */
+  function refreshLog(){
+    const box = $("#trk").querySelector(".tr-log"); if (!box) return;
+    const t = document.createElement("div"); t.innerHTML = logPanel();
+    const n = t.querySelector("[data-lfval]"), o = box.querySelector("[data-lfval]");
+    if (n && o) o.innerHTML = n.innerHTML;   // only the value box; the date box is never touched
+    const k = box.querySelector('[data-lf="k"]'); if (k) k.value = lf.k;
+  }
   document.addEventListener("change", e => {
     const f = e.target.closest("[data-lf]"); if (!f || !$("#trk").contains(f)) return;
     if (f.dataset.lf === "k") lf.k = f.value; else if (f.dataset.lf === "date" && f.value) lf.date = f.value; else return;
-    render();
+    refreshLog();
   });
   document.addEventListener("click", e => {
     const sv = e.target.closest("[data-lfsave],[data-lfclear]"); if (!sv || !$("#trk").contains(sv)) return;
@@ -111,7 +120,7 @@ const Trends = (() => {
   function render(){
     ensureSubs();
     const host = $("#trk"); if (!host || typeof page === "undefined" || page !== "trk") return;
-    const a = document.activeElement; if (a && host.contains(a) && a.matches("input[type=number]")) return;
+    const a = document.activeElement; if (a && host.contains(a) && a.closest(".tr-log") && a.matches("input,select")) return;
     const id = trkId, m = M[id], soon = SOON[id];
     if (id === "track") return renderTrack(host);
     document.body.style.setProperty("--pc", m ? m.color : soon ? soon[1] : "#FB923C");

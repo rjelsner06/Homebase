@@ -7,18 +7,18 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <!-- PDF.js runs its worker in the background; the worker address is set in js/import.js and js/notefiles.js. -->
 <!-- Styles: see README.md for what each file holds. Order matters. -->
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/notes.css">
-<link rel="stylesheet" href="css/home.css">
-<link rel="stylesheet" href="css/week.css">
-<link rel="stylesheet" href="css/grocery.css?v=2">
-<link rel="stylesheet" href="css/settings.css">
-<link rel="stylesheet" href="css/viewer.css">
-<link rel="stylesheet" href="css/sections.css">
-<link rel="stylesheet" href="css/daily.css">
-<link rel="stylesheet" href="css/dash.css">
-<link rel="stylesheet" href="css/meals.css">
-<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/base.css?v=2026-12-19a">
+<link rel="stylesheet" href="css/notes.css?v=2026-12-19a">
+<link rel="stylesheet" href="css/home.css?v=2026-12-19a">
+<link rel="stylesheet" href="css/week.css?v=2026-12-19a">
+<link rel="stylesheet" href="css/grocery.css?v=2026-12-19a">
+<link rel="stylesheet" href="css/settings.css?v=2026-12-19a">
+<link rel="stylesheet" href="css/viewer.css?v=2026-12-19a">
+<link rel="stylesheet" href="css/sections.css?v=2026-12-19a">
+<link rel="stylesheet" href="css/daily.css?v=2026-12-19a">
+<link rel="stylesheet" href="css/dash.css?v=2026-12-19a">
+<link rel="stylesheet" href="css/meals.css?v=2026-12-19a">
+<link rel="stylesheet" href="css/theme.css?v=2026-12-19a">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
 <script>/* set the theme before first paint (same rules as the Settings module). The theme is copied to
    localStorage as homebase.theme.v1; everything else is in IndexedDB. Older copies kept it in homebase.settings.v1. */
@@ -724,9 +724,9 @@ document.documentElement.dataset.theme=t;}catch(e){}</script>
      Order matters: app.js (BOOT) must be last. To add a file, add it to this list. See README.md.
      "v" is added to each script's address so browsers fetch fresh copies instead of mixing old and new
      files after a push. Change it (any new text) whenever you change files in js/. -->
-<script src="js/storage.js?v=2026-12-18a"></script>
+<script src="js/storage.js?v=2026-12-19c"></script>
 <script>
-HBStore.boot("2026-12-19b", [
+HBStore.boot("2026-12-19c", [
   "js/import-core.js",
   "js/core.js",
   "js/ui.js",

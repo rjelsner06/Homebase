@@ -9,7 +9,7 @@
 
    To wipe the offline copy (rarely needed): change VERSION below, push, and reload twice. */
 "use strict";
-const VERSION = "hb-offline-v1";
+const VERSION = "hb-offline-v2";
 const SLOW_MS = 4000;
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
@@ -44,7 +44,7 @@ function netFirst(e, r, u, own){
   return new Promise(resolve => {
     let done = false;
     const finish = res => { if (!done && res){ done = true; resolve(res); } };
-    const net = fetch(r).then(res => { e.waitUntil(save(r, u, own, res.clone())); return res; });
+    const net = fetch(r, own ? {cache:"no-cache"} : undefined).then(res => { e.waitUntil(save(r, u, own, res.clone())); return res; });
     net.then(finish, async err => { const c = await fromCache(r); if (c) finish(c); else if (!done){ done = true; resolve(Response.error()); } });
     /* a weak signal: use the saved copy if the network is slow, but keep the newer one coming for next time */
     setTimeout(async () => { if (done) return; const c = await fromCache(r); if (c) finish(c); else net.then(finish, () => {}); }, SLOW_MS);
