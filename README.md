@@ -22,6 +22,7 @@ css/settings.css      Links row and link pop-up, Daily facts, Reminders, Types, 
 css/sections.css      Sections: the tabs' symbols and counts, the ⋯ menu list, a section's page, the Lifts page,
                       Settings → Sections and the section editor.
 css/daily.css         Today page blocks (Mono cards with per-block accent glow).
+css/dash.css          Dashboard (#dash): premium dark cards, left menu, tick dials.
 css/viewer.css        Files in Notes: the document viewer, file cards (badge, thumbnail), the
                       "Import files" dialog.
 js/storage.js         Loads first. The local cache in the browser's IndexedDB (HBStore), the
@@ -50,6 +51,8 @@ js/grocery.js         Grocery list: quick add ("2 milk"), aisles, stores and loo
 js/sections.js        Sections: the tabs in the top bar and the ⋯ menu, your own sections (#s/<id>) and what they
                       hold, the Lifts page (#lifts), Settings → Sections. Kind "section". Sections.list() is what a
                       future sidebar should draw from.
+js/dash.js            Dashboard (#dash), the new default home: banner, summary, due soon, check-in, sleep, weight,
+                      training, deadlines, goals, piano. Old Home stays at #home.
 js/daily.js           Today page (#today): quick-log bar ("drank 500ml", "lunch 12"), habit check-in with streaks,
                       water, workout (reads Lifts). Each block is <div data-daily="…"> + Daily.render(). Kinds "daylog",
                       "habit", "dailycfg".

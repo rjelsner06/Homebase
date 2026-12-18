@@ -60,7 +60,8 @@ const Sections = (() => {
 
   /* Built-in sections. "lock": always in the bar (Home). Order here is the default order. */
   const BUILTIN = [
-    {id:"home",    name:"Home",     icon:"i:home",     place:"main", lock:true},
+    {id:"dash",    name:"Dashboard",icon:"i:grid",     place:"main", lock:true},
+    {id:"home",    name:"Home",     icon:"i:home",     place:"main"},
     {id:"today",   name:"Today",    icon:"i:pulse",    place:"main"},
     {id:"notes",   name:"Notes",    icon:"i:notes",    place:"main"},
     {id:"grocery", name:"Grocery",  icon:"i:cart",     place:"main"},
@@ -122,7 +123,7 @@ const Sections = (() => {
 
   /* ---------- the top bar and the ⋯ menu ---------- */
   let cur = null;   // which section is open (set by route() in js/home.js)
-  const pageFromHash = () => { const [p, sub] = location.hash.slice(1).split("/"); return p === "s" ? decodeURIComponent(sub || "") : (p || "home"); };
+  const pageFromHash = () => { const [p, sub] = location.hash.slice(1).split("/"); return p === "s" ? decodeURIComponent(sub || "") : (p || "dash"); };
   const cnt = s => `<span class="cnt" data-cnt="${esc(s.id)}" hidden></span>`;
   function renderNav(){
     const nav = $("#nav-tabs"), menu = $("#more-m"); if (!nav || !menu) return;
