@@ -14,7 +14,7 @@ const Trends = (() => {
     reading:{name:"Reading",color:"#FB923C", unit:"min", val:d => habitMin(d, "read") || null, agg:"sum", habit:"read"},
     habits: {name:"Habits", color:"#A3E635", unit:"done", val:d => { const n = Object.keys(d.habits || {}).filter(k => d.habits[k]).length; return n || null; }, agg:"avg"},
   };
-  const SOON = {goals:["Weekly goals","#F472B6"], wishlist:["Wishlist","#F87171"], money:["Money","#4ADE80"], career:["Career","#38BDF8"], deadlines:["Deadlines","#F87171"], readlist:["Reading list","#FB923C"]};
+  const SOON = {goals:["Goals","#E8C468"], wishlist:["Wishlist","#F87171"], money:["Money","#4ADE80"], career:["Career","#38BDF8"], deadlines:["Deadlines","#F87171"], readlist:["Reading list","#FB923C"]};
   const IDS = ["track", ...Object.keys(M), ...Object.keys(SOON)];
   let range = 30;
   const f1 = n => (Math.round(n * 10) / 10).toLocaleString();
@@ -100,29 +100,91 @@ const Trends = (() => {
     const msg = lfWrite(!!sv.hasAttribute("data-lfclear"));
     const m = $("#trk").querySelector("[data-lfmsg]"); if (m) m.textContent = msg;
   });
+  /* ---- check-box grids (template B): 7 big boxes for a week, 5 rows of 7 for a month, a 13-week heatmap for 90 days ---- */
+  const DOW = ["S", "M", "T", "W", "T", "F", "S"];
+  const views = () => (Daily.cfg().views) || {};
+  const viewOf = (key, dflt) => views()[key] || dflt;
+  function gridHTML(doneFn, color, tapKey){
+    const t = todayS(), n = range, cell = s => `<${tapKey ? "button type=\"button\" data-gtap=\"" + tapKey + "|" + s + "\"" : "div"} class="gx${doneFn(s) ? " on" : ""}${s === t ? " now" : ""}" title="${s}"></${tapKey ? "button" : "div"}>`;
+    if (n <= 7){ const ds = Array.from({length:7}, (_, i) => addDays(t, i - 6));
+      return `<div class="gx-g g7">${ds.map(cell).join("")}${ds.map(s => `<i class="gx-l">${DOW[wdOf(s)]}</i>`).join("")}</div>`; }
+    if (n <= 30){ const ds = Array.from({length:35}, (_, i) => addDays(t, i - 34));
+      return `<div class="gx-g g7 gm">${ds.map(cell).join("")}</div>`; }
+    const ds = Array.from({length:91}, (_, i) => addDays(t, i - 90));   // columns = weeks, rows = weekdays
+    return `<div class="gx-g gh">${ds.map(cell).join("")}</div>`;
+  }
+  const wdOf = s => parseYmd(s).getDay();
+  function gridCard(key, name, color, doneFn, tapKey, sub, hid){
+    const t = todayS(), days = range <= 7 ? 7 : range <= 30 ? 30 : 91, c = Array.from({length:days}, (_, i) => doneFn(addDays(t, i - days + 1))).filter(Boolean).length;
+    return `<div class="tile tr-mini tr-gx" style="--k:${color}"><div class="tr-mh"><b>${esc(name)}</b><span>${c} of ${days} days</span></div>${gridHTML(doneFn, color, tapKey)}
+      <div class="tr-vw"><small>${sub}</small><span>${["grid", "line"].map(v => `<button type="button" data-vw="${esc(key)}|${v}" aria-pressed="${(hid ? true : true) && viewNow(key) === v}">${v === "grid" ? "Boxes" : "Line"}</button>`).join("")}</span></div></div>`;
+  }
+  let viewNow = k => "grid";
+  const DEFV = {water:"grid", meals:"grid", workouts:"grid"};
+  function addTrackerForm(){
+    const COL = ["#FB923C", "#38BDF8", "#4ADE80", "#F472B6", "#A78BFA", "#FACC15"];
+    if (!lf.adding) return `<button type="button" class="tile tr-addbtn" data-tradd>＋ Add a tracker</button>`;
+    return `<form class="tile tr-addf" data-trform><h3>Add a tracker</h3><input name="n" maxlength="30" placeholder="Name, e.g. Vitamins" aria-label="Tracker name" required>
+      <div class="tr-opt"><small>WHAT DO YOU LOG?</small><label><input type="radio" name="t" value="yn" checked> Done / not done</label><label><input type="radio" name="t" value="min"> Minutes</label></div>
+      <div class="tr-opt"><small>HOW SHOULD IT LOOK?</small><label><input type="radio" name="v" value="grid" checked> Boxes</label><label><input type="radio" name="v" value="line"> Line</label></div>
+      <div class="tr-opt"><small>COLOR</small>${COL.map((c, i) => `<label class="tr-sw" style="background:${c}"><input type="radio" name="c" value="${c}"${i ? "" : " checked"}></label>`).join("")}</div>
+      <div><button class="btn small primary" type="submit">Add tracker</button> <button class="btn small" type="button" data-tradd="0">Cancel</button></div></form>`;
+  }
+  document.addEventListener("click", e => {
+    const host = $("#trk"); if (!host || !host.contains(e.target)) return;
+    const vw = e.target.closest("[data-vw]"), gt = e.target.closest("[data-gtap]"), ad = e.target.closest("[data-tradd]");
+    if (ad){ lf.adding = ad.dataset.tradd !== "0"; render(); return; }
+    if (vw){ e.preventDefault(); const [k, v] = vw.dataset.vw.split("|");
+      if (k.startsWith("h:")){ const h = Habits.get(k.slice(2)); if (h) Habits.put(k.slice(2), {...h, view:v}); }
+      else Daily.setCfg({views:{...views(), [k]:v}});
+      render(); return; }
+    if (gt){ const [k, s] = gt.dataset.gtap.split("|"), d = Daily.day(s); d.habits = {...(d.habits || {})};
+      if (k === "workouts") d.workout = !Daily.workoutDone(s);
+      else { const h = hab(k.slice(2)); if (!h) return; if (d.habits[h.id]) delete d.habits[h.id]; else d.habits[h.id] = h.step ? (Daily.habitGoal ? Daily.habitGoal(h) : h.goal || 30) : true; }
+      Daily.putDay(s, d); }
+  });
+  document.addEventListener("submit", e => {
+    const f = e.target.closest("[data-trform]"); if (!f) return; e.preventDefault();
+    const fd = new FormData(f), name = String(fd.get("n") || "").trim(); if (!name) return;
+    const L = Daily.habits(), id = "t" + Date.now().toString(36);
+    Habits.put(id, {v:1, name, color:fd.get("c"), days:[0, 1, 2, 3, 4, 5, 6], ...(fd.get("t") === "min" ? {step:10, goal:30} : {}), view:fd.get("v"), order:L.length ? Math.max(...L.map(h => h.order || 0)) + 1 : 0, deleted:false});
+    lf.adding = false; toast(`Added "${name}". It also shows on Today.`); render();
+  });
   function renderTrack(host){
     document.body.style.setProperty("--pc", "#FB923C");
-    const cards = Object.keys(M).filter(id => !["habits", "piano", "reading"].includes(id)).map(id => { const m = M[id], pts = series(m, range), vs = pts.filter(p => p.v != null).map(p => p.v), n = vs.length;
+    const cards = [], g = Daily.cfg().waterGoal, lifts = Daily.liftDates();
+    Object.keys(M).filter(id => !["habits", "piano", "reading"].includes(id)).forEach(id => { const m = M[id];
+      const dfn = id === "water" ? s => (Daily.day(s).water || 0) >= g * .999 : id === "meals" ? s => typeof Meals !== "undefined" && Meals.dayTotals(s).k > 0 : null;
+      if (dfn && viewOf(id, "grid") === "grid"){ viewNow = () => "grid"; cards.push(gridCard(id, m.name, m.color, dfn, null, id === "water" ? "goal reached" : "something logged")); return; }
+      const pts = series(m, range), vs = pts.filter(p => p.v != null).map(p => p.v), n = vs.length;
       const unit = id === "weight" ? (Daily.day(todayS()).wunit || "lb") : m.unit, tot = vs.reduce((a, b) => a + b, 0);
       const big = !n ? "none" : (m.agg === "sum" ? f1(tot) + " " + unit + " total" : f1(tot / n) + " " + unit + " avg");
-      return miniCard(id, m, pts, big, n + " of " + range + " days"); });
+      let card = miniCard(id, m, pts, big, n + " of " + range + " days");
+      if (dfn) card = card.replace(/<\/a>$/, `<span class="tr-vw" onclick="event.stopPropagation()"><button type="button" data-vw="${id}|grid">Boxes</button></span></a>`);
+      cards.push(card); });
     const HC = ["#A3E635", "#FACC15", "#22D3EE", "#C084FC", "#FB7185", "#34D399", "#F59E0B", "#60A5FA"];
+    const wm = {name:"Workouts", color:"#F87171"};
+    if (viewOf("workouts", "grid") === "grid"){ viewNow = () => "grid"; cards.push(gridCard("workouts", "Workouts", "#F87171", s => Daily.workoutDone(s, lifts), "workouts", "tap a box to fix a day")); }
+    else { const wp = weekSeries(range), wt = wp.reduce((a, p) => a + p.v, 0); cards.push(miniCard("lifts", wm, wp, wt + " in " + range + " days", "per week · open Lifts", "#lifts").replace(/<\/a>$/, `<span class="tr-vw"><button type="button" data-vw="workouts|grid">Boxes</button></span></a>`)); }
     Daily.habits().forEach((h, i) => {
-      const m = {name:h.name, color:HC[i % HC.length], unit:h.step ? "min" : "days", agg:h.step ? "sum" : "sum", val:d => { const v = d.habits && d.habits[h.id]; return h.step ? (Number(v) || 0) : (v ? 1 : 0); }};
+      const color = h.color || HC[i % HC.length], vnow = h.view || (h.step ? "line" : "grid");
+      if (vnow === "grid"){ viewNow = () => "grid"; const goal = h.step ? (Daily.habitGoal ? Daily.habitGoal(h) : h.goal || 30) : 1;
+        cards.push(gridCard("h:" + h.id, h.name, color, s => { const v = (Daily.day(s).habits || {})[h.id]; return h.step ? (Number(v) || (v === true ? goal : 0)) >= goal : !!v; }, "h:" + h.id, "tap a box to fix a day")); return; }
+      const m = {name:h.name, color, unit:h.step ? "min" : "days", agg:"sum", val:d => { const v = d.habits && d.habits[h.id]; return h.step ? (Number(v) || 0) : (v ? 1 : 0); }};
       const pts = series(m, range), tot = pts.reduce((a, p) => a + (p.v || 0), 0);
-      cards.push(miniCard("habit-" + h.id, m, pts, h.step ? tot + " min total" : tot + " of " + range + " days", "habit", "#today"));
+      cards.push(miniCard("habit-" + h.id, m, pts, h.step ? tot + " min total" : tot + " of " + range + " days", "habit", "#today").replace(/<\/a>$/, `<span class="tr-vw"><button type="button" data-vw="h:${esc(h.id)}|grid">Boxes</button></span></a>`));
     });
-    const wp = weekSeries(range), wm = {name:"Workouts", color:"#F87171"}, wt = wp.reduce((a, p) => a + p.v, 0);
-    cards.push(miniCard("lifts", wm, wp, wt + " in " + range + " days", "per week · open Lifts", "#lifts"));
+    cards.push(addTrackerForm());
     host.innerHTML = `<div class="tr-top"><h2 class="tr-h">Track <em>everything</em></h2><div class="seg" role="group" aria-label="Range">${[7, 30, 90].map(n => `<button type="button" data-trr="${n}" aria-pressed="${n === range}">${n} days</button>`).join("")}</div></div>${logPanel()}<div class="tr-grid">${cards.join("")}</div>`;
   }
   function stat(label, val, color){ return `<div class="tr-stat" style="--k:${color}"><small>${label}</small><b>${val}</b></div>`; }
   function render(){
     ensureSubs();
     const host = $("#trk"); if (!host || typeof page === "undefined" || page !== "trk") return;
-    const a = document.activeElement; if (a && host.contains(a) && a.closest(".tr-log") && a.matches("input,select")) return;
+    const a = document.activeElement; if (a && host.contains(a) && a.closest(".tr-log,.tr-addf") && a.matches("input,select")) return;
     const id = trkId, m = M[id], soon = SOON[id];
     if (id === "track") return renderTrack(host);
+    if (id === "goals" && typeof Goals !== "undefined") return Goals.render(host);
     document.body.style.setProperty("--pc", m ? m.color : soon ? soon[1] : "#FB923C");
     if (!m){ const [n] = soon || [id];
       host.innerHTML = `<div class="tile"><div class="tr-top"><a class="btn small tr-back" href="#track">← Track</a><h2 class="tr-h">${esc(n)}</h2></div><p class="note">This page is a placeholder. It's in the menu so it's ready to be built next.</p></div>`; return; }
