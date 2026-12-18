@@ -32,6 +32,7 @@ const Sections = (() => {
     check:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
     list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
     trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    pulse:'<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
     dumbbell:'<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>',
     folder:'<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
@@ -60,6 +61,7 @@ const Sections = (() => {
   /* Built-in sections. "lock": always in the bar (Home). Order here is the default order. */
   const BUILTIN = [
     {id:"home",    name:"Home",     icon:"i:home",     place:"main", lock:true},
+    {id:"today",   name:"Today",    icon:"i:pulse",    place:"main"},
     {id:"notes",   name:"Notes",    icon:"i:notes",    place:"main"},
     {id:"grocery", name:"Grocery",  icon:"i:cart",     place:"main"},
     {id:"todo",    name:"To-do",    icon:"i:check",    place:"more"},
