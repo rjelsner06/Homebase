@@ -19,7 +19,7 @@
 const FoodLib = (() => {
   const KEYS = ["k", "p", "c", "f", "fi", "su", "na", "K", "ca", "fe", "mg", "zn", "va", "vc", "vd", "b12"];
   const FOODS = [];
-  const f = (names, n, g = {}) => FOODS.push({names:names.split("|"), n:KEYS.map((_, j) => n[j] || 0), i:g.i, c:g.c, h:g.h, z:g.z, ds:g.ds});
+  const f = (names, n, g = {}) => FOODS.push({names:names.split("|"), n:KEYS.map((_, j) => n[j] || 0), i:g.i, c:g.c, h:g.h, z:g.z, ds:g.ds, sc:g.sc});
 
   /* ---- the basics ---- */
   f("egg|large egg|medium egg|small egg|scrambled egg|fried egg|boiled egg|hard boiled egg|eggs", [143,12.6,.7,9.5,0,.4,142,138,56,1.8,12,1.3,160,0,2,1.1], {i:50, c:243});
@@ -34,7 +34,7 @@ const FoodLib = (() => {
   f("strawberries|strawberry", [32,.7,7.7,.3,2,4.9,1,153,16,.4,13,.1,1,59,0,0], {c:152, h:50});
   f("grapes|grape", [69,.7,18,.2,.9,16,2,191,10,.4,7,.1,3,3.2,0,0], {c:151, h:50});
   f("raisins", [299,3,79,.5,3.7,59,11,749,50,1.9,32,.2,0,2.3,0,0], {c:145, h:30});
-  f("almonds|almond", [579,21,22,50,12.5,4.4,1,733,269,3.7,270,3.1,0,0,0,0], {c:143, h:28});
+  f("almonds|almond|roasted almonds", [579,21,22,50,12.5,4.4,1,733,269,3.7,270,3.1,0,0,0,0], {c:143, h:28});
   f("walnuts|walnut", [654,15,14,65,6.7,2.6,2,441,98,2.9,158,3.1,1,1.3,0,0], {c:117, h:28});
   f("peanuts|peanut|mixed nuts|nuts", [567,26,16,49,8.5,4,18,705,92,4.6,168,3.3,0,0,0,0], {c:146, h:28});
   f("cashews|cashew", [553,18,30,44,3.3,6,12,660,37,6.7,292,5.8,0,.5,0,0], {c:137, h:28});
@@ -49,10 +49,10 @@ const FoodLib = (() => {
   f("dry oats|rolled oats", [389,17,66,7,10.6,1,2,429,54,4.7,177,4,0,0,0,0], {c:81});
   f("rice|white rice|brown rice|cooked rice", [130,2.7,28,.3,.4,0,1,35,10,.2,12,.5,0,0,0,0], {c:158});
   f("pasta|spaghetti|noodles|macaroni", [158,5.8,31,.9,1.8,.6,1,44,7,1.3,18,.5,0,0,0,0], {c:140});
-  f("potato|potatoes|baked potato", [93,2.5,21,.1,2.2,1.2,10,535,15,1.1,28,.4,1,9.6,0,0], {i:173, c:150});
+  f("potato|russet potato|russet|baked potato", [93,2.5,21,.1,2.2,1.2,10,535,15,1.1,28,.4,1,9.6,0,0], {i:173, c:150});
   f("sweet potato", [86,1.6,20,.1,3,4.2,55,337,30,.6,25,.3,709,2.4,0,0], {i:130, c:200});
   f("fries|french fries", [312,3.4,41,15,3.8,.3,210,579,18,.8,28,.5,0,9,0,0], {c:100});
-  f("chicken|chicken breast|grilled chicken", [165,31,0,3.6,0,0,74,256,15,1,29,1,6,0,.1,.3], {i:120, c:140});
+  f("chicken|grilled chicken", [165,31,0,3.6,0,0,74,256,15,1,29,1,6,0,.1,.3], {i:120, c:140});
   f("beef|steak|ground beef|hamburger meat", [250,26,0,15,0,0,72,318,18,2.6,21,6,0,0,.1,2.6], {i:100, c:140});
   f("pork|pork chop", [231,27,0,13,0,0,62,362,19,.9,28,2.4,2,0,.5,.7], {i:100});
   f("bacon", [541,37,1.4,42,0,0,1717,565,11,1.4,32,3,11,0,.5,1.1], {i:8});
@@ -62,7 +62,7 @@ const FoodLib = (() => {
   f("tuna", [116,26,0,.8,0,0,247,237,10,1.4,27,.8,16,0,1.7,2.2], {i:120});
   f("shrimp", [99,24,.2,.3,0,0,111,259,70,.5,35,1.6,54,0,0,1.1], {i:85, c:145});
   f("tofu", [76,8,1.9,4.8,.3,.6,7,121,350,5.4,30,.8,0,.1,0,0], {i:85, c:252});
-  f("beans|black beans|kidney beans|chickpeas", [132,8.9,24,.5,8.7,.3,1,355,27,2.1,70,1.1,0,0,0,0], {c:172});
+  f("beans|black beans|organic black beans|kidney beans|chickpeas", [132,8.9,24,.5,8.7,.3,1,355,27,2.1,70,1.1,0,0,0,0], {c:172});
   f("lentils|lentil", [116,9,20,.4,7.9,1.8,2,369,19,3.3,36,1.3,0,1.5,0,0], {c:198});
   f("hummus", [166,8,14,10,6,.3,379,228,38,2.4,71,1.8,0,0,0,0], {i:15, c:246});
   f("avocado", [160,2,9,15,6.7,.7,7,485,12,.6,29,.6,7,10,0,0], {i:150, c:150});
@@ -76,10 +76,11 @@ const FoodLib = (() => {
   f("greek yogurt|yogurt", [59,10,3.6,.4,0,3.2,36,141,110,.1,11,.5,2,0,0,.75], {i:170, c:245});
   f("butter", [717,.9,.1,81,0,.1,11,24,24,0,2,.1,684,0,1.5,.2], {i:14, c:227});
   f("olive oil|oil", [884,0,0,100,0,0,2,1,1,.6,0,0,0,0,0,0], {i:13.5, c:216});
-  f("honey", [304,.3,82,0,.2,82,4,52,6,.4,2,.2,0,.5,0,0], {c:339});
+  f("honey|clover honey", [304,.3,82,0,.2,82,4,52,6,.4,2,.2,0,.5,0,0], {c:339});
   f("sugar", [387,0,100,0,0,100,1,2,1,0,0,0,0,0,0,0], {c:200});
   f("jelly|jam", [250,.4,65,0,.7,48,30,70,10,.4,3,0,0,5,0,0], {c:320});
-  f("protein shake|protein powder|whey", [380,75,8,5,1,4,400,400,350,1,60,2,0,0,0,1], {i:32});
+  f("protein powder|whey|whey protein|protein scoop", [380,75,8,5,1,4,400,400,350,1,60,2,0,0,0,1], {i:31, sc:31, c:120});
+  f("protein shake|premier protein|fairlife shake|ready to drink shake", [44,8.8,1.5,.9,.3,.6,60,160,100,.3,10,.4,20,0,.5,.3], {i:340, c:245});
   f("protein bar", [380,30,40,12,6,8,200,300,150,3,50,2,0,0,0,1], {i:60});
   f("pizza|cheese pizza|pepperoni pizza|slice of pizza", [266,11,33,10,2.3,3.6,598,172,201,2.5,24,1.5,40,1,.2,.5], {i:107});
   f("burger|cheeseburger", [295,17,24,14,1.3,5,497,200,120,2.4,20,3,20,1,0,1.2], {i:150});
@@ -138,13 +139,13 @@ const FoodLib = (() => {
   f("lemonade", [40,0,10,0,0,9.5,2,25,1,0,1,0,0,2,0,0], {c:248, i:355});
   /* ---- vegetables and sauces ---- */
   f("cucumber", [15,.7,3.6,.1,.5,1.7,2,147,16,.3,13,.2,5,2.8,0,0], {i:200, c:104});
-  f("bell pepper|pepper|peppers", [31,1,6,.3,2.1,4.2,4,211,7,.4,12,.3,157,128,0,0], {i:119, c:149});
+  f("bell pepper|bell peppers|pepper|peppers", [31,1,6,.3,2.1,4.2,4,211,7,.4,12,.3,157,128,0,0], {i:119, c:149});
   f("onion|onions", [40,1.1,9.3,.1,1.7,4.2,4,146,23,.2,10,.2,0,7.4,0,0], {i:110, c:160});
   f("garlic", [149,6.4,33,.5,2.1,1,17,401,181,1.7,25,1.2,0,31,0,0], {i:3});
   f("mushrooms|mushroom", [22,3.1,3.3,.3,1,2,5,318,3,.5,9,.5,0,2.1,.2,0], {c:70, i:18});
   f("zucchini|squash", [17,1.2,3.1,.3,1,2.5,8,261,16,.4,18,.3,10,17,0,0], {i:196, c:124});
   f("cauliflower", [25,1.9,5,.3,2,1.9,30,299,22,.4,15,.3,0,48,0,0], {c:107});
-  f("green beans", [31,1.8,7,.2,2.7,3.3,6,211,37,1,25,.2,35,12.2,0,0], {c:110});
+  f("green beans|green beans and peas|green beans and sweet peas|sweet peas", [31,1.8,7,.2,2.7,3.3,6,211,37,1,25,.2,35,12.2,0,0], {c:110});
   f("peas|green peas", [81,5.4,14.5,.4,5.7,5.7,5,244,25,1.5,33,1.2,38,40,0,0], {c:145});
   f("asparagus", [20,2.2,3.9,.1,2.1,1.9,2,202,24,2.1,14,.5,38,5.6,0,0], {c:134, i:20});
   f("kale", [35,2.9,4.4,1.5,4.1,0,53,348,150,1.5,47,.4,500,93,0,0], {c:21, h:20});
@@ -214,7 +215,7 @@ const FoodLib = (() => {
   f("hazelnuts|hazelnut", [628,15,17,61,9.7,4.3,0,680,114,4.7,163,2.5,1,6.3,0,0], {c:135, h:28});
   f("macadamia|macadamia nuts", [718,8,14,76,8.6,4.6,5,368,85,3.7,130,1.3,0,1.2,0,0], {c:134, h:28});
   f("sunflower seeds", [584,21,20,51,8.6,2.6,9,645,78,5.2,325,5,3,1.4,0,0], {c:140, h:28});
-  f("chia seeds|chia", [486,17,42,31,34,0,16,407,631,7.7,335,4.6,0,1.6,0,0], {i:12, c:163});
+  f("chia seeds|chia|ground chia|ground chia seeds", [486,17,42,31,34,0,16,407,631,7.7,335,4.6,0,1.6,0,0], {i:12, c:163});
   f("flax seeds|flaxseed|flax", [534,18,29,42,27,1.6,30,813,255,5.7,392,4.3,0,.6,0,0], {i:10, c:168});
   f("pumpkin seeds", [559,30,11,49,6,1.4,7,809,46,8.8,592,7.8,1,1.9,0,0], {c:129, h:28});
   f("almond butter", [614,21,19,56,10,4.4,6,748,347,3.5,279,3.3,0,0,0,0], {i:16, c:256});
@@ -237,12 +238,75 @@ const FoodLib = (() => {
   f("jello|gelatin", [62,1.2,14,0,0,14,75,3,2,0,1,0,0,0,0,0], {c:240, i:120});
   f("popsicle|ice pop", [55,0,14,0,0,13,5,10,2,0,1,0,0,0,0,0], {i:50});
 
+  /* ---- more staples (added with the conversation reader) ---- */
+  f("chicken breast cooked|cooked chicken breast|baked chicken breast", [165,31,0,3.6,0,0,74,256,15,1,29,1,6,0,.1,.3], {i:174, c:140});
+  f("chicken breast|boneless skinless chicken breast|raw chicken breast|chicken breast raw", [120,22.5,0,2.6,0,0,45,370,5,.4,28,.7,9,0,.1,.2], {i:174, c:140});
+  f("white rice|cooked rice|steamed rice", [130,2.7,28,.3,.4,0,1,35,10,.2,12,.5,0,0,0,0], {c:158});
+  f("brown rice", [123,2.7,25.6,1,1.6,.2,4,86,10,.6,39,.6,0,0,0,0], {c:195});
+  f("jasmine rice", [130,2.7,28.6,.2,.3,0,1,35,10,.2,12,.5,0,0,0,0], {c:158});
+  f("ground beef|hamburger meat|ground beef 90%", [217,26,0,12,0,0,72,318,12,2.7,21,5.5,0,0,.1,2.5], {c:225, i:113});
+  f("ground beef 80%|80/20 ground beef", [254,17.2,0,20,0,0,66,270,18,1.9,17,4.3,0,0,.2,2.2], {c:225, i:113});
+  f("ribeye|sirloin|steak sirloin", [271,25,0,19,0,0,60,330,10,2.4,22,5.5,0,0,.2,2.2], {i:226});
+  f("turkey bacon", [382,29,3,28,0,0,1500,350,9,1.1,35,2.8,0,0,.4,.8], {i:8});
+  f("turkey sandwich|sub sandwich|deli sandwich", [210,12,24,7,1.5,3,560,180,60,1.6,20,1,20,1,0,.5], {i:250});
+  f("peanut butter and jelly|pb&j|pbj", [300,9,40,12,3,18,300,200,40,1.2,40,1,0,0,0,0], {i:130});
+  f("chipotle bowl|burrito bowl|chicken bowl", [150,10,15,5,3,1,300,250,40,1.3,25,1.4,40,6,0,.3], {i:500});
+  f("chipotle chicken burrito|chicken burrito", [185,11,24,5,2.6,1,410,200,60,1.6,25,1.4,30,3,0,.3], {i:450});
+  f("big mac", [257,13,20,14,1.3,4,480,210,120,2.2,20,2.5,20,1,.1,1.1], {i:215});
+  f("mcchicken", [250,12,25,11,1,4,520,190,80,1.7,18,1,10,0,.1,.3], {i:143});
+  f("french fries|fries large", [312,3.4,41,15,3.8,.3,210,579,15,.8,27,.4,0,6,0,0], {i:117});
+  f("pizza slice|cheese pizza|pepperoni pizza", [266,11,33,10,2.3,3.6,598,172,200,2.5,24,1.4,70,1,.3,.6], {i:107, c:107});
+  f("pasta cooked|spaghetti|noodles|penne", [158,5.8,31,.9,1.8,.6,1,44,7,1.3,18,.5,0,0,0,0], {c:140});
+  f("dry pasta|uncooked pasta", [371,13,75,1.5,3.2,2.7,6,223,21,3.3,53,1.4,0,0,0,0], {c:100});
+  f("bread slice|wheat bread|white bread|toast", [265,9,49,3.2,2.7,5,491,115,260,3.6,23,1.1,0,0,0,0], {i:28});
+  f("sourdough", [289,12,56,2,2.4,2.6,634,130,40,3.5,20,1,0,0,0,.1], {i:50});
+  f("cheerios", [376,12,73,6,9,4,490,330,500,18,100,9,200,0,6,0], {c:28});
+  f("frosted flakes|froot loops|lucky charms", [385,4,89,.7,2,36,500,80,10,13,10,.4,200,0,5,5], {c:35});
+  f("instant oatmeal packet", [370,11,70,6,10,25,400,300,300,10,100,1,0,0,0,0], {i:40});
+  f("overnight oats", [140,6,20,4,3,8,40,200,100,1,30,1,0,0,0,.3], {c:240});
+  f("yogurt|plain yogurt|vanilla yogurt", [63,3.5,7,1.6,0,7,46,155,121,.1,12,.6,10,.5,0,.4], {c:245, i:170});
+  f("oikos|chobani|greek yogurt nonfat|nonfat greek yogurt|yogurt cup greek", [59,10.2,3.6,.4,0,3.2,36,141,110,.1,11,.5,0,0,0,.5], {c:245, i:170});
+  f("cream|coffee creamer|creamer", [195,2.1,2.8,19,0,2.9,40,100,70,0,7,.3,150,.6,.5,.2], {c:240, i:15});
+  f("whole milk", [61,3.2,4.8,3.3,0,5.1,43,132,113,0,10,.4,46,0,1,.5], {c:244});
+  f("fairlife milk|ultrafiltered milk|fairlife", [50,6.3,3.9,2.1,0,3.9,50,200,170,0,12,.5,50,0,1,.5], {c:244});
+  f("gatorade|powerade", [26,0,6.4,0,0,5.8,41,11,0,0,1,0,0,0,0,0], {c:240});
+  f("coke|pepsi|sprite|dr pepper|soda can", [42,0,10.6,0,0,10.6,4,2,2,0,1,0,0,0,0,0], {i:355, c:240});
+  f("diet coke|coke zero|zero sugar soda|diet soda", [0.4,0,0,0,0,0,12,3,3,0,1,0,0,0,0,0], {i:355, c:240});
+  f("monster|red bull|celsius|bang", [45,0,11,0,0,11,40,10,0,0,2,0,0,0,0,0], {i:473});
+  f("creatine", [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0], {sc:5, c:60});
+  f("pre workout", [10,0,2,0,0,0,50,0,0,0,0,0,0,0,0,0], {sc:10});
+  f("peanut butter chocolate bar|quest bar|rxbar|clif bar|kind bar|barebells", [370,33,35,12,10,3,300,200,200,2,60,2,0,0,0,1], {i:60});
+  f("beef jerky|jerky", [410,33,11,26,1.8,9,1780,597,17,3.9,60,6,0,0,0,1.3], {i:28});
+  f("rice krispies treat|rice crispy treat", [390,2,80,7,0,40,300,50,10,1,5,.2,0,0,0,0], {i:22});
+  f("mixed nuts|nuts", [607,20,21,54,7,4,5,600,100,3,200,3,0,1,0,0], {h:30, c:140, i:1.5});
+  f("kind granola|nature valley|granola bars", [440,8,68,15,5,25,250,250,50,2.5,60,1.5,0,0,0,0], {i:42});
+  f("pop tarts|pop tart", [410,4,70,12,1,32,370,100,30,3,8,.3,0,0,0,0], {i:52});
+  f("eggs benedict|breakfast sandwich|egg mcmuffin|egg sandwich", [235,13,22,10,1,2,560,150,150,1.8,15,1.2,90,0,.9,.6], {i:140});
+  f("chicken caesar salad|caesar salad", [120,8,6,7,1,1,360,220,80,.9,20,.7,100,8,.2,.2], {c:150, i:300});
+  f("tuna can|canned tuna", [116,25.5,0,.8,0,0,247,237,10,1,27,.6,17,0,1.7,2.5], {i:142, c:200});
+  f("salmon fillet|baked salmon", [208,20,0,13,0,0,59,363,12,.3,27,.4,12,4,11,3.2], {i:170});
+  f("turkey|turkey slices|deli meat", [104,17,4,2,0,3,1050,200,10,.9,18,1.5,0,0,0,.4], {i:28});
+  f("cucumber slices|veggies|mixed vegetables|stir fry vegetables", [40,2,8,.3,3,3,30,250,35,.7,18,.4,200,25,0,0], {c:150});
+  f("baby carrots", [35,.6,8.2,.1,2.9,4.7,78,237,33,.3,12,.2,835,6,0,0], {c:128, i:10});
+  f("butter chicken|chicken curry|tikka masala", [150,12,7,8,1,3,350,250,40,1.2,25,1.2,60,3,0,.3], {c:245, i:300});
+  f("pad thai|lo mein|chow mein", [165,7,24,5,1.8,4,520,150,30,1.3,25,.9,30,3,0,.2], {c:200, i:400});
+  f("orange chicken|general tso|sweet and sour chicken", [260,14,28,10,.8,14,520,200,20,1,20,1,20,2,0,.2], {c:250, i:300});
+  f("chicken tenders|chicken strips", [250,17,15,14,1,0,550,220,20,1,20,.8,10,0,.2,.2], {i:45});
+  f("grilled cheese", [330,12,28,19,1.2,4,700,130,330,1.6,20,1.3,170,0,.3,.5], {i:140});
+  f("blt|club sandwich", [250,12,22,12,1.5,3,700,200,60,1.7,20,1.2,20,2,.2,.5], {i:250});
+  f("cinnamon roll|danish", [380,5,52,17,1.5,25,350,100,50,2,15,.5,20,0,0,.1], {i:100});
+  f("smoothie|fruit smoothie", [62,1.2,14,.4,1.1,11,15,150,30,.3,10,.2,20,10,0,.1], {c:245, i:480});
+
+  f("kefir|lifeway kefir|flavored kefir", [62,3.3,10,1.3,0,9,38,145,100,0,10,.4,20,0,.5,.2], {c:245, i:240});
+  f("cacao powder|cocoa powder|cacao|cocoa", [228,19,58,14,33,2,21,1500,128,14,499,6.8,0,0,0,0], {c:86, i:5});
+  f("turmeric|turmeric powder|ground turmeric", [312,9.7,67,3.3,22.7,3.2,27,2080,168,55,208,4.5,0,0,0,0], {c:96});
+  f("mild cheddar|sargento cheddar|cheddar cheese|shredded cheddar", [403,25,1.3,33,0,.5,621,98,721,.7,28,3.1,330,0,.6,.8], {i:28, c:113});
   /* ---- sizes: grams for foods where "small/medium/large" is well known; others scale i ---- */
   const SZ = {
     egg:{small:38, medium:44, large:50, xl:56}, banana:{small:101, medium:118, large:136, xl:152}, orange:{small:96, medium:131, large:184, xl:210},
-    apple:{small:149, medium:182, large:223, xl:260}, potato:{small:138, medium:173, large:299, xl:350}, "sweet potato":{small:60, medium:130, large:180, xl:230},
+    apple:{small:149, medium:182, large:223, xl:260}, potato:{small:170, medium:213, large:369, xl:450}, "sweet potato":{small:60, medium:130, large:180, xl:230},
     avocado:{small:100, medium:150, large:200, xl:250}, pear:{small:148, medium:178, large:230, xl:260}, peach:{small:130, medium:150, large:175, xl:200},
-    tomato:{small:91, medium:123, large:182, xl:210}, carrot:{small:50, medium:61, large:72, xl:85}, onion:{small:70, medium:110, large:150, xl:190},
+    tomato:{small:91, medium:123, large:182, xl:210}, carrot:{small:50, medium:61, large:72, xl:85}, "bell pepper":{small:74, medium:119, large:164, xl:190}, onion:{small:70, medium:110, large:150, xl:190},
   };
   for (const fd of FOODS){ const z = SZ[fd.names[0]]; if (z){ fd.z = z; fd.ds = fd.names[0] === "egg" ? "large" : "medium"; } }
   const SIZE = {tiny:.6, small:.8, medium:1, large:1.3, big:1.3, huge:1.6, "extra large":1.5, xl:1.5};
@@ -254,10 +318,10 @@ const FoodLib = (() => {
   const UNITRX = [
     ["cup", /^(cups?|glass(es)?|mugs?)\b/], ["tbsp", /^(tbsps?|tablespoons?|tbs|tbl)\b/], ["tsp", /^(tsps?|teaspoons?)\b/], ["oz", /^(oz|ounces?)\b/],
     ["g", /^(g|grams?|gm)\b/], ["lb", /^(lbs?|pounds?)\b/], ["ml", /^(ml|milliliters?)\b/], ["slice", /^(slices?|strips?|pieces? of)\b/],
-    ["handful", /^(handfuls?|scoops? of nuts)\b/], ["serving", /^(servings?|bowls?|plates?|portions?)\b/],
-    ["each", /^(pieces?|items?|whole|cans?|bottles?|scoops?|bars?|patty|patties|fillets?|sticks?|links?|cloves?|stalks?|spears?|wedges?|shots?|packets?|bags?)\b/],
+    ["handful", /^(handfuls?|scoops? of nuts)\b/], ["scoop", /^(scoops?)\b/], ["serving", /^(servings?|bowls?|plates?|portions?)\b/],
+    ["each", /^(pieces?|items?|whole|cans?|bottles?|scoops?|bars?|patty|patties|fillets?|sticks?|links?|pcs?|pieces?|cloves?|stalks?|spears?|wedges?|shots?|packets?|bags?)\b/],
   ];
-  const UNITS = ["each", "cup", "tbsp", "tsp", "oz", "g", "lb", "ml", "slice", "handful", "serving"];
+  const UNITS = ["each", "cup", "tbsp", "tsp", "oz", "g", "lb", "ml", "slice", "handful", "scoop", "serving"];
   const FILLER = /^(i had|i ate|i've had|i have had|had|ate|eating|for (breakfast|lunch|dinner|a snack|snack)|my (breakfast|lunch|dinner) was|then|also|some|about|around|roughly|approximately|like|maybe|just)\s+/;
   const DESCR = /\b(chopped|diced|sliced|shredded|grated|cooked|raw|fresh|frozen|dried|organic|whole|plain|unsalted|salted|lean|boneless|skinless|grilled|baked|roasted|steamed|sauteed|toasted|ripe|large|small|medium|extra|big|little|piece of|pieces of|bit of)\b/g;
 
@@ -303,6 +367,7 @@ const FoodLib = (() => {
       case "g": return {g:1, guess:false};
       case "lb": return {g:453.6, guess:false};
       case "ml": return {g:(fd.c || 240) / 240, guess:!fd.c};
+      case "scoop": return {g:fd.sc || 30, guess:!fd.sc};
       case "handful": return fd.h ? {g:fd.h * sf, guess:false} : {g:(fd.c ? Math.min(fd.c * .25, 45) : 30) * sf, guess:true};
       default: { const g = fd.i || fd.c;   // "serving"
         return g ? {g:g * sf, guess:false} : {g:100 * sf, guess:true}; }
@@ -351,7 +416,7 @@ const FoodLib = (() => {
   }
 
   /* ---- plain words -> rows (no AI) ---- */
-  const GROUPABLE = {handful:1, cup:1};
+  const GROUPABLE = {handful:1};   // only a handful is shared ("a handful of almonds and blueberries"); "a cup of rice and broccoli" is a cup of EACH
   function parse(text){
     let t = String(text).toLowerCase().replace(/[“”"]/g, "").replace(/\b(\d+)\s*-\s*(\d+)\b/g, "$1").replace(/\b(\d+)\s*(?:to|or)\s*(\d+)\b/g, "$1").replace(/\(([^)]*)\)/g, " ");
     const prot = [];   // keep names like "mac and cheese" in one piece
@@ -364,6 +429,10 @@ const FoodLib = (() => {
       for (let i = 0; i < 3; i++) s = s.replace(FILLER, "");
       s = s.replace(/^of\s+/, "").replace(/\s+/g, " ").trim(); if (!s) continue;
       let qty = null, size = null, unit = null, m;
+      if (!/^(\d|[½¼¾]|an?\s|one\s|two\s|three\s|four\s|five\s|six\s|half\s|couple|few|several|dozen)/.test(s)){   // "rice 1 cup", "chicken breast 6oz", "pizza 3 slices", "eggs x3"
+        const tm = s.match(/^(.+?)\s*[:\-]?\s*(?:x\s*)?(\d+\s+\d+\/\d+|\d+\/\d+|\d*\.?\d+)\s*([a-z]+)?\s*$/);
+        if (tm && (!tm[3] || unitFrom(tm[3] + " "))) s = tm[2] + " " + (tm[3] || "") + " " + tm[1];
+      }
       m = s.match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d*\.?\d+|[½¼¾]|(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|couple|few|several|dozen)(?![a-z]))\s*(of\s+)?(an?\s+)?/);
       if (m){ qty = parseQty(m[1]); s = s.slice(m[0].length); if (/^(couple|few|several)$/.test(m[1])) s = s.replace(/^(of\s+)/, ""); }
       m = s.match(/^(tiny|small|medium|large|big|huge|extra large|xl)\s+/); if (m){ size = SIZEKEY[m[1]]; s = s.slice(m[0].length); }
