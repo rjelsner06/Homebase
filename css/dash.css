@@ -263,3 +263,4 @@ html.ds-open .ds-tog{left:calc(var(--ds-navw) - 50px)}
 ::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#262626;border-radius:8px}::-webkit-scrollbar-thumb:hover{background:#383838}
 .ds-nav{scrollbar-width:none}.ds-nav::-webkit-scrollbar{display:none}
 .ds-list{max-height:560px}
+.ds-tt>div{min-width:0}.ds-tin{font-size:clamp(22px,2.1vw,30px)}.ds-tin input{width:2ch}.ds-tt .ds-tin .ds-ap{margin-left:2px;font-size:13px}
