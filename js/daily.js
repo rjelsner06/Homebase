@@ -13,21 +13,22 @@
      {v:1, water (mL), sleep (hours or null), weight (number or null), wunit ("lb"/"kg"),
       habits:{habitId:true}, workout (true = done, false = skipped, null = not marked; Lifts counts on its own),
       spend:[{id, amt, what, t}], notes:[{id, text, t}]}
-   "habit"    {v:1, name, color, days:[0..6] (weekdays it counts, 0 = Sunday), order, deleted}
+   "habit"    {v:1, name, color, days:[0..6] (weekdays it counts, 0 = Sunday), step (minutes per tap; 0/none = a plain checkbox), order, deleted}
+              In a daylog, habits[id] is true (checked) or a number of minutes (timed habits).
               Habits are only marked deleted, never removed, so their history and the starter ones stay gone.
    "dailycfg" one record "cfg": {v:1, waterGoal (mL), glass (mL), wunit ("ml"/"oz"), trainDays:[0..6], recent:[text]}
    ===================================================================== */
 const DL_COLORS = ["#22C55E", "#38BDF8", "#A78BFA", "#F472B6", "#F97316", "#FACC15", "#2DD4BF", "#F87171"];
 const DayLogs = DocStore("homebase.daily.days.v1", "daylog");
 const Habits = DocStore("homebase.daily.habits.v1", "habit", () => [
-  ["vitamins", "Vitamins", 0], ["piano", "Piano", 2], ["read", "Read 20 min", 1],
-].map(([id, name, c], i) => ({id, d:{v:1, name, color:DL_COLORS[c], days:[0,1,2,3,4,5,6], order:i, deleted:false}, _m:0})));
+  ["piano", "Piano", 2, 10], ["read", "Reading", 1, 10],
+].map(([id, name, c, step], i) => ({id, d:{v:1, name, color:DL_COLORS[c], days:[0,1,2,3,4,5,6], step, order:i, deleted:false}, _m:0})));
 const DailyCfg = DocStore("homebase.daily.cfg.v1", "dailycfg",
-  () => [{id:"cfg", d:{v:1, waterGoal:2500, glass:250, wunit:"ml", trainDays:[1,3,5], recent:[]}, _m:0}]);
+  () => [{id:"cfg", d:{v:1, waterGoal:2957, glass:710, wunit:"oz", trainDays:[1,3,5], recent:[]}, _m:0}]);
 
 const Daily = (() => {
   const OZ = 29.5735, DAYS = ["S","M","T","W","T","F","S"], DAYN = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-  const cfg = () => ({waterGoal:2500, glass:250, wunit:"ml", trainDays:[1,3,5], recent:[], ...(DailyCfg.get("cfg") || {})});
+  const cfg = () => ({waterGoal:2957, glass:710, wunit:"oz", trainDays:[1,3,5], recent:[], ...(DailyCfg.get("cfg") || {})});
   const setCfg = p => DailyCfg.put("cfg", {...cfg(), ...p});
   const blank = () => ({v:1, water:0, sleep:null, weight:null, wunit:"lb", habits:{}, workout:null, spend:[], notes:[]});
   const day = s => ({...blank(), ...(DayLogs.get(s) || {})});
@@ -105,7 +106,8 @@ const Daily = (() => {
     const k = key(lo.replace(/^(did|done|took|finished|✓)\s+(my\s+)?/, ""));
     for (const h of habits()){
       const hk = key(h.name), first = hk.split(" ")[0];
-      if (k === hk || k.startsWith(hk + " ") || (first.length > 3 && (k === first || k.startsWith(first + " ")))) return {...base, type:"habit", id:h.id, name:h.name};
+      if (k === hk || k.startsWith(hk + " ") || (first.length > 3 && (k === first || k.startsWith(first + " ")))) { const mm = lo.match(/(\d+(?:\.\d+)?)\s*(m|min|mins|minutes|h|hr|hrs|hours?)\b/), mins = mm ? Math.round(+mm[1] * (/^h/.test(mm[2]) ? 60 : 1)) : (h.step || 0);
+        return {...base, type:"habit", id:h.id, name:h.name, mins}; }
     }
     // spending
     if ((m = lo.match(new RegExp(`^(?:spent|paid|bought)?\\s*\\$?${N}\\$?\\s+(?:on |for |at )?(.+)$`))) && isNaN(+m[2])) return {...base, type:"spend", amt:+m[1], what:s.replace(/^(spent|paid|bought)\s*/i, "").replace(/^\$?\d+(?:[.,]\d+)?\$?\s+(?:on |for |at )?/i, "")};
@@ -117,7 +119,7 @@ const Daily = (() => {
   function describe(a){
     const when = a.date !== todayS() ? " · yesterday" : "";
     const what = a.type === "water" ? `+${vol(a.ml)}` : a.type === "sleep" ? `${num(a.h)} h` : a.type === "weight" ? `${num(a.w)} ${a.unit}`
-      : a.type === "workout" ? (a.done ? "done" : "rest day") : a.type === "habit" ? `${a.name} ✓` : a.type === "spend" ? `${money(a.amt)} · ${a.what}` : `"${a.text}"`;
+      : a.type === "workout" ? (a.done ? "done" : "rest day") : a.type === "habit" ? (a.mins ? `${a.name} +${a.mins} min` : `${a.name} ✓`) : a.type === "spend" ? `${money(a.amt)} · ${a.what}` : `"${a.text}"`;
     return {tag:TAG[a.type][0], color:TAG[a.type][1], text:what + when};
   }
   function apply(list){
@@ -129,7 +131,7 @@ const Daily = (() => {
       else if (a.type === "sleep") d.sleep = Math.round(a.h * 100) / 100;
       else if (a.type === "weight"){ d.weight = a.w; d.wunit = a.unit; }
       else if (a.type === "workout") d.workout = a.done;
-      else if (a.type === "habit") d.habits = {...d.habits, [a.id]:true};
+      else if (a.type === "habit") d.habits = {...d.habits, [a.id]:a.mins ? (+d.habits[a.id] || 0) + a.mins : true};
       else if (a.type === "spend") d.spend = [...d.spend, {id:uid(), amt:Math.round(a.amt * 100) / 100, what:a.what, t:Date.now()}];
       else d.notes = [...d.notes, {id:uid(), text:a.text, t:Date.now()}];
       putDay(a.date, d);
@@ -150,6 +152,37 @@ const Daily = (() => {
     const list = parse(input.value);
     box.innerHTML = list.map(a => { const x = describe(a); return `<span class="dl-chip" style="--acc:${x.color}"><i></i><b>${esc(x.tag)}</b> ${esc(x.text)}</span>`; }).join("");
     box.hidden = !list.length;
+  }
+
+  /* =====================================================================
+     VOICE: the mic button listens once (the browser's own speech-to-text: Chrome, Edge, Safari),
+     turns spoken words into quick-log text, and logs it. Undo is on the toast as usual.
+     ===================================================================== */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const WORDN = {zero:0, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12, thirteen:13, fourteen:14,
+    fifteen:15, sixteen:16, seventeen:17, eighteen:18, nineteen:19, twenty:20, thirty:30, forty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90, hundred:100};
+  function spoken(t){
+    let s = " " + String(t || "").toLowerCase().replace(/[.?!]+$/, "") + " ";
+    s = s.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[ -](one|two|three|four|five|six|seven|eight|nine)\b/g, (_, a, b) => WORDN[a] + WORDN[b]);
+    s = s.replace(/\ba hundred\b/g, "one hundred").replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b/g, w => WORDN[w]);
+    s = s.replace(/\b(\d) hundred(?: and)?(?: (\d{1,2}))?\b/g, (_, h, n) => +h * 100 + (+n || 0));
+    s = s.replace(/(\d+) and a half\b/g, (_, n) => n + ".5").replace(/\b(a|one) half\b/g, "0.5").replace(/(\d+) point (\d+)/g, "$1.$2");
+    s = s.replace(/(\d+(?:\.\d+)?) dollars?(?: and (\d+) cents?)?/g, (_, d, c) => c ? `${d}.${c.padStart(2, "0")}` : d).replace(/\$\s*/g, "");
+    s = s.replace(/\bpounds?\b/g, "lb").replace(/\bounces?\b/g, "oz").replace(/\bminutes?\b/g, "min").replace(/\bhours?\b/g, "h");
+    s = s.replace(/\s+(?:and|then|also|plus)\s+(?=[a-z])/g, ", ");   // "drank 24 oz and slept 7 h" → two entries
+    return s.replace(/\s+/g, " ").trim();
+  }
+  let rec = null;
+  function listen(btn){
+    if (rec){ rec.stop(); return; }
+    const input = btn.closest("[data-daily]").querySelector(".dl-qin");
+    rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.maxAlternatives = 1;
+    let final = "";
+    btn.classList.add("on"); input.placeholder = "Listening…";
+    rec.onresult = e => { let txt = ""; for (const r of e.results) txt += r[0].transcript; input.value = spoken(txt); preview(input); if (e.results[e.results.length - 1].isFinal) final = input.value; };
+    rec.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") toast("Microphone is blocked. Allow it for this site in the browser's settings."); else if (e.error !== "no-speech" && e.error !== "aborted") toast("Couldn't hear that. Try again."); };
+    rec.onend = () => { rec = null; btn.classList.remove("on"); input.placeholder = "drank 24oz, slept 7.5h, lunch 12…"; if (final.trim()){ input.value = final; submitLog(input); } };
+    try { rec.start(); } catch(e){ rec = null; btn.classList.remove("on"); }
   }
 
   /* =====================================================================
@@ -181,12 +214,13 @@ const Daily = (() => {
       ${head("#F97316", "Quick log", `<button type="button" class="dl-link" data-dact="help">Examples</button>`)}
       <form class="dl-qform" data-dact="log" autocomplete="off">
         <input class="dl-qin" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="200"
-          placeholder="drank 500ml, slept 7.5h, lunch 12…" aria-label="Quick log. Type what you did, like drank 500ml or lunch 12">
+          placeholder="drank 24oz, slept 7.5h, lunch 12…" aria-label="Quick log. Type what you did, like drank 500ml or lunch 12">
+        ${SR ? `<button type="button" class="dl-mic" data-dact="mic" aria-label="Say it instead of typing" title="Talk instead of typing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>` : ""}
         <button type="submit" class="dl-go" aria-label="Log it">Log</button>
       </form>
       <div class="dl-qprev" aria-live="polite" hidden></div>
-      <div class="dl-help" hidden><b>Water</b> drank 500ml · 16oz · glass · 2 cups &nbsp; <b>Sleep</b> slept 7.5h · slept 7h30 &nbsp; <b>Weight</b> weight 172 · 78kg
-        &nbsp; <b>Spending</b> lunch 12 · $4.50 coffee · spent 30 on gas &nbsp; <b>Habits</b> its name, e.g. piano · did vitamins &nbsp; <b>Workout</b> worked out · rest day
+      <div class="dl-help" hidden><b>Water</b> water (+1 glass) · drank 16oz · 500ml · glass · 2 cups &nbsp; <b>Sleep</b> slept 7.5h · slept 7h30 &nbsp; <b>Weight</b> weight 172 · 78kg
+        &nbsp; <b>Spending</b> lunch 12 · $4.50 coffee · spent 30 on gas &nbsp; <b>Habits</b> its name, e.g. piano (+10 min) · piano 25 min &nbsp; <b>Workout</b> worked out · rest day
         &nbsp; <b>Several</b> separate with commas &nbsp; <b>Yesterday</b> start with "yesterday". Anything else is saved as a note.</div>
       <div class="dl-qlive">${quicklogLive()}</div>
     </section>`;
@@ -200,6 +234,7 @@ const Daily = (() => {
       ${head("#22C55E", "Edit habits", `<button type="button" class="dl-link" data-dact="habedit">Done</button>`)}
       <ul class="dl-hedit">${L.map(h => `<li data-hid="${esc(h.id)}" style="--acc:${esc(h.color)}">
         <div class="dl-her"><input class="dl-hname" value="${esc(h.name)}" maxlength="40" aria-label="Habit name" data-dact="habname">
+          <label class="dl-step" title="Minutes added per tap. Leave empty for a plain checkbox."><input type="number" min="0" max="240" inputmode="numeric" value="${h.step || ""}" placeholder="–" data-dact="habstep" aria-label="Minutes per tap"> min/tap</label>
           <button type="button" class="dl-x" data-dact="habdel" aria-label="Remove ${esc(h.name)}" title="Remove">×</button></div>
         <div class="dl-her"><span class="dl-sw">${DL_COLORS.map(c => `<button type="button" style="background:${c}" data-dact="habcolor" data-v="${c}" aria-label="Color" aria-pressed="${c === h.color}"></button>`).join("")}</span>
           <span class="dl-days" aria-label="Days it counts">${DAYS.map((x, i) => `<button type="button" data-dact="habday" data-v="${i}" aria-pressed="${!h.days || !h.days.length || h.days.includes(i)}" aria-label="${DAYN[i]}">${x}</button>`).join("")}</span></div></li>`).join("")}</ul>
@@ -210,7 +245,8 @@ const Daily = (() => {
       ${L.length ? `<ul class="dl-hl">${L.map(h => { const on = !!d.habits[h.id], isDue = habitDue(h, t), st = habitStreak(h);
         return `<li class="${isDue ? "" : "dl-off"}" style="--acc:${esc(h.color)}">
           <button type="button" class="dl-hb" data-dact="habtoggle" data-v="${esc(h.id)}" aria-pressed="${on}"><span class="dl-ck" aria-hidden="true">${on ? '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>' : ""}</span>
-            <span class="dl-hn">${esc(h.name)}${isDue ? "" : ' <em>rest day</em>'}</span></button>
+            <span class="dl-hn">${esc(h.name)}${typeof d.habits[h.id] === "number" ? ` <em class="dl-min">${d.habits[h.id]} min</em>` : h.step ? ` <em>+${h.step} min</em>` : ""}${isDue ? "" : ' <em>rest day</em>'}</span></button>
+          ${h.step && on ? `<button type="button" class="dl-x dl-minus" data-dact="habminus" data-v="${esc(h.id)}" aria-label="Take ${h.step} minutes off ${esc(h.name)}">−</button>` : ""}
           <span class="dl-wk" aria-hidden="true">${last7.map(s => `<i class="${day(s).habits[h.id] ? "on" : habitDue(h, s) ? "" : "na"}"></i>`).join("")}</span>
           <span class="dl-st" title="Streak">${st ? `${st}<small>d</small>` : "–"}</span></li>`; }).join("")}</ul>`
         : `<p class="dl-empty">No habits yet. Press Edit to add one.</p>`}
@@ -228,9 +264,9 @@ const Daily = (() => {
         <label>One glass <input type="number" min="1" inputmode="numeric" value="${unitV(c.glass)}" data-dact="watglass"> ${c.wunit === "oz" ? "oz" : "mL"}</label>
         <span class="dl-seg" role="group" aria-label="Unit"><button type="button" data-dact="watunit" data-v="ml" aria-pressed="${c.wunit !== "oz"}">mL</button><button type="button" data-dact="watunit" data-v="oz" aria-pressed="${c.wunit === "oz"}">oz</button></span></div>` : `
       <div class="dl-wbody">
-        <button type="button" class="dl-wring" data-dact="water" data-v="1" aria-label="Add a glass (${vol(c.glass)})">${ring(frac, "#38BDF8", `<b>${num(glasses)}</b><small>of ${num(c.waterGoal / c.glass)} glasses</small>`)}</button>
+        <button type="button" class="dl-wring" data-dact="water" data-v="1" aria-label="Add a glass (${vol(c.glass)})">${ring(frac, "#38BDF8", c.wunit === "oz" ? `<b>${Math.round(d.water / OZ)}</b><small>of ${Math.round(c.waterGoal / OZ)} oz</small>` : `<b>${num(glasses)}</b><small>of ${num(c.waterGoal / c.glass)} glasses</small>`)}</button>
         <div class="dl-wside"><p class="dl-big">${vol(d.water)}<small> / ${vol(c.waterGoal)}</small></p>
-          <div class="dl-wbtns"><button type="button" class="dl-go" data-dact="water" data-v="1">+ Glass</button><button type="button" class="dl-ghost" data-dact="water" data-v="2">+2</button><button type="button" class="dl-ghost" data-dact="water" data-v="-1" aria-label="Take one glass off"${d.water ? "" : " disabled"}>−</button></div>
+          <div class="dl-wbtns"><button type="button" class="dl-go" data-dact="water" data-v="1">+ ${c.wunit === "oz" ? vol(c.glass) : "Glass"}</button><button type="button" class="dl-ghost" data-dact="water" data-v="2">+2</button><button type="button" class="dl-ghost" data-dact="water" data-v="-1" aria-label="Take one glass off"${d.water ? "" : " disabled"}>−</button></div>
           <p class="dl-sub">${frac >= 1 ? "Goal reached 🎉" : `${vol(Math.max(0, c.waterGoal - d.water))} to go`}</p></div>
       </div>`}
     </section>`;
@@ -285,7 +321,8 @@ const Daily = (() => {
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-daily] [data-dact]"); if (!b || b.tagName === "FORM" || b.tagName === "INPUT") return;
     const a = b.dataset.dact, v = b.dataset.v, t = todayS(), hid = b.closest("[data-hid]") && b.closest("[data-hid]").dataset.hid;
-    if (a === "relog"){ const i = b.closest("[data-daily]").querySelector(".dl-qin"); i.value = v; submitLog(i); }
+    if (a === "mic") listen(b);
+    else if (a === "relog"){ const i = b.closest("[data-daily]").querySelector(".dl-qin"); i.value = v; submitLog(i); }
     else if (a === "help"){ const h = b.closest("[data-daily]").querySelector(".dl-help"); h.hidden = !h.hidden; }
     else if (a === "qlopen"){ ql.open = !ql.open; render(); }
     else if (a === "unlog"){
@@ -294,7 +331,12 @@ const Daily = (() => {
       else if (k === "spend") d.spend = d.spend.filter(x => x.id !== id); else if (k === "note") d.notes = d.notes.filter(x => x.id !== id);
       putDay(t, d); toast("Removed.", () => old && putDay(t, old));
     }
-    else if (a === "habtoggle"){ const d = day(t); d.habits = {...d.habits}; if (d.habits[v]) delete d.habits[v]; else d.habits[v] = true; putDay(t, d); }
+    else if (a === "habtoggle" || a === "habminus"){
+      const d = day(t), h = Habits.get(v) || {}, cur = d.habits[v]; d.habits = {...d.habits};
+      if (h.step){ const n = (typeof cur === "number" ? cur : cur ? h.step : 0) + (a === "habminus" ? -h.step : h.step); if (n > 0) d.habits[v] = n; else delete d.habits[v]; }
+      else if (cur) delete d.habits[v]; else d.habits[v] = true;
+      putDay(t, d);
+    }
     else if (a === "habedit"){ hab.edit = !hab.edit; render(); }
     else if (a === "habcolor") editHabit(hid, {color:v});
     else if (a === "habday"){ const h = Habits.get(hid); let ds = h.days && h.days.length ? [...h.days] : [0,1,2,3,4,5,6]; ds = ds.includes(+v) ? ds.filter(x => x !== +v) : [...ds, +v].sort(); if (ds.length) editHabit(hid, {days:ds}); }
@@ -321,7 +363,8 @@ const Daily = (() => {
   document.addEventListener("change", e => {
     const i = e.target.closest("[data-daily] input[data-dact]"); if (!i) return;
     const a = i.dataset.dact, c = cfg(), n = +i.value, ml = c.wunit === "oz" ? n * OZ : n;
-    if (a === "habname"){ const id = i.closest("[data-hid]").dataset.hid; if (i.value.trim()) editHabit(id, {name:i.value.trim()}); }
+    if (a === "habstep"){ const id = i.closest("[data-hid]").dataset.hid; editHabit(id, {step:Math.max(0, Math.round(n || 0))}); }
+    else if (a === "habname"){ const id = i.closest("[data-hid]").dataset.hid; if (i.value.trim()) editHabit(id, {name:i.value.trim()}); }
     else if (a === "watgoal" && n > 0) setCfg({waterGoal:Math.round(ml)});
     else if (a === "watglass" && n > 0) setCfg({glass:Math.round(ml)});
   });
@@ -331,5 +374,5 @@ const Daily = (() => {
       ["habits","Habit check-in","today's habits and streaks"], ["water","Water","one tap per glass"], ["workout","Workout","today's workout and streak"]])
     Sections.registerWidget("daily-" + k, {name, desc, html:() => `<div data-daily="${k}" class="dl-embed">${html(k)}</div>`});
 
-  return {html, render, parse, day, habits, streak:habitStreak, workoutStreak};
+  return {html, render, parse, spoken, day, habits, streak:habitStreak, workoutStreak};
 })();
