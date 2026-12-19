@@ -196,6 +196,7 @@ const Trends = (() => {
     const a = document.activeElement; if (a && host.contains(a) && a.closest(".tr-log,.tr-addf") && a.matches("input,select")) return;
     const id = trkId, m = M[id], soon = SOON[id];
     if (id === "track") return renderTrack(host);
+    if (id === "piano" && typeof Piano !== "undefined") return Piano.render(host);
     if (id === "goals" && typeof Goals !== "undefined") return Goals.render(host);
     document.body.style.setProperty("--pc", m ? m.color : soon ? soon[1] : "#FB923C");
     if (!m){ const [n] = soon || [id];
