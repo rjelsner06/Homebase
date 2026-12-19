@@ -316,7 +316,7 @@ const Dash = (() => {
   /* =====================================================================
      PAGE: left menu, top bar (with the quick log), grid
      ===================================================================== */
-  const GROUP = {dash:"Daily", cal:"", today:"", todo:"", track:"Track", meals:"",
+  const GROUP = {dash:"Daily", cal:"", today:"", todo:"", track:"Track", piano:"", meals:"",
     focus:"Plan", classes:"", grocery:"", readlist:"", wishlist:"", notes:"More", money:"", career:"", items:"", deleted:""};
   { let g = ""; for (const k of Object.keys(GROUP)){ if (GROUP[k]) g = GROUP[k]; else GROUP[k] = g; } }
   const ORD = Object.keys(GROUP), CORE = ["dash", "cal", "today", "focus", "track", "grocery", "notes"];   // always in the menu, even if hidden in Settings

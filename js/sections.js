@@ -66,6 +66,7 @@ const Sections = (() => {
     {id:"notes",   name:"Notes",    icon:"i:notes",    place:"main"},
     {id:"grocery", name:"Grocery",  icon:"i:cart",     place:"main"},
     {id:"track",   name:"Track",    icon:"i:pulse",     place:"main"},
+    {id:"piano",   name:"Piano",    icon:"e:🎹",       place:"main"},
     {id:"meals",   name:"Meals",    icon:"e:🍽️",       place:"main"},
     {id:"focus",   name:"Focus",    icon:"i:check",    place:"main"},
     {id:"classes", name:"Classes",  icon:"i:cap",      place:"main"},
