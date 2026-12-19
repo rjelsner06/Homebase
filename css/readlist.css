@@ -1,0 +1,27 @@
+/* Reading list page (#readlist, js/readlist.js). Uses the theme variables, so dark and light both work. */
+.rl-page{--g:#4ADE80;--o:#FB923C;display:flex;flex-direction:column;gap:16px}
+.rl-page .tile{border:1px solid color-mix(in srgb,var(--g) 40%,var(--line));box-shadow:0 0 18px color-mix(in srgb,var(--g) 10%,transparent)}
+.rl-add{display:flex;gap:8px;flex:1;max-width:460px;background:var(--tile);border:1px solid var(--line);border-radius:999px;padding:5px 5px 5px 16px;align-items:center}
+.rl-add input{flex:1;min-width:0;border:0;background:none;outline:none}
+.rl-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:start}.rl-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media(max-width:820px){.rl-grid{grid-template-columns:1fr}}
+.rl-h{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rl-now{display:flex;gap:14px;background:var(--tile-2);border-radius:14px;padding:12px;margin-top:8px;align-items:center}
+.rl-nb{flex:1;min-width:0}.rl-nb h3{margin:0;font:400 20px var(--f-display)}.rl-now.big .rl-nb h3{font-size:26px}
+.rl-cv{display:block;flex:none;width:44px;height:62px;border-radius:6px}.rl-cv.lg{width:84px;height:120px}.rl-cv.sm{width:30px;height:42px}
+.rl-bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin:10px 0}.rl-bar i{display:block;height:100%;background:var(--g);border-radius:9px}
+.rl-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.rl-set{display:flex;gap:4px}.rl-set input{width:64px;border:1px solid var(--line);background:var(--tile);border-radius:999px;padding:4px 10px;font-size:13px}
+.rl-ring{width:86px;height:86px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--g) calc(var(--v)*1%),var(--line) 0)}
+.rl-ring span{width:66px;height:66px;border-radius:50%;background:var(--tile-2);display:grid;place-items:center;font-weight:700;font-size:19px}
+.rl-tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.rl-tabs .on{background:var(--g);color:#04140a;border-color:transparent}
+.rl-li{border-top:1px solid var(--line)}.rl-lr{display:flex;align-items:center;gap:12px;padding:10px 0;cursor:pointer}.rl-lr b{flex:1;min-width:0}.rl-lr b .note{font-weight:400}
+.rl-chip{font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--g) 18%,transparent);color:var(--g)}
+.rl-s{border:0;background:none;color:var(--line);font-size:17px;cursor:pointer;padding:0 1px}.rl-s.on{color:#FACC15}
+.rl-q{font-style:italic;margin:-4px 0 8px 42px}
+.rl-det{background:var(--tile-2);border-radius:10px;padding:10px;display:grid;gap:8px;margin-bottom:10px}.rl-f{display:flex;gap:6px;flex-wrap:wrap}
+.rl-det input,.rl-det textarea{background:var(--tile);border:1px solid var(--line);border-radius:8px;padding:7px 9px;flex:1;min-width:90px}
+.rl-big{display:flex;gap:22px}.rl-big b{display:block;font:400 40px/1.1 var(--f-display);color:var(--o)}
+.rl-goal{border:0;background:none;color:inherit;cursor:pointer;padding:0;font:inherit}
+.rl-days{display:flex;gap:4px;margin-top:8px}.rl-days i{width:16px;height:16px;border-radius:4px;background:var(--line)}.rl-days i.on{background:var(--g)}
+.rl-rf{display:flex;justify-content:space-between;align-items:center;padding:6px 0}.rl-rf+.rl-q{margin-left:0}
