@@ -1,0 +1,30 @@
+/* Homebase: DEADLINES page. Big exam/project cards plus a grouped list; every countdown sits in one fixed, centered column. */
+.dl-page{display:flex;flex-direction:column;gap:14px}
+.dl-sub{color:var(--muted);margin-top:-8px}.dl-sub .bad{color:var(--bad)}
+.dl-add{display:flex;gap:8px}
+.dl-add input{flex:1;min-width:0;background:var(--tile);border:1px solid var(--pc);box-shadow:0 0 14px color-mix(in srgb,var(--pc) 22%,transparent);border-radius:999px;padding:12px 18px;color:var(--ink)}
+.dl-add button{background:var(--pc);color:#111;border:0;border-radius:999px;padding:0 22px;font-weight:700;cursor:pointer}
+.dl-chips{display:flex;gap:6px;flex-wrap:wrap}
+.dl-chips button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:5px 13px;cursor:pointer;font-size:13px}
+.dl-chips button i{font-style:normal;margin-left:6px;opacity:.7}
+.dl-chips button[aria-pressed="true"]{background:var(--pc);color:#111;border-color:var(--pc)}
+.dl-bigs{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.dl-big{position:relative;background:var(--tile);border:1px solid color-mix(in srgb,var(--k) 45%,#1c1c1c);border-top:3px solid var(--k);box-shadow:0 0 22px color-mix(in srgb,var(--k) 14%,transparent);border-radius:16px;padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;cursor:pointer;transition:opacity .35s,transform .35s}
+.dl-kind{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--k);padding-right:26px}
+.dl-num{font:400 52px/1 var(--f-display);margin:6px 0 2px}.dl-num small{font:600 12px var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-left:8px}
+.dl-big.late .dl-num{color:var(--bad)}.dl-when{color:var(--muted);font-size:13px}
+.dl-bar{height:5px;border-radius:9px;background:var(--tile-2);margin-top:10px;overflow:hidden}.dl-bar i{display:block;height:100%;background:var(--k);border-radius:9px}
+.dl-big .dl-cb{position:absolute;top:12px;right:12px}
+.dl-list{background:var(--tile);border:1px solid color-mix(in srgb,var(--pc) 30%,#1c1c1c);border-radius:16px;padding:6px 16px 10px}
+.dl-gh{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:14px 0 4px}.dl-gh.bad{color:var(--bad)}.dl-gh em{font-style:normal}
+.dl-r{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer;transition:opacity .35s,transform .35s}
+.dl-gh+.dl-r{border-top:0}
+.dl-dot{width:10px;height:10px;border-radius:50%;background:var(--k);flex:none}
+.dl-tx{flex:1;min-width:0}.dl-tx b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dl-tx small{color:var(--muted)}
+.dl-d{flex:none;width:92px;text-align:center;font:600 14px var(--f-mono);font-variant-numeric:tabular-nums}
+.dl-d.late{color:var(--bad)}.dl-d.soon{color:var(--warn)}
+.dl-cb{appearance:none;width:20px;height:20px;border:2px solid var(--muted);border-radius:50%;margin:0;flex:none;cursor:pointer;background:transparent}
+.dl-cb:checked{background:var(--ok);border-color:var(--ok)}
+.bye{opacity:0;transform:translateX(18px)}
+.dl-empty{color:var(--muted);padding:20px 0;text-align:center}
+@media (max-width:560px){.dl-d{width:74px;font-size:13px}}
