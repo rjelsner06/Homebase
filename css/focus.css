@@ -30,3 +30,11 @@ body.pg-todo #pg-todo>.fc-tabs{margin:0 0 12px}
 .fc-gp b{font:400 58px/1 var(--f-display);color:var(--k)}.fc-gp b small{font-size:24px}.fc-gp span{display:block;color:var(--muted);font-size:13px}
 .gl-seg-bar{height:8px;border-radius:9px;background:var(--tile-2);overflow:hidden;margin-bottom:6px}.gl-seg-bar i{display:block;height:100%;background:#4ADE80;border-radius:9px}
 .fc-gl{display:flex;flex-direction:column}.fc-gl .gl-row{font-size:16px}
+/* light mode (scoped to Focus so it can't clash with other light-mode work on the Goals page) */
+html.hb-light .fc-goals .gl-row{background:#FFF7F2;border-color:#F3D3C6}
+html.hb-light .fc-goals .gl-row.done .gl-tx{color:#9a8378}
+html.hb-light .fc-goals .gl-pg{background:#F3D3C6}
+html.hb-light .fc-goals .gl-cb{border-color:#E0826C;color:#B4503A}html.hb-light .fc-goals .gl-cb[aria-pressed="true"]{color:#fff}
+html.hb-light .fc-goals .gl-ct{color:var(--ink)}html.hb-light .fc-goals .gl-ct button{border-color:#E0A090;color:#B4503A}
+html.hb-light .fc-goals .gl-x{color:#C9674F}
+html.hb-light .fc-hero.none{background:#fff}
