@@ -196,6 +196,7 @@ const Trends = (() => {
     const a = document.activeElement; if (a && host.contains(a) && a.closest(".tr-log,.tr-addf") && a.matches("input,select")) return;
     const id = trkId, m = M[id], soon = SOON[id];
     if (id === "track") return renderTrack(host);
+    if (id === "wishlist" && typeof Wishlist !== "undefined") return Wishlist.render(host);
     if (id === "focus" || id === "goals" || id === "deadlines") return Focus.render();
     if (id === "readlist" && typeof ReadList !== "undefined") return ReadList.render(host);
     document.body.style.setProperty("--pc", m ? m.color : soon ? soon[1] : "#FB923C");
