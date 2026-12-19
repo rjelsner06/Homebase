@@ -269,7 +269,7 @@ const Dash = (() => {
      ===================================================================== */
   const GOAL_COL = ["#F87171", "#38BDF8", "#818CF8", "#F472B6", "#FACC15", "#2DD4BF"];
   function goalsHTML(){
-    const wk = ymd(weekStart(new Date())), L = WeekGoalStore.all().filter(o => o.d && o.d.week === wk && !o.d.carried).map(o => ({id:o.id, ...o.d}))
+    const wk = ymd(weekStart(new Date())), L = WeekGoalStore.all().filter(o => o.d && o.d.week === wk && !o.d.carried).map(o => ({id:o.id, ...o.d, ...(o.d.link ? {done:Goals.status({id:o.id, ...o.d}).done} : {})}))
       .sort((a, b) => (a.order || 0) - (b.order || 0) || (a.created || 0) - (b.created || 0));
     const done = L.filter(g => g.done).length;
     const tiles = L.map((g, i) => `<button type="button" class="ds-gt${g.done ? " done" : ""}" style="--c:${GOAL_COL[i % GOAL_COL.length]}" data-dsgoal="${esc(g.id)}" aria-pressed="${!!g.done}">
@@ -426,7 +426,7 @@ const Dash = (() => {
     }
     if ((b = q("[data-dslog]"))){ const i = root.querySelector(".ds-ql .dl-qin"); i.value = b.dataset.dslog; i.focus(); return; }
     if ((b = q("[data-dsgoalnew]"))){ st.goalAdd = true; render(); return; }
-    if ((b = q("[data-dsgoal]"))){ const id = b.dataset.dsgoal, g = WeekGoalStore.get(id); if (g) WeekGoalStore.put(id, {...g, done:!g.done, doneAt:!g.done ? Date.now() : null}); return; }
+    if ((b = q("[data-dsgoal]"))){ const id = b.dataset.dsgoal, g = WeekGoalStore.get(id); if (g && !g.link) WeekGoalStore.put(id, {...g, done:!g.done, doneAt:!g.done ? Date.now() : null}); return; }
     if ((b = q("[data-dspiano]"))){
       const h = Daily.habits().find(x => /piano/i.test(x.name)); if (!h) return;
       const t = todayS(), d = Daily.day(t), m = Math.max(0, habMins(h, d.habits[h.id]) + +b.dataset.dspiano); d.habits = {...d.habits};

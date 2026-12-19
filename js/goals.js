@@ -5,7 +5,37 @@
 const Goals = (() => {
   const st = {tab:"day", adding:false};
   const keyOf = tab => tab === "day" ? "D:" + todayS() : tab === "week" ? ymd(weekStart(new Date())) : tab === "month" ? "M:" + todayS().slice(0, 7) : "Y:" + todayS().slice(0, 4);
-  const list = tab => WeekGoalStore.all().filter(o => o.d && o.d.week === keyOf(tab) && !o.d.carried).map(o => ({id:o.id, ...o.d}))
+  /* ---- Auto goals: a goal can be linked to a tracker (g.link = {k, id?, n?}). Its count is the number of days in the goal's
+     period (up to today) on which the tracker rule was met, so it ticks by itself. Nothing is stored: it is worked out each time. ---- */
+  const LINKS = [["workout", "Workouts done"], ["water", "Days water goal hit"], ["cal", "Days calorie goal hit"], ["protein", "Days protein goal hit"],
+    ["sleep", "Days slept enough"], ["habit", "A habit"], ["nospend", "No-spend days"]];
+  const mealCfg = () => (typeof MealCfg !== "undefined" && MealCfg.get("cfg")) || {};
+  const dayMet = (l, s) => { try {
+    const d = Daily.day(s);
+    if (l.k === "workout") return Daily.workoutDone(s);
+    if (l.k === "water") return d.water >= Daily.cfg().waterGoal;
+    if (l.k === "cal") return typeof Meals !== "undefined" && Meals.goalMet(s, "kcal");
+    if (l.k === "protein") return typeof Meals !== "undefined" && Meals.dayTotals(s).p >= (mealCfg().p || 140);
+    if (l.k === "sleep") return d.sleep != null && d.sleep >= (+l.n || 7);
+    if (l.k === "habit"){ const h = Daily.habits().find(x => x.id === l.id), v = d.habits[l.id]; return !!h && (h.step ? (+v || 0) >= Daily.habitGoal(h) : !!v); }
+    if (l.k === "nospend") return !(d.spend || []).length;
+  } catch(e){} return false; };
+  function range(key){   // [first, last] day of a goal's period, last never later than today (nospend skips today: you may still spend)
+    let a, b; const k = key.slice(0, 2);
+    if (k === "D:") a = b = key.slice(2);
+    else if (k === "M:"){ a = key.slice(2) + "-01"; b = ymd(new Date(+key.slice(2, 6), +key.slice(7, 9), 0)); }
+    else if (k === "Y:"){ a = key.slice(2) + "-01-01"; b = key.slice(2) + "-12-31"; }
+    else { a = key; b = addDays(key, 6); }
+    return [a, b];
+  }
+  function autoCount(g){
+    const [a, b] = range(g.week), t = todayS(); let n = 0;
+    for (let s = a; s <= b && s <= t; s = addDays(s, 1)){ if (g.link.k === "nospend" && s === t) continue; if (dayMet(g.link, s)) n++; }
+    return n;
+  }
+  const linkName = l => l.k === "habit" ? ((Daily.habits().find(h => h.id === l.id) || {}).name || "Habit") : l.k === "sleep" ? `Sleep ${+l.n || 7}h+` : (LINKS.find(x => x[0] === l.k) || [, "Auto"])[1];
+  const withAuto = g => { if (!g.link) return g; const c = Math.min(tgt(g), autoCount(g)); return {...g, count:c, done:c >= tgt(g)}; };
+  const list = tab => WeekGoalStore.all().filter(o => o.d && o.d.week === keyOf(tab) && !o.d.carried).map(o => withAuto({id:o.id, ...o.d}))
     .sort((a, b) => (a.order || 0) - (b.order || 0) || (a.created || 0) - (b.created || 0));
   const tgt = g => Math.max(1, +g.target || 1), cnt = g => Math.min(tgt(g), g.count != null ? +g.count : g.done ? tgt(g) : 0);
   const NAME = {day:"Today", week:"My Goals", month:"This Month", year:"The Year"};
@@ -25,12 +55,12 @@ const Goals = (() => {
     document.body.style.setProperty("--pc", "#FF3B1F");
     const L = list(st.tab), t = new Date();
     rowsOf = (L, tab) => L.map((g, i) => `<div class="gl-row${g.done ? " done" : ""}${tab === "year" ? " big" : ""}">
-      ${tab === "year" ? `<span class="gl-n">${i + 1}</span>` : ""}${tgt(g) > 1
+      ${tab === "year" ? `<span class="gl-n">${i + 1}</span>` : ""}${g.link ? `<span class="gl-cb gl-auto" aria-hidden="true">${g.done ? "✓" : ""}</span>` : tgt(g) > 1
         ? `<button type="button" class="gl-cb gl-inc" data-glinc="${esc(g.id)}" aria-label="Add one: ${esc(g.text)}">${g.done ? "✓" : "+"}</button>`
         : `<button type="button" class="gl-cb" data-glt="${esc(g.id)}" aria-pressed="${!!g.done}" aria-label="${g.done ? "Mark not done" : "Mark done"}: ${esc(g.text)}">${g.done ? "✓" : ""}</button>`}
-      <span class="gl-tx">${esc(g.text)}${tgt(g) > 1 ? `<span class="gl-pg"><i style="width:${Math.round(100 * cnt(g) / tgt(g))}%"></i></span>` : ""}</span>${tgt(g) > 1 ? `<span class="gl-ct"><button type="button" data-gldec="${esc(g.id)}" aria-label="Take one off">−</button><b>${cnt(g)}/${tgt(g)}</b></span>` : ""}<button type="button" class="gl-x" data-gld="${esc(g.id)}" aria-label="Delete goal">×</button></div>`).join("");
+      <span class="gl-tx">${esc(g.text)}${g.link ? `<span class="gl-lk">Auto · ${esc(linkName(g.link))}</span>` : ""}${tgt(g) > 1 ? `<span class="gl-pg"><i style="width:${Math.round(100 * cnt(g) / tgt(g))}%"></i></span>` : ""}</span>${g.link ? `<span class="gl-ct"><b>${cnt(g)}/${tgt(g)}</b></span>` : tgt(g) > 1 ? `<span class="gl-ct"><button type="button" data-gldec="${esc(g.id)}" aria-label="Take one off">−</button><b>${cnt(g)}/${tgt(g)}</b></span>` : ""}<button type="button" class="gl-x" data-gld="${esc(g.id)}" aria-label="Delete goal">×</button></div>`).join("");
     const rows = rowsOf(L, st.tab);
-    const add = st.adding ? `<form class="gl-add" data-glform><input maxlength="90" placeholder="${st.tab === "year" ? "A big goal for the year" : st.tab === "day" ? "Goal for today" : "New goal"}" aria-label="New goal" autofocus><label class="gl-times">times <input type="number" name="target" min="1" max="99" value="1" inputmode="numeric" aria-label="How many times"></label><button type="submit">Add</button></form>`
+    const add = st.adding ? `<form class="gl-add" data-glform><input maxlength="90" placeholder="${st.tab === "year" ? "A big goal for the year" : st.tab === "day" ? "Goal for today" : "New goal"}" aria-label="New goal" autofocus><select name="link" aria-label="Link to a tracker"><option value="">Manual (I tick it)</option>${LINKS.filter(x => x[0] !== "habit").map(x => `<option value="${x[0]}">Auto: ${x[1]}</option>`).join("")}${Daily.habits().map(h => `<option value="habit:${esc(h.id)}">Auto: habit ${esc(h.name)}</option>`).join("")}</select><label class="gl-times gl-hrs" hidden>hours <input type="number" name="n" min="1" max="14" step="0.5" value="7" aria-label="Hours of sleep"></label><label class="gl-times">times <input type="number" name="target" min="1" max="99" value="1" inputmode="numeric" aria-label="How many times"></label><button type="submit">Add</button></form>`
       : `<button type="button" class="gl-plus" data-glnew>＋ Add a goal</button>`;
     host.innerHTML = `<div class="gl-page"><div class="gl-k">${t.toLocaleDateString(undefined, {weekday:"short", month:"short", day:"numeric"})}</div>
       <h2 class="gl-h">${NAME[st.tab].replace(/^(\S+ )?(\S+)$/, (m, a, b) => (a || "") + "<em>" + b + "</em>")}</h2><div class="gl-sub">${SUB[st.tab]}</div>
@@ -56,13 +86,14 @@ const Goals = (() => {
     else if (tg){ const d = WeekGoalStore.get(tg.dataset.glt); if (d) WeekGoalStore.put(tg.dataset.glt, {...d, done:!d.done, doneAt:d.done ? null : Date.now()}); }
     else if (dl){ const id = dl.dataset.gld, d = WeekGoalStore.get(id); if (d){ WeekGoalStore.put(id, {...d, carried:true}); toast("Goal removed.", () => WeekGoalStore.put(id, {...d})); } }
   });
+  document.addEventListener("change", e => { const sl = e.target.closest("[name=link]"); if (sl){ const h = sl.form.querySelector(".gl-hrs"); if (h) h.hidden = sl.value !== "sleep"; } });
   document.addEventListener("submit", e => {
     const f = e.target.closest("[data-glform]"); if (!f) return; e.preventDefault();
-    const text = f.querySelector("input").value.trim(), target = Math.max(1, Math.min(99, parseInt(f.querySelector("[name=target]").value) || 1)); if (!text) return;
+    const text = f.querySelector("input").value.trim(), lv = f.querySelector("[name=link]").value, link = !lv ? null : lv.startsWith("habit:") ? {k:"habit", id:lv.slice(6)} : lv === "sleep" ? {k:"sleep", n:+f.querySelector("[name=n]").value || 7} : {k:lv}, target = Math.max(1, Math.min(99, parseInt(f.querySelector("[name=target]").value) || 1)); if (!text) return;
     const L = list(st.tab), id = "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    WeekGoalStore.put(id, {week:keyOf(st.tab), text, target, count:0, done:false, order:L.length ? Math.max(...L.map(g => g.order || 0)) + 1 : 0, created:Date.now()});
+    WeekGoalStore.put(id, {week:keyOf(st.tab), text, target, ...(link ? {link} : {}), count:0, done:false, order:L.length ? Math.max(...L.map(g => g.order || 0)) + 1 : 0, created:Date.now()});
     st.adding = true;   // stay open so several goals can be typed in a row
   });
   if (typeof WeekGoalStore !== "undefined") WeekGoalStore.subscribe(() => { const h = $("#trk"), g = h && h.querySelector(".gl-page"); if (g && typeof page !== "undefined" && page === "trk") render(g.parentElement); else if (g === null && h && h.querySelector(".fc-goals") && typeof Focus !== "undefined") Focus.render(); });
-  return {render, overview};
+  return {render, overview, status:g => { const x = withAuto(g); return {count:cnt(x), target:tgt(x), done:x.done}; }};
 })();
