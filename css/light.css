@@ -31,6 +31,14 @@ html.hb-light .ds-nav a:hover{background:#F1EFEB}
 html.hb-light .ds-tog{background:#fff;border-color:#D5D0C7}
 html.hb-light .ds-card{box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.06)}
 html.hb-light .ds-ql .dl-go{background:#1B1B1B;color:#fff}
+/* Deadlines page */
+html.hb-light .dl-add button,html.hb-light .dl-chips button[aria-pressed="true"]{color:#fff}
+html.hb-light .dl-add input{box-shadow:0 0 12px color-mix(in srgb,var(--pc) 16%,transparent)}
+html.hb-light .dl-big{box-shadow:0 1px 3px rgba(0,0,0,.08),0 0 16px color-mix(in srgb,var(--k) 12%,transparent);border-color:color-mix(in srgb,var(--k) 40%,#E1DDD6)}
+html.hb-light .dl-list{border-color:#E1DDD6;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+html.hb-light .dl-bar{background:#E9E5DE}
+html.hb-light .dl-d.soon{color:#B45309}
+html.hb-light .dl-cb{border-color:#B5B0A6}
 /* Today cards (css/daily.css) already have a light palette; switch it on here */
 html.hb-light .dl-card{--card:#FFFFFF;--card-2:#F3F1ED;--ink2:#1B1B1B;--mut:#6A6862;--ln:#E1DDD6}
 html.hb-light .dl-card{background-image:none!important;box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.05)}
