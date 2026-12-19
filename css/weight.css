@@ -1,0 +1,14 @@
+/* Weight page (js/weight.js). Pink accent comes from --pc; colors use the theme variables so light mode works. */
+.wt-top{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wt-top .wt-card,.wt-card{margin-bottom:12px;padding:16px}
+.wt-big{font:400 52px/1 var(--f-display);color:var(--ink)}.wt-big small,.wt-pair small{font-size:16px;color:var(--muted)}.wt-mid{font:400 30px var(--f-display);color:var(--ink)}
+.wt-pair{display:flex;gap:24px;flex-wrap:wrap;margin:6px 0}
+.wt-bar{height:10px;background:var(--tile-2);border-radius:6px;overflow:hidden;margin-top:6px}.wt-bar i{display:block;height:100%;background:var(--pc);box-shadow:0 0 10px var(--pc)}
+.wt-ends{display:flex;justify-content:space-between;margin-top:6px}
+.wt-st{background:var(--tile-2);border-radius:12px;padding:10px 14px;margin:8px 0}.wt-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wt-two .wt-st{margin:0}
+.wt-set{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:12px}
+.wt-in{background:var(--tile-2);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:7px 10px;width:96px;font:inherit}
+.wt-svg{width:100%;height:210px;display:block}.wt-bars{width:100%;height:80px;display:block;margin-top:4px}
+.tile.wt-log{display:flex;flex-direction:row;text-align:left;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px}.wt-log>b{font:400 20px var(--f-display);margin-right:6px}.wt-num{width:90px}
+@media (max-width:760px){.wt-top{grid-template-columns:1fr}.wt-big{font-size:42px}}
+.wt-log .btn.primary{background:var(--pc);color:#111;border-color:transparent;box-shadow:0 6px 18px color-mix(in srgb,var(--pc) 35%,transparent)}
+.wt-card .tr-top{margin-bottom:6px}
