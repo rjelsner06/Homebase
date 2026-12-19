@@ -149,6 +149,7 @@ Meal: "${text}"`;
     const d = S.draft; if (!d) return "";
     const t = sum(d.rows.map(r => ({nut:r.nut})));
     return `<div class="ml-draft"><div class="ml-dh"><b>${S.editId ? "Edit" : "Check the estimate"}</b><span class="note">${esc(d.src)}. Fix anything that looks off.</span></div>
+      ${d.sv ? `<form class="ml-tweak" data-ml-form="tweak"><label>What's different today?<input data-mltw placeholder="e.g. chicken 10 oz, no rice, add 1 banana" value="${esc(d.tw || "")}" autocomplete="off"></label><button type="submit" class="btn small">Apply</button></form>${d.twMsg ? `<p class="note">${esc(d.twMsg)}</p>` : ""}` : ""}
       ${d.rows.map(rowHTML).join("")}
       <div class="ml-dt"><span>Total: <b>${Math.round(t.k)} kcal</b> · Protein ${r1(t.p)} g · Carbs ${r1(t.c)} g · Fat ${r1(t.f)} g</span>
       <button type="button" class="btn small" data-ml="rowadd">+ Add food</button></div>
@@ -178,7 +179,7 @@ Meal: "${text}"`;
     return `<div class="tile ml-rep"><h2>Repeat a meal</h2>
       <div class="ml-chips"><button type="button" class="btn small" data-ml="cp-meal" ${ym.length ? "" : "disabled"}>Copy yesterday's ${nm}${ym.length ? ` (${Math.round(sum(ym).k)} kcal)` : ""}</button>
       <button type="button" class="btn small" data-ml="cp-day" ${ye.length ? "" : "disabled"}>Copy all of yesterday${ye.length ? ` (${Math.round(sum(ye).k)} kcal)` : ""}</button></div>
-      <div class="ml-sub">Saved meals</div>${sv.length ? `<div class="ml-chips">${sv.map(m => `<span class="ml-sv"><button type="button" class="btn small" data-ml="usesv" data-id="${esc(m.id)}" title="${m.items.length} items">${esc(m.name)} · ${Math.round(sum(m.items).k)} kcal</button><button type="button" class="dl-x" data-ml="delsv" data-id="${esc(m.id)}" aria-label="Delete saved meal ${esc(m.name)}">×</button></span>`).join("")}</div>` : `<p class="note">None yet. Use "Save as a meal" on any meal below.</p>`}
+      <div class="ml-sub">Saved meals <small class="note">(tap a name to change it first, or + to add as is)</small></div>${sv.length ? `<div class="ml-chips">${sv.map(m => `<span class="ml-sv"><button type="button" class="btn small" data-ml="usesv" data-id="${esc(m.id)}" title="Tap to review or change, then add">${esc(m.name)} · ${Math.round(sum(m.items).k)} kcal</button><button type="button" class="dl-x ml-quick" data-ml="addsv" data-id="${esc(m.id)}" aria-label="Add ${esc(m.name)} as is" title="Add as is">+</button><button type="button" class="dl-x" data-ml="delsv" data-id="${esc(m.id)}" aria-label="Delete saved meal ${esc(m.name)}">×</button></span>`).join("")}</div>` : `<p class="note">None yet. Use "Save as a meal" on any meal below.</p>`}
       ${customList().length ? `<div class="ml-sub">My foods (counted per ${"serving or saved unit"}; tap × to remove)</div><div class="ml-chips">${customList().map(c => `<span class="ml-sv"><span class="btn small" title="per 1 ${esc(c.unit)}">${esc(c.name)} · ${Math.round(c.per.k)} kcal/${esc(c.unit)}</span><button type="button" class="dl-x" data-ml="delfood" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">×</button></span>`).join("")}</div>` : ""}
       ${rec.length ? `<div class="ml-sub">Recent foods (tap to add to ${nm})</div><div class="ml-chips">${rec.map((e, i) => `<button type="button" class="btn small" data-ml="recent" data-k="${esc(e.id)}" data-d="${esc(e.name)}|${esc(e.qty)}|${esc(e.unit)}">${esc(e.name)}</button>`).join("")}</div>` : ""}</div>`;
   }
@@ -299,6 +300,26 @@ Meal: "${text}"`;
     setDraft(rows, src); S.draft.text = text; S.draft.builtin = aiFailed && unk > 0;
     S.msg = note + (unk ? `${unk} food${unk === 1 ? " isn't" : "s aren't"} in my food list (marked in orange). Type ${unk === 1 ? "its" : "their"} numbers once, then tap "Save as my food" so ${unk === 1 ? "it's" : "they're"} remembered next time.` : "") + (S.draft.builtin ? " Saved this way, Homebase will let Ollama retry it later when the laptop has it running." : ""); render(true);
   }
+  /* "chicken 10 oz, no rice, add 1 banana": change amounts of foods in the saved meal, drop ones marked "no", add new ones */
+  function applyTweak(text){
+    const d = S.draft; if (!d) return; d.tw = text; const notes = [];
+    const words = n => String(n).toLowerCase().split(/[^a-z]+/).filter(w => w.length > 2);
+    const find = n => { const w = words(n); return d.rows.find(r => words(r.name).some(x => w.some(y => x === y || x.startsWith(y) || y.startsWith(x)))); };
+    const setQty = (r, q, u) => { const old = +r.qty || 0, fd = r.food && FoodLib.byKey(r.food); r.qty = q; if (u) r.unit = u; r.edited = true;
+      if (fd){ const o = FoodLib.nutFor(fd, q, r.unit, r.size); r.nut = o.nut; r.grams = o.grams; } else if (old > 0) KEYS.forEach(x => { r.nut[x] = r1(r.nut[x] * q / old); }); };
+    for (let part of text.split(/,|;|\band\b|\n/i).map(x => x.trim()).filter(Boolean)){
+      const no = part.match(/^(?:no|without|skip|remove|drop)\s+(.+)/i);
+      if (no){ const r = find(no[1]); if (r){ d.rows.splice(d.rows.indexOf(r), 1); notes.push("removed " + r.name); } else notes.push(`couldn't find "${no[1]}"`); continue; }
+      const add = /^(?:add|plus|extra|\+)\s*/i.test(part); part = part.replace(/^(?:add|plus|extra|\+)\s*/i, "");
+      const rv = part.match(/^([a-z][a-z \-']*?)\s+(\d+(?:\.\d+)?(?:\/\d+)?)\s*([a-z]+)?$/i);   // "chicken 10 oz" -> "10 oz chicken"
+      if (rv) part = `${rv[2]} ${rv[3] || ""} ${rv[1]}`.replace(/\s+/g, " ");
+      const got = FoodLib.parse(part); if (!got.length){ notes.push(`couldn't read "${part}"`); continue; }
+      for (const g of got){ const r = add ? null : find(g.name);
+        if (r && !g.unknown){ setQty(r, +g.qty || r.qty, g.unit); notes.push(`${r.name} now ${r.qty} ${r.unit}`); }
+        else { d.rows.push(g); notes.push("added " + g.name); } }
+    }
+    d.twMsg = notes.join("; "); d.tw = ""; render(true);
+  }
   function commit(){
     const d = S.draft; if (!d) return;
     const rows = d.rows.filter(r => String(r.name).trim() || +r.nut.k), id0 = S.editId;
@@ -411,7 +432,8 @@ Meal: "${text}"`;
       case "edit": { const x = entries(S.date).find(q => q.id === b.dataset.id); if (!x) return; S.meal = x.meal; S.editId = x.id; setDraft([{name:x.name, qty:x.qty, unit:x.unit, size:x.size || "", food:x.food, grams:x.grams || 0, pinned:!!x.pin, nut:{...blankNut(), ...entryNut(x)}}], "Editing a saved entry"); S.tab = S.tab; break; }
       case "cp-meal": { const l = entries(addDays(S.date, -1)).filter(x => x.meal === S.meal); return addEntries(l); }
       case "cp-day": { const l = entries(addDays(S.date, -1)); const list = entries(S.date).concat(l.map(x => ({...x, id:uid2(), t:Date.now()}))); putEntries(S.date, list); break; }
-      case "usesv": { const m = saved().find(x => x.id === b.dataset.id); if (m) return addEntries(m.items); return; }
+      case "usesv": { const m = saved().find(x => x.id === b.dataset.id); if (!m) return; S.editId = null; setDraft(m.items.map(e => ({name:e.name, qty:e.qty, unit:e.unit, size:e.size || "", food:e.food, grams:e.grams || 0, pinned:!!e.pin, nut:{...blankNut(), ...entryNut(e)}})), `Saved meal "${m.name}"`); S.draft.sv = m.id; S.msg = ""; break; }
+      case "addsv": { const m = saved().find(x => x.id === b.dataset.id); if (m) addEntries(m.items); return; }
       case "delsv": { const m = saved().find(x => x.id === b.dataset.id); MealSaved.del(b.dataset.id); render(true); if (m) toast(`Deleted saved meal ${m.name}`, () => { MealSaved.put(m.id, {v:1, name:m.name, meal:m.meal, items:m.items}); render(true); }); return; }
       case "recent": { const [n, q, u] = b.dataset.d.split("|"); const src = [...Array(14)].flatMap((_, i) => entries(addDays(S.date, -i))).find(x => x.name === n && String(x.qty) === q && x.unit === u); if (src) return addEntries([src]); return; }
       case "save": S.saveFor = v; S.saveName = ""; break;
@@ -432,6 +454,7 @@ Meal: "${text}"`;
   document.addEventListener("submit", e => {
     const f = e.target.closest("[data-ml-form]"); if (!f || !host() || !host().contains(f)) return; e.preventDefault();
     if (f.dataset.mlForm === "est") return estimate();
+    if (f.dataset.mlForm === "tweak"){ applyTweak((f.querySelector("[data-mltw]") || {}).value || ""); return; }
     if (f.dataset.mlForm === "food"){ const key = f.dataset.key, vals = {}; f.querySelectorAll("[data-mlf]").forEach(i => { vals[i.dataset.mlf] = Math.max(0, parseFloat(i.value) || 0); });
       if (key.startsWith("c:")){ const o = MealFoods.all().find(q => q.id === key.slice(2)); if (o && o.d) MealFoods.put(o.id, {...o.d, per:{...o.d.per, ...vals}}); }
       else { const n = FoodLib.KEYS.map(k => vals[k] || 0), old = MealFoods.all().find(q => q.d && q.d.ov && q.d.key === key); MealFoods.put(old ? old.id : "ov-" + slug(key), {v:1, ov:1, key, n}); }
@@ -466,5 +489,5 @@ Meal: "${text}"`;
   }
   const FLD = {kcal:"mealOk", vit:"vitOk", micro:"microOk"};
   const goalMet = (s, kind = "kcal") => { const o = (Daily.day(s) || {})[FLD[kind]]; return o === true || o === false ? o : metAuto(s, kind); };
-  return {goalMet, FLD, render: () => { ensureSubs(); syncCustom(); render(); refine(); warmUp(); }, parseBuiltIn, dayTotals, KEYS};
+  return {goalOf, goalMet, FLD, render: () => { ensureSubs(); syncCustom(); render(); refine(); warmUp(); }, parseBuiltIn, dayTotals, KEYS};
 })();
