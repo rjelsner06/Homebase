@@ -193,6 +193,7 @@ const Trends = (() => {
     const id = trkId, m = M[id], soon = SOON[id];
     if (id === "track") return renderTrack(host);
     if (id === "goals" && typeof Goals !== "undefined") return Goals.render(host);
+    if (id === "career" && typeof Career !== "undefined") return Career.render(host);
     document.body.style.setProperty("--pc", m ? m.color : soon ? soon[1] : "#FB923C");
     if (!m){ const [n] = soon || [id];
       host.innerHTML = `<div class="tile"><div class="tr-top"><h2 class="tr-h">${esc(n)}</h2></div><p class="note">This page is a placeholder. It's in the menu so it's ready to be built next.</p></div>`; return; }
