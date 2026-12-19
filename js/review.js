@@ -12,16 +12,16 @@ const Review = (() => {
   const r0 = n => Math.round(n).toLocaleString();
   function days(off){ const e = addDays(todayS(), -7 * off); return Array.from({length:7}, (_, i) => addDays(e, i - 6)); }
   function stats(ds){
-    const L = Daily.liftDates(), H = Daily.habits(), g = T(), o = {ds, lift:[], sl:[], pr:[], wa:[], sp:[], hb:[]};
+    const L = Daily.liftDates(), H = Daily.habits(), g = T(), sh = H.find(x => x.id === "study"), o = {ds, lift:[], sl:[], pr:[], wa:[], sp:[], hb:[], st:[]};
     for (const s of ds){
       const d = Daily.day(s), p = typeof Meals !== "undefined" ? Meals.dayTotals(s).p : 0;
       o.lift.push(Daily.workoutDone(s, L)); o.sl.push(d.sleep != null ? d.sleep : null); o.pr.push(p || null);
       o.wa.push(d.water ? d.water / OZ : null); o.sp.push((d.spend || []).reduce((a, x) => a + (+x.amt || 0), 0));
-      o.hb.push(H.length ? H.filter(h => d.habits && d.habits[h.id]).length : 0);
+      o.st.push(sh ? (typeof d.habits[sh.id] === "number" ? d.habits[sh.id] : d.habits[sh.id] ? (sh.step || 15) : 0) : 0); o.hb.push(H.length ? H.filter(h => d.habits && d.habits[h.id]).length : 0);
     }
     const av = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
     o.workouts = o.lift.filter(Boolean).length; o.sleep = av(o.sl); o.protDays = o.pr.filter(p => p && p >= g.protein * .9).length; o.protAvg = av(o.pr);
-    o.water = av(o.wa); o.spend = o.sp.reduce((a, b) => a + b, 0); o.hDone = o.hb.reduce((a, b) => a + b, 0); o.hMax = H.length * 7;
+    o.water = av(o.wa); o.spend = o.sp.reduce((a, b) => a + b, 0); o.hDone = o.hb.reduce((a, b) => a + b, 0); o.hMax = H.length * 7; o.study = o.st.reduce((x, y) => x + y, 0) / 60; o.hasStudy = !!sh;
     return o;
   }
   function insights(a, g){
@@ -68,6 +68,7 @@ const Review = (() => {
       tile("Protein", `${a.protDays} / 7 days`, `Avg ${a.protAvg ? r0(a.protAvg) : 0}g, goal ${r0(g.protein)}g`, a.protDays, b.protDays, true, pc(a.protDays, 7), n => n),
       tile("Water", a.water != null ? r0(a.water) + " oz" : "none", `Avg per day, goal ${r0(g.water)}`, a.water, b.water, true, pc(a.water || 0, g.water), n => r0(n) + " oz"),
       tile("Spending", "$" + r0(a.spend), a.spend > g.spend ? `$${r0(a.spend - g.spend)} over $${r0(g.spend)} limit` : `Under $${r0(g.spend)} limit`, a.spend, b.spend, false, pc(a.spend, g.spend), n => "$" + r0(n)),
+      ...(a.hasStudy ? [tile("Study", h1(a.study), `Goal ${Daily.cfg().studyWeek || 20}h a week`, a.study, b.study, true, pc(a.study, Daily.cfg().studyWeek || 20), n => h1(n))] : []),
       tile("Habits", H ? `${a.hDone} / ${a.hMax}` : "none", H ? "Check-ins this week" : "Add habits on Today", a.hDone, b.hDone, true, pc(a.hDone, a.hMax), n => n)].join("");
     const ins = insights(a, g).map(t => `<div class="rv-li"><span class="rv-n">↔</span><span>${esc(t)}</span></div>`).join("");
     const sg = suggest(a, g).map((t, i) => `<div class="rv-li"><span class="rv-n">${i + 1}</span><span>${esc(t)}</span></div>`).join("");
