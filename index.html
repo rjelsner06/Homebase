@@ -7,20 +7,21 @@
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <!-- PDF.js runs its worker in the background; the worker address is set in js/import.js and js/notefiles.js. -->
 <!-- Styles: see README.md for what each file holds. Order matters. -->
-<link rel="stylesheet" href="css/base.css?v=2026-12-19m">
-<link rel="stylesheet" href="css/notes.css?v=2026-12-19m">
-<link rel="stylesheet" href="css/home.css?v=2026-12-19m">
-<link rel="stylesheet" href="css/week.css?v=2026-12-19m">
-<link rel="stylesheet" href="css/grocery.css?v=2026-12-19m">
-<link rel="stylesheet" href="css/settings.css?v=2026-12-19m">
-<link rel="stylesheet" href="css/viewer.css?v=2026-12-19m">
-<link rel="stylesheet" href="css/sections.css?v=2026-12-19m">
-<link rel="stylesheet" href="css/daily.css?v=2026-12-19m">
-<link rel="stylesheet" href="css/dash.css?v=2026-12-19m">
-<link rel="stylesheet" href="css/meals.css?v=2026-12-19m">
-<link rel="stylesheet" href="css/goals.css?v=2026-12-19m">
-<link rel="stylesheet" href="css/theme.css?v=2026-12-19m">
-<link rel="stylesheet" href="css/light.css?v=2026-12-19m">
+<link rel="stylesheet" href="css/base.css?v=2026-12-19n">
+<link rel="stylesheet" href="css/notes.css?v=2026-12-19n">
+<link rel="stylesheet" href="css/home.css?v=2026-12-19n">
+<link rel="stylesheet" href="css/week.css?v=2026-12-19n">
+<link rel="stylesheet" href="css/grocery.css?v=2026-12-19n">
+<link rel="stylesheet" href="css/settings.css?v=2026-12-19n">
+<link rel="stylesheet" href="css/viewer.css?v=2026-12-19n">
+<link rel="stylesheet" href="css/sections.css?v=2026-12-19n">
+<link rel="stylesheet" href="css/daily.css?v=2026-12-19n">
+<link rel="stylesheet" href="css/dash.css?v=2026-12-19n">
+<link rel="stylesheet" href="css/meals.css?v=2026-12-19n">
+<link rel="stylesheet" href="css/goals.css?v=2026-12-19n">
+<link rel="stylesheet" href="css/money.css?v=2026-12-19n">
+<link rel="stylesheet" href="css/theme.css?v=2026-12-19n">
+<link rel="stylesheet" href="css/light.css?v=2026-12-19n">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
 <script>try{if(localStorage.getItem("homebase.light.v1")==="1")document.documentElement.classList.add("hb-light")}catch(e){}</script>
 <script>/* set the theme before first paint (same rules as the Settings module). The theme is copied to
@@ -727,9 +728,9 @@ document.documentElement.dataset.theme=t;}catch(e){}</script>
      Order matters: app.js (BOOT) must be last. To add a file, add it to this list. See README.md.
      "v" is added to each script's address so browsers fetch fresh copies instead of mixing old and new
      files after a push. Change it (any new text) whenever you change files in js/. -->
-<script src="js/storage.js?v=2026-12-19m"></script>
+<script src="js/storage.js?v=2026-12-19n"></script>
 <script>
-HBStore.boot("2026-12-19j", [
+HBStore.boot("2026-12-19k", [
   "js/import-core.js",
   "js/core.js",
   "js/ui.js",
@@ -745,6 +746,7 @@ HBStore.boot("2026-12-19j", [
   "js/facts.js",
   "js/week.js",
   "js/goals.js",
+  "js/money.js",
   "js/grocery.js",
   "js/sections.js",
   "js/daily.js",
