@@ -1,0 +1,13 @@
+/* Sleep & recovery page: indigo, green and orange glow cards. Colors follow light mode through the usual variables. */
+.sl-pg{max-width:760px;margin:0 auto;padding:6px 0 30px}
+.sl-k{font:600 11px var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:#818CF8}
+.sl-h{font:400 clamp(34px,6vw,46px) var(--f-display);margin:2px 0}.sl-h em{font-style:normal}
+.sl-sub{color:var(--muted);margin:0 0 16px}
+.sl-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.sl-g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.sl-t{background:var(--tile);border:1px solid color-mix(in srgb,var(--c) 55%,var(--line));box-shadow:0 0 18px color-mix(in srgb,var(--c) 16%,transparent);border-radius:16px;padding:14px;min-width:0}
+.sl-t h3{margin:0 0 6px;font:600 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sl-st b{display:block;font:600 20px var(--f-mono);color:var(--c)}.sl-st span,.sl-m{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
+.sl-big{margin:0;font-size:16px}.sl-big b{color:var(--c)}
+.sl-t svg{width:100%;display:block}.sl-t svg text{font-family:var(--f-mono)}
+@media (max-width:640px){.sl-g3,.sl-g2{grid-template-columns:1fr}}
