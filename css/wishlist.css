@@ -19,3 +19,7 @@
 .wl-a .wl-b{color:var(--ok)}
 .wl-edit input,.wl-edit select{width:100%;min-width:0;background:var(--tile);border:1px solid var(--line);border-radius:8px;padding:7px 9px;color:var(--ink)}
 .wl-r2{display:flex;gap:6px}.wl-r2>*{flex:1}.wl-edit .wl-ok{padding:8px}.wl-ln{background:var(--tile);border:0;border-radius:8px;color:var(--muted);cursor:pointer;padding:8px}
+/* Light mode: darker text colors so they stay readable on white */
+html.hb-light .wl-top b,html.hb-light .wl-sec span{filter:brightness(.72) saturate(1.2)}
+html.hb-light .wl-a a{color:#0369A1}html.hb-light .wl-a .wl-b{color:#15803D}
+html.hb-light .wl-box{box-shadow:0 1px 3px rgba(0,0,0,.07),0 0 14px color-mix(in srgb,var(--w) 14%,transparent)}

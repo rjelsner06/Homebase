@@ -325,7 +325,7 @@ const Dash = (() => {
     const L = Sections.list().filter(s => (s.place !== "hidden" || CORE.includes(s.id)) && s.id !== "lifts").sort((a, b) => (ORD.indexOf(a.id) + 1 || 999) - (ORD.indexOf(b.id) + 1 || 999)); let lastG = "";
     return `<div class="ds-brand"><i></i>Homebase</div>
       ${L.map(s => ((GROUP[s.id] || "Yours") !== lastG ? (lastG = GROUP[s.id] || "Yours", `<div class="ds-grp">${lastG}</div>`) : "") + `<a href="${esc(s.href)}" class="${isCur(s.href) ? "on" : ""}" style="--k:var(--${s.color || "c1"}, #888)">${Sections.iconHTML(s)}<span>${esc(s.name)}</span>${Sections.count(s.id) ? `<em>${Sections.count(s.id)}</em>` : ""}</a>`).join("")}
-      <div class="ds-navb"><button type="button" data-dsnav="add">+ Add item</button><button type="button" data-dsnav="import">Import schedule</button><button type="button" data-dsnav="settings">Settings</button></div>`;
+      <div class="ds-navb"><button type="button" data-dsnav="add">+ Add item</button><button type="button" data-dsnav="import">Import schedule</button><button type="button" data-dsnav="settings">Settings</button><button type="button" data-dsnav="mode">${document.documentElement.classList.contains("hb-light") ? "🌙 Dark mode" : "☀️ Light mode"}</button></div>`;
   }
   function build(){
     document.body.insertAdjacentHTML("afterbegin", `<button type="button" class="ds-tog" data-dsnav="toggle" aria-label="Open or close the menu" title="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button><nav class="ds-nav" aria-label="Sections"></nav>`);
@@ -342,6 +342,11 @@ const Dash = (() => {
     else if (k === "add") $("#btn-add").click();
     else if (k === "settings") $("#btn-settings").click();
     else if (k === "import") $("#btn-import-top").click();
+    else if (k === "mode"){   // light mode: manual only, remembered on this device (css/light.css)
+      const on = document.documentElement.classList.toggle("hb-light");
+      try { localStorage.setItem("homebase.light.v1", on ? "1" : "0"); } catch(e){}
+      b.textContent = on ? "🌙 Dark mode" : "☀️ Light mode";
+    }
   });
   function render(){
     drawNav();
