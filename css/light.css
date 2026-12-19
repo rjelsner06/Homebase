@@ -1,0 +1,59 @@
+/* Homebase: LIGHT MODE. Only used when R switches it on by hand (button at the bottom of the left menu).
+   It adds class "hb-light" to <html>; the choice is remembered in localStorage "homebase.light.v1". Nothing follows the clock or the device. */
+html.hb-light{
+  --bg:#F4F2EE; --tile:#FFFFFF; --tile-2:#F1EFEB; --ink:#1B1B1B; --muted:#6A6862; --line:#E1DDD6;
+  --accent-soft:#FDE9D6; --bad-soft:#FBE4E4; --warn-soft:#FBF0D4; --ok-soft:#DDF3E5; --info-soft:#DDEFFB;
+  --k1:#FFFFFF; --k2:#F3F1ED; --k3:#EFECE7; --k4:#E4E0D9; --k5:#D5D0C7;
+  --shadow:0 1px 2px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.06); color-scheme:light;
+  --ds-bg:#F4F2EE; --ds-ink:#1B1B1B; --ds-mut:#6A6862; --ds-line:#E1DDD6; --ds-tile:#FFFFFF;
+}
+html.hb-light,html.hb-light body{background:#F4F2EE}
+html.hb-light body{background-image:radial-gradient(60% 50% at 85% -10%,rgba(251,146,60,.12),transparent 70%)}
+html.hb-light body:not(.pg-dash) .wrap .tile,html.hb-light body:not(.pg-dash) .wrap .notes > aside,html.hb-light body:not(.pg-dash) .wrap .notes > section{box-shadow:0 1px 3px rgba(0,0,0,.07),0 0 14px color-mix(in srgb,var(--pc,#FB923C) 10%,transparent)}
+html.hb-light .tr-mini{box-shadow:0 1px 3px rgba(0,0,0,.07),0 0 14px color-mix(in srgb,var(--k) 12%,transparent)!important}
+html.hb-light input,html.hb-light select,html.hb-light textarea{color-scheme:light}
+html.hb-light ::-webkit-scrollbar-thumb{background:#CFCAC1}
+html.hb-light .ds-bar,html.hb-light .ds-hours{background:#E9E5DE}
+html.hb-light .ds-next{background:rgba(0,0,0,.04);border-color:#DDD8CF}
+html.hb-light .ds-tabs button.on{background:#EAE6DF}
+html.hb-light .ds-wk i{border-color:#D5D0C7;color:#8A867E}
+html.hb-light .gx{border-color:#D5D0C7}
+html.hb-light .ml-bt{background:#E9E5DE}
+html.hb-light .ml-guide pre{background:#F3F1ED;border-color:#E1DDD6;color:#1B1B1B}
+/* gold Goals page and its hero are dark-red cards: keep them readable on a light page */
+html.hb-light .gl-page{background:#FFF7F2;border-color:#F3D3C6}
+html.hb-light .gl-hero{background:linear-gradient(160deg,#FFEDE5,#FFF7F2)}
+html.hb-light .toast{background:#1B1B1B;color:#F4F2EE}
+.ds-mode{display:flex;align-items:center;gap:8px}
+html.hb-light #pg-dash{--ds-bg:#F4F2EE; --ds-ink:#1B1B1B; --ds-mut:#6A6862; --ds-line:#E1DDD6; --ds-tile:#FFFFFF}
+html.hb-light .ds-nav{background:rgba(255,255,255,.94);border-right-color:#E1DDD6}
+html.hb-light .ds-nav a:hover{background:#F1EFEB}
+html.hb-light .ds-tog{background:#fff;border-color:#D5D0C7}
+html.hb-light .ds-card{box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.06)}
+html.hb-light .ds-ql .dl-go{background:#1B1B1B;color:#fff}
+/* Deadlines page */
+html.hb-light .dl-add button,html.hb-light .dl-chips button[aria-pressed="true"]{color:#fff}
+html.hb-light .dl-add input{box-shadow:0 0 12px color-mix(in srgb,var(--pc) 16%,transparent)}
+html.hb-light .dl-big{box-shadow:0 1px 3px rgba(0,0,0,.08),0 0 16px color-mix(in srgb,var(--k) 12%,transparent);border-color:color-mix(in srgb,var(--k) 40%,#E1DDD6)}
+html.hb-light .dl-list{border-color:#E1DDD6;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+html.hb-light .dl-bar{background:#E9E5DE}
+html.hb-light .dl-d.soon{color:#B45309}
+html.hb-light .dl-cb{border-color:#B5B0A6}
+/* Today cards (css/daily.css) already have a light palette; switch it on here */
+html.hb-light .dl-card{--card:#FFFFFF;--card-2:#F3F1ED;--ink2:#1B1B1B;--mut:#6A6862;--ln:#E1DDD6}
+html.hb-light .dl-card{background-image:none!important;box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.05)}
+html.hb-light .dl-ql{background:linear-gradient(160deg,#FFF3E8,#FFFFFF)!important}
+/* Goals page: warm cream instead of black */
+html.hb-light .gl-page{background:radial-gradient(120% 45% at 50% 0%,#FFE6DB 0%,#FFF8F4 62%);border-color:#F3D3C6}
+html.hb-light .gl-seg{border-color:#F0CDBE}
+html.hb-light .gl-sub,html.hb-light .gl-hero small,html.hb-light .gl-seg button,html.hb-light .gl-ct button{color:#8A5A4A}
+html.hb-light .gl-seg button[aria-pressed="true"],html.hb-light .gl-add button{color:#fff}
+html.hb-light .gl-hero{background:linear-gradient(160deg,#FFE9DF,#FFFFFF);box-shadow:0 4px 24px #FF3B1F18}
+html.hb-light .gl-ring{background:conic-gradient(var(--g) calc(var(--v)*1%),#F5D9CE 0)}
+html.hb-light .gl-ring i{background:#FFFFFF}
+html.hb-light .gl-row{background:#FFFFFF;border-color:#F3D3C6}
+html.hb-light .gl-row.done .gl-tx{color:#B09A90}
+html.hb-light .gl-add input{background:#FFFFFF;border-color:#F0B9A5}
+html.hb-light .gl-pg{background:#F5D9CE}
+html.hb-light .gl-plus{border-color:#F0B9A5}
+html.hb-light .gl-cb{border-color:#E0866D;color:#fff}

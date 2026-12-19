@@ -46,6 +46,7 @@ js/lifts.js           Connects Lifts to Homebase's synced storage and loads Apps
 js/settings.js        Settings → Links and Types, the type menu, the Settings dialog layout.
 js/facts.js           Daily facts (from your local Ollama model).
 js/week.js            This Week widget (tasks due this week by day, weekly goals; kind "weekgoal").
+js/wishlist.js        Wishlist page (kind "wish"): cards, group by, sort, bought removes item.
 js/grocery.js         Grocery list: quick add ("2 milk"), aisles, stores and look-up links, In cart,
                       the home widget, Settings → Grocery. Kinds "grocitem", "grocprod", "grocstore", "grocaisle".
 js/sections.js        Sections: the tabs in the top bar and the ⋯ menu, your own sections (#s/<id>) and what they

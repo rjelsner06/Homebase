@@ -14,7 +14,7 @@ const Trends = (() => {
     reading:{name:"Reading",color:"#FB923C", unit:"min", val:d => habitMin(d, "read") || null, agg:"sum", habit:"read"},
     habits: {name:"Habits", color:"#A3E635", unit:"done", val:d => { const n = Object.keys(d.habits || {}).filter(k => d.habits[k]).length; return n || null; }, agg:"avg"},
   };
-  const SOON = {goals:["Goals","#FF3B1F"], wishlist:["Wishlist","#F87171"], money:["Money","#4ADE80"], career:["Career","#38BDF8"], deadlines:["Deadlines","#F87171"], readlist:["Reading list","#FB923C"]};
+  const SOON = {focus:["Focus","#FACC15"], goals:["Goals","#FF3B1F"], wishlist:["Wishlist","#F87171"], money:["Money","#4ADE80"], career:["Career","#38BDF8"], deadlines:["Deadlines","#F87171"], readlist:["Reading list","#FB923C"]};
   const IDS = ["track", ...Object.keys(M), ...Object.keys(SOON)];
   let range = 30;
   const f1 = n => (Math.round(n * 10) / 10).toLocaleString();
@@ -139,6 +139,7 @@ const Trends = (() => {
   document.addEventListener("click", e => {
     const host = $("#trk"); if (!host || !host.contains(e.target)) return;
     const pk = e.target.closest("[data-lfpick]"), vw = e.target.closest("[data-vw]"), gt = e.target.closest("[data-gtap]"), ad = e.target.closest("[data-tradd]");
+    if (pk && ["meals", "vit", "micro"].includes(pk.dataset.lfpick)){ e.preventDefault(); location.hash = "#meals"; return; }
     if (pk){ e.preventDefault(); lf.k = pk.dataset.lfpick; render(); const lg = host.querySelector(".tr-log"); if (lg){ lg.scrollIntoView({behavior:"smooth", block:"center"}); const i = lg.querySelector('[data-lf="v"],[data-lf="chk"]'); if (i) i.focus({preventScroll:true}); } return; }
     if (ad){ lf.adding = ad.dataset.tradd !== "0"; render(); return; }
     if (vw){ e.preventDefault(); const [k, v] = vw.dataset.vw.split("|");
@@ -147,6 +148,7 @@ const Trends = (() => {
       render(); return; }
     if (gt){ const [k, s] = gt.dataset.gtap.split("|"), d = Daily.day(s); d.habits = {...(d.habits || {})};
       if (k === "water"){ const g = Daily.cfg().waterGoal; d.water = (d.water || 0) >= g * .999 ? 0 : g; }
+      else if (k === "meals" || k === "vit" || k === "micro"){ const f = Meals.FLD[k === "meals" ? "kcal" : k]; d[f] = !Meals.goalMet(s, k === "meals" ? "kcal" : k); }
       else if (k === "workouts") d.workout = !Daily.workoutDone(s);
       else { const h = hab(k.slice(2)); if (!h) return; if (d.habits[h.id]) delete d.habits[h.id]; else d.habits[h.id] = h.step ? (Daily.habitGoal ? Daily.habitGoal(h) : h.goal || 30) : true; }
       Daily.putDay(s, d); }
@@ -162,14 +164,16 @@ const Trends = (() => {
     document.body.style.setProperty("--pc", "#FB923C");
     const cards = [], g = Daily.cfg().waterGoal, lifts = Daily.liftDates();
     Object.keys(M).filter(id => !["habits", "piano", "reading"].includes(id)).forEach(id => { const m = M[id];
-      const dfn = id === "water" ? s => (Daily.day(s).water || 0) >= g * .999 : id === "meals" ? s => typeof Meals !== "undefined" && Meals.dayTotals(s).k > 0 : null;
-      if (dfn && viewOf(id, "grid") === "grid"){ viewNow = () => "grid"; cards.push(gridCard(id, m.name, m.color, dfn, id === "water" ? "water" : null, id === "water" ? "goal reached" : "something logged")); return; }
+      const dfn = id === "water" ? s => (Daily.day(s).water || 0) >= g * .999 : id === "meals" ? s => typeof Meals !== "undefined" && Meals.goalMet(s) : null;
+      if (dfn && viewOf(id, "grid") === "grid"){ viewNow = () => "grid"; cards.push(gridCard(id, m.name, m.color, dfn, id === "water" ? "water" : id === "meals" ? "meals" : null, id === "water" ? "goal reached" : "calorie goal reached")); return; }
       const pts = series(m, range), vs = pts.filter(p => p.v != null).map(p => p.v), n = vs.length;
       const unit = id === "weight" ? (Daily.day(todayS()).wunit || "lb") : m.unit, tot = vs.reduce((a, b) => a + b, 0);
       const big = !n ? "none" : (m.agg === "sum" ? f1(tot) + " " + unit + " total" : f1(tot / n) + " " + unit + " avg");
       let card = miniCard(id, m, pts, big, n + " of " + range + " days");
       if (dfn) card = card.replace(/<\/a>$/, `<span class="tr-vw" onclick="event.stopPropagation()"><button type="button" data-lfpick="${id === "water" ? "water" : id}">Edit</button><button type="button" data-vw="${id}|grid">Boxes</button></span></a>`);
       cards.push(card); });
+    if (typeof Meals !== "undefined") for (const [id, nm, col, kind, sub] of [["vit", "Vitamins", "#F59E0B", "vit", "all priority vitamins reached"], ["micro", "Micronutrients", "#34D399", "micro", "all priority vitamins + minerals reached"]]){
+      viewNow = () => "grid"; cards.push(gridCard(id, nm, col, s => Meals.goalMet(s, kind), id, sub)); }
     const HC = ["#A3E635", "#FACC15", "#22D3EE", "#C084FC", "#FB7185", "#34D399", "#F59E0B", "#60A5FA"];
     const wm = {name:"Workouts", color:"#F87171"};
     if (viewOf("workouts", "grid") === "grid"){ viewNow = () => "grid"; cards.push(gridCard("workouts", "Workouts", "#F87171", s => Daily.workoutDone(s, lifts), "workouts", "tap a box to fix a day")); }
@@ -192,8 +196,10 @@ const Trends = (() => {
     const a = document.activeElement; if (a && host.contains(a) && a.closest(".tr-log,.tr-addf") && a.matches("input,select")) return;
     const id = trkId, m = M[id], soon = SOON[id];
     if (id === "track") return renderTrack(host);
-    if (id === "goals" && typeof Goals !== "undefined") return Goals.render(host);
     if (id === "career" && typeof Career !== "undefined") return Career.render(host);
+    if (id === "wishlist" && typeof Wishlist !== "undefined") return Wishlist.render(host);
+    if (id === "focus" || id === "goals" || id === "deadlines") return Focus.render();
+    if (id === "readlist" && typeof ReadList !== "undefined") return ReadList.render(host);
     document.body.style.setProperty("--pc", m ? m.color : soon ? soon[1] : "#FB923C");
     if (!m){ const [n] = soon || [id];
       host.innerHTML = `<div class="tile"><div class="tr-top"><h2 class="tr-h">${esc(n)}</h2></div><p class="note">This page is a placeholder. It's in the menu so it's ready to be built next.</p></div>`; return; }
