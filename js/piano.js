@@ -21,7 +21,7 @@ const Piano = (() => {
     document.body.style.setProperty("--pc", "#818CF8");
     const h = habit(), t = todayS();
     if (!h){ host.innerHTML = `<div class="tile"><div class="tr-top"><h2 class="tr-h">Piano</h2></div><p class="note">Add a habit named Piano on the Today page (Edit) and this page will use it.</p></div>`; return; }
-    st.sel = st.sel || t; const cur = new Date(st.month || t + "T12:00:00"); st.month = cur.getFullYear() + "-" + String(cur.getMonth() + 1).padStart(2, "0") + "-01";
+    st.sel = st.sel || t; const cur = new Date((st.month || t) + "T12:00:00"); st.month = cur.getFullYear() + "-" + String(cur.getMonth() + 1).padStart(2, "0") + "-01";
     const y = cur.getFullYear(), mo = cur.getMonth(), first = new Date(y, mo, 1).getDay(), n = new Date(y, mo + 1, 0).getDate(), goal = Daily.habitGoal(h) || 30;
     let cells = "<i></i>".repeat(first);
     for (let i = 1; i <= n; i++){ const s = `${y}-${String(mo + 1).padStart(2, "0")}-${String(i).padStart(2, "0")}`, m = mins(h, s), lvl = !m ? 0 : m >= goal ? 3 : m >= goal / 2 ? 2 : 1;
