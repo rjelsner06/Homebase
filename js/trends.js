@@ -14,7 +14,7 @@ const Trends = (() => {
     reading:{name:"Reading",color:"#FB923C", unit:"min", val:d => habitMin(d, "read") || null, agg:"sum", habit:"read"},
     habits: {name:"Habits", color:"#A3E635", unit:"done", val:d => { const n = Object.keys(d.habits || {}).filter(k => d.habits[k]).length; return n || null; }, agg:"avg"},
   };
-  const SOON = {focus:["Focus","#FACC15"], goals:["Goals","#FF3B1F"], wishlist:["Wishlist","#F87171"], money:["Money","#4ADE80"], career:["Career","#38BDF8"], deadlines:["Deadlines","#F87171"], readlist:["Reading list","#FB923C"]};
+  const SOON = {classes:["Classes","#38BDF8"], focus:["Focus","#FACC15"], goals:["Goals","#FF3B1F"], wishlist:["Wishlist","#F87171"], money:["Money","#4ADE80"], career:["Career","#38BDF8"], deadlines:["Deadlines","#F87171"], readlist:["Reading list","#FB923C"]};
   const IDS = ["track", ...Object.keys(M), ...Object.keys(SOON)];
   let range = 30;
   const f1 = n => (Math.round(n * 10) / 10).toLocaleString();
@@ -196,6 +196,7 @@ const Trends = (() => {
     const a = document.activeElement; if (a && host.contains(a) && a.closest(".tr-log,.tr-addf") && a.matches("input,select")) return;
     const id = trkId, m = M[id], soon = SOON[id];
     if (id === "track") return renderTrack(host);
+    if (id === "classes" && typeof Classes !== "undefined") return Classes.render(host);
     if (id === "career" && typeof Career !== "undefined") return Career.render(host);
     if (id === "wishlist" && typeof Wishlist !== "undefined") return Wishlist.render(host);
     if (id === "focus" || id === "goals" || id === "deadlines") return Focus.render();
