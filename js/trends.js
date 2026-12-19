@@ -198,6 +198,7 @@ const Trends = (() => {
     if (id === "track") return renderTrack(host);
     if (id === "piano" && typeof Piano !== "undefined") return Piano.render(host);
     if (id === "money" && typeof Money !== "undefined") return Money.render(host);
+    if (id === "sleep" && typeof SleepPage !== "undefined") return SleepPage.render(host);
     if (id === "review" && typeof Review !== "undefined") return Review.render(host);
     if (id === "classes" && typeof Classes !== "undefined") return Classes.render(host);
     if (id === "career" && typeof Career !== "undefined") return Career.render(host);
