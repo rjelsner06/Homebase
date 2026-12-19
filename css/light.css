@@ -31,3 +31,13 @@ html.hb-light .ds-nav a:hover{background:#F1EFEB}
 html.hb-light .ds-tog{background:#fff;border-color:#D5D0C7}
 html.hb-light .ds-card{box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.06)}
 html.hb-light .ds-ql .dl-go{background:#1B1B1B;color:#fff}
+html.hb-light .gl-lk{color:#9a5a48}
+html.hb-light .gl-add select{background:#fff;border-color:#E3B9A8;color:#1B1B1B}
+html.hb-light .gl-add input{background:#fff;border-color:#E3B9A8;color:#1B1B1B}
+html.hb-light .gl-row{background:#fff;border-color:#F0CDBF}
+html.hb-light .gl-row.done .gl-tx{color:#9a7a6e}
+html.hb-light .gl-pg{background:#F3D9CE}
+html.hb-light .gl-ring{background:conic-gradient(var(--g) calc(var(--v)*1%),#F3D9CE 0)}
+html.hb-light .gl-ring i{background:#FFF7F2}
+html.hb-light .gl-ct{color:#1B1B1B}
+html.hb-light .gl-seg{border-color:#E3B9A8}
