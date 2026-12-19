@@ -106,7 +106,7 @@ const Dash = (() => {
     const L = dueLists(t), names = ["Today", "Tomorrow", "This week", "Later"], cur = L[st.tab];
     const wk = ymd(weekStart(new Date())), wend = addDays(wk, 6), inWeek = Store.all().filter(r => isTodo(r) && !BIG.has(r.type) && r.date >= wk && r.date <= wend);
     const done = inWeek.filter(r => r.completed).length, total = inWeek.length;
-    return card("due", "#F472B6", "Due soon", `<a href="#todo">See all</a>`, `<div class="ds-due">
+    return card("due", "#F472B6", "Due soon", `<a href="#focus">See all</a>`, `<div class="ds-due">
       <div class="ds-tabs" role="tablist">${names.map((x, i) => `<button type="button" role="tab" aria-selected="${i === st.tab}" class="${i === st.tab ? "on" : ""}" data-dstab="${i}">${x}<i>${L[i].length}</i></button>`).join("")}</div>
       <div class="ds-list">${cur.length ? cur.map(r => dueRow(r, t)).join("") : `<div class="ds-empty">Nothing left here 🎉</div>`}</div>
       <div class="ds-foot"><span>This week</span><div class="ds-bar" style="--v:${total ? Math.round(done / total * 100) : 0};--c:#4ADE80"><i></i></div><span>${done} of ${total} done</span></div></div>`);
@@ -116,7 +116,7 @@ const Dash = (() => {
     const body = L.length ? L.map(r => { const n = Math.round((parseYmd(r.date) - parseYmd(t)) / MS_DAY);
       return `<div class="ds-bd" data-open="${r.id}" style="--k:${itemColor(r)}"><div class="ds-n">${n}<small>${n === 1 ? "DAY" : "DAYS"}</small></div><div><b>${esc(r.title)}</b><small>${esc(catLabel(r))} · ${fmtDate(r.date, {weekday:"short", month:"short", day:"numeric"})}${r.time ? " " + fmtTime(r.time) : ""}</small></div></div>`; }).join("")
       : `<div class="ds-empty">No exams or projects coming up</div>`;
-    return card("big", "#FB923C", "Big deadlines", `<a href="#todo">All</a>`, `<div class="ds-bds">${body}</div>`);
+    return card("big", "#FB923C", "Big deadlines", `<a href="#focus">All</a>`, `<div class="ds-bds">${body}</div>`);
   }
 
   /* =====================================================================
@@ -269,7 +269,7 @@ const Dash = (() => {
      ===================================================================== */
   const GOAL_COL = ["#F87171", "#38BDF8", "#818CF8", "#F472B6", "#FACC15", "#2DD4BF"];
   function goalsHTML(){
-    const wk = ymd(weekStart(new Date())), L = WeekGoalStore.all().filter(o => o.d && o.d.week === wk && !o.d.carried).map(o => ({id:o.id, ...o.d}))
+    const wk = ymd(weekStart(new Date())), L = WeekGoalStore.all().filter(o => o.d && o.d.week === wk && !o.d.carried).map(o => ({id:o.id, ...o.d, ...(o.d.link ? {done:Goals.status({id:o.id, ...o.d}).done} : {})}))
       .sort((a, b) => (a.order || 0) - (b.order || 0) || (a.created || 0) - (b.created || 0));
     const done = L.filter(g => g.done).length;
     const tiles = L.map((g, i) => `<button type="button" class="ds-gt${g.done ? " done" : ""}" style="--c:${GOAL_COL[i % GOAL_COL.length]}" data-dsgoal="${esc(g.id)}" aria-pressed="${!!g.done}">
@@ -317,12 +317,13 @@ const Dash = (() => {
      PAGE: left menu, top bar (with the quick log), grid
      ===================================================================== */
   const GROUP = {dash:"Daily", cal:"", today:"", todo:"", track:"Track", piano:"", meals:"",
-    deadlines:"Plan", goals:"", grocery:"", readlist:"", wishlist:"", notes:"More", money:"", career:"", items:"", deleted:""};
+    focus:"Plan", classes:"", grocery:"", readlist:"", wishlist:"", notes:"More", money:"", career:"", items:"", deleted:""};
   { let g = ""; for (const k of Object.keys(GROUP)){ if (GROUP[k]) g = GROUP[k]; else GROUP[k] = g; } }
-  const ORD = Object.keys(GROUP), CORE = ["dash", "cal", "today", "todo", "track", "grocery", "notes"];   // always in the menu, even if hidden in Settings
-  const isCur = h => { const c = (location.hash || "#dash").split("/").slice(0, h.startsWith("#s/") ? 2 : 1).join("/"); return c === h; };
+  const ORD = Object.keys(GROUP), CORE = ["dash", "cal", "today", "focus", "track", "grocery", "notes"];   // always in the menu, even if hidden in Settings
+  const FOCUSP = ["focus", "goals", "deadlines", "todo"];
+  const isCur = h => { if (h === "#focus") return FOCUSP.includes((location.hash || "#dash").slice(1).split("/")[0]); const c = (location.hash || "#dash").split("/").slice(0, h.startsWith("#s/") ? 2 : 1).join("/"); return c === h; };
   function navHTML(){
-    const L = Sections.list().filter(s => (s.place !== "hidden" || CORE.includes(s.id)) && s.id !== "lifts").sort((a, b) => (ORD.indexOf(a.id) + 1 || 999) - (ORD.indexOf(b.id) + 1 || 999)); let lastG = "";
+    const L = Sections.list().filter(s => (s.place !== "hidden" || CORE.includes(s.id)) && !["lifts", "todo", "goals", "deadlines"].includes(s.id)).sort((a, b) => (ORD.indexOf(a.id) + 1 || 999) - (ORD.indexOf(b.id) + 1 || 999)); let lastG = "";
     return `<div class="ds-brand"><i></i>Homebase</div>
       ${L.map(s => ((GROUP[s.id] || "Yours") !== lastG ? (lastG = GROUP[s.id] || "Yours", `<div class="ds-grp">${lastG}</div>`) : "") + `<a href="${esc(s.href)}" class="${isCur(s.href) ? "on" : ""}" style="--k:var(--${s.color || "c1"}, #888)">${Sections.iconHTML(s)}<span>${esc(s.name)}</span>${Sections.count(s.id) ? `<em>${Sections.count(s.id)}</em>` : ""}</a>`).join("")}
       <div class="ds-navb"><button type="button" data-dsnav="add">+ Add item</button><button type="button" data-dsnav="import">Import schedule</button><button type="button" data-dsnav="settings">Settings</button><button type="button" data-dsnav="mode">${document.documentElement.classList.contains("hb-light") ? "🌙 Dark mode" : "☀️ Light mode"}</button></div>`;
@@ -425,7 +426,7 @@ const Dash = (() => {
     }
     if ((b = q("[data-dslog]"))){ const i = root.querySelector(".ds-ql .dl-qin"); i.value = b.dataset.dslog; i.focus(); return; }
     if ((b = q("[data-dsgoalnew]"))){ st.goalAdd = true; render(); return; }
-    if ((b = q("[data-dsgoal]"))){ const id = b.dataset.dsgoal, g = WeekGoalStore.get(id); if (g) WeekGoalStore.put(id, {...g, done:!g.done, doneAt:!g.done ? Date.now() : null}); return; }
+    if ((b = q("[data-dsgoal]"))){ const id = b.dataset.dsgoal, g = WeekGoalStore.get(id); if (g && !g.link) WeekGoalStore.put(id, {...g, done:!g.done, doneAt:!g.done ? Date.now() : null}); return; }
     if ((b = q("[data-dspiano]"))){
       const h = Daily.habits().find(x => /piano/i.test(x.name)); if (!h) return;
       const t = todayS(), d = Daily.day(t), m = Math.max(0, habMins(h, d.habits[h.id]) + +b.dataset.dspiano); d.habits = {...d.habits};

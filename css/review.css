@@ -1,0 +1,16 @@
+/* Weekly review page: Mono cards, orange accent. */
+.rv-page{max-width:1000px;margin:0 auto;padding:6px 4px 30px}
+.rv-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.rv-k{font:11px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rv-h{font:400 clamp(32px,5vw,44px) var(--f-display);margin:2px 0 0}.rv-h em{color:var(--accent)}
+.rv-seg{display:flex;gap:8px;flex-wrap:wrap}.rv-seg button{border:1px solid var(--line);background:none;color:var(--muted);border-radius:99px;padding:6px 14px;font:inherit;font-size:12px;cursor:pointer}
+.rv-seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}.rv-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px}
+.rv-card{background:var(--tile);border:1px solid var(--line);border-radius:16px;padding:18px}.rv-card h3{font:400 22px var(--f-display);margin:0 0 8px}
+.rv-m{font:11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rv-big{font:400 32px var(--f-display)}.rv-big small{font:13px var(--f-body)}.rv-big .up{color:var(--ok)}.rv-big .dn{color:var(--bad)}
+.rv-sub{color:var(--muted);font-size:13px}.rv-bar{height:6px;border-radius:9px;background:var(--tile-2);overflow:hidden;margin-top:8px}.rv-bar i{display:block;height:100%;background:var(--accent)}
+.rv-li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.rv-li:first-of-type{border:0}
+.rv-n{width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:12px;flex:none}
+.rv-ai{border-left:3px solid var(--c3);padding-left:12px;color:var(--muted);font-size:13px}.rv-ai span{font-size:11px;color:var(--c3)}
+.rv-tg{margin-bottom:14px}.rv-tf{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}.rv-tf label{font-size:13px;color:var(--muted)}.rv-tf input{width:84px;margin-left:6px}

@@ -1,0 +1,27 @@
+/* Classes page: sky-blue accent, a card per class, and a detail page with the grade split and final calculator. */
+.cl-page{--c:#38BDF8;width:100%;max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.cl-page small{font:11px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cl-sub,.cl-mut{color:var(--muted);font-size:14px}.cl-sub{margin-top:-8px}
+.cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.cl-card{--c:#38BDF8;text-align:left;display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:16px;background:var(--tile);color:var(--ink);cursor:pointer;
+  border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));box-shadow:0 0 18px color-mix(in srgb,var(--c) 12%,transparent)}
+.cl-card:hover{border-color:var(--c)}
+.cl-big{font:400 44px var(--f-display);color:var(--c);line-height:1.1}
+.cl-bar{display:block;height:8px;border-radius:9px;background:var(--tile-2);overflow:hidden}.cl-bar i{display:block;height:100%;background:var(--c)}.cl-bar.sm{height:6px;width:90px}
+.cl-foot{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px;margin-top:6px}.cl-foot em{font-style:normal;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);border-radius:99px;padding:1px 9px}
+.cl-new{border-style:dashed;align-items:center;justify-content:center;color:var(--muted);cursor:default}
+.cl-new button,.cl-new form button{background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;padding:6px}.cl-new .cl-imp{color:var(--muted);font-size:13px}
+.cl-new form{display:flex;gap:6px;width:100%}.cl-new input{flex:1;min-width:0}
+.cl-page input,.cl-page select{background:var(--tile-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--ink);font:inherit;min-width:0}
+.cl-page form button[type=submit],.cl-page .pri{background:var(--accent);color:var(--accent-ink);border:0;border-radius:99px;padding:8px 16px;font-weight:600;cursor:pointer}
+.cl-quick>div,.cl-add2{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.cl-quick input[name=n],.cl-add2 input[name=n]{flex:1;min-width:140px}
+.cl-head{display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap}
+.cl-two{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}@media(max-width:800px){.cl-two{grid-template-columns:1fr}}
+.cl-t{border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));box-shadow:0 0 18px color-mix(in srgb,var(--c) 12%,transparent)}
+.cl-r,.cl-up{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.cl-up input{width:80px;flex:none}.cl-up>span{flex:1;min-width:0}.cl-r small{text-transform:none;letter-spacing:0;font-family:inherit}
+.cl-sc{display:flex;align-items:center;gap:8px}.cl-sc button,.cl-er button{background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer}
+.cl-what{display:flex;gap:10px;align-items:center;margin-top:10px}.cl-what input{flex:1}
+.cl-ed{display:flex;flex-direction:column;gap:8px}.cl-er{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cl-er input[name=nm]{flex:1;min-width:120px}.cl-er input[name=w]{width:68px}
+.cl-edb{display:flex;justify-content:space-between}.cl-edb button:not(.pri){background:none;border:0;color:var(--accent);cursor:pointer}
+.cl-up .ti{display:inline-flex;width:18px;height:18px;vertical-align:-3px;color:var(--tc)}.cl-up .ti svg{width:100%;height:100%}
