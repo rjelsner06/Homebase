@@ -55,7 +55,7 @@ const Deadlines = (() => {
       ${big.length ? `<div class="dl-bigs">${big.map(r => card(r, t)).join("")}</div>` : ""}
       <div class="dl-list">${group("Late", late, t, "bad") + group("This week", wk, t) + group("Later", later, t) || `<div class="dl-empty">${all.length ? "Nothing here." : "Nothing due. Add one above."}</div>`}</div></div>`;
   }
-  const host = () => { const h = $("#trk"); return h && typeof page !== "undefined" && page === "trk" && h.querySelector(".dl-page") ? h : null; };
+  const host = () => { const h = $("#trk"), d = h && h.querySelector(".dl-page, .fc-over"); return d && typeof page !== "undefined" && page === "trk" ? (d.classList.contains("dl-page") ? d.parentElement : h) : null; };
   document.addEventListener("submit", e => {
     const f = e.target.closest("[data-dladd]"); if (!f) return; e.preventDefault();
     const inp = f.querySelector("input"), p = parse(inp.value); if (!p.title) return;
@@ -65,14 +65,14 @@ const Deadlines = (() => {
   });
   document.addEventListener("click", e => {
     const h = host(); if (!h || !h.contains(e.target)) return;
-    const f = e.target.closest("[data-dlf]"); if (f){ st.f = f.dataset.dlf; render(h); }
+    const f = e.target.closest("[data-dlf]"); if (f && h.querySelector(".dl-page")){ st.f = f.dataset.dlf; render(h); }
   });
   document.addEventListener("change", e => {
     const c = e.target.closest("[data-dldone]"); if (!c || !host()) return;
-    const id = c.dataset.dldone, el = c.closest(".dl-r,.dl-big"); st.hiding.add(id); el.classList.add("bye");
+    const id = c.dataset.dldone, el = c.closest(".dl-r,.dl-big,.fc-hero,.fc-bd"); st.hiding.add(id); el.classList.add("bye");
     setTimeout(() => { st.hiding.delete(id); Store.update(id, {completed:true}); toast("Done. Kept in To-do for 24 hours.", () => Store.update(id, {completed:false})); }, 380);
   });
   document.addEventListener("click", e => { if (e.target.closest(".dl-cb")) e.stopPropagation(); }, true);
-  Store.subscribe(() => { const h = host(); if (h && !h.contains(document.activeElement)) render(h); });
-  return {render};
+  Store.subscribe(() => { const h = host(); if (h && h.querySelector(".dl-page") && !h.contains(document.activeElement)) render(h); });
+  return {render, open, BIG, diff, days, row, card};
 })();

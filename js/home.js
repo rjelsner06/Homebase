@@ -820,6 +820,7 @@ function route(){
   $$("[data-pagebox]").forEach(el => el.hidden = el.dataset.pagebox !== page);
   if (page !== "trk") document.body.style.removeProperty("--pc");
   if (page === "trk" && ready) Trends.render();
+  if (typeof Focus !== "undefined") Focus.paintTabs();
   if (page === "cal"){ const t = $("#t-cal"), h = $("#cal-host"); if (t && h && t.parentElement !== h) h.appendChild(t); }
   Sections.markCurrent(page === "sec" ? decodeURIComponent(sub) : page); closeMore();
   if (ready) renderAll();
