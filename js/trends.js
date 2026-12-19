@@ -196,6 +196,7 @@ const Trends = (() => {
     const a = document.activeElement; if (a && host.contains(a) && a.closest(".tr-log,.tr-addf") && a.matches("input,select")) return;
     const id = trkId, m = M[id], soon = SOON[id];
     if (id === "track") return renderTrack(host);
+    if (id === "money" && typeof Money !== "undefined") return Money.render(host);
     if (id === "review" && typeof Review !== "undefined") return Review.render(host);
     if (id === "classes" && typeof Classes !== "undefined") return Classes.render(host);
     if (id === "career" && typeof Career !== "undefined") return Career.render(host);
