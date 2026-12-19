@@ -156,5 +156,5 @@ const Classes = (() => {
   });
   const sub = () => { const h = page$(); if (h && typeof page !== "undefined" && page === "trk" && !h.contains(document.activeElement && document.activeElement.closest("input,select") ? document.activeElement : null)) render(h); };
   GradeStore.subscribe(sub); Store.subscribe(sub);
-  return {render};
+  return {render, courses};
 })();
