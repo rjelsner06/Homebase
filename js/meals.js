@@ -466,5 +466,5 @@ Meal: "${text}"`;
   }
   const FLD = {kcal:"mealOk", vit:"vitOk", micro:"microOk"};
   const goalMet = (s, kind = "kcal") => { const o = (Daily.day(s) || {})[FLD[kind]]; return o === true || o === false ? o : metAuto(s, kind); };
-  return {goalMet, FLD, render: () => { ensureSubs(); syncCustom(); render(); refine(); warmUp(); }, parseBuiltIn, dayTotals, KEYS};
+  return {goalOf, goalMet, FLD, render: () => { ensureSubs(); syncCustom(); render(); refine(); warmUp(); }, parseBuiltIn, dayTotals, KEYS};
 })();
