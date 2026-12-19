@@ -32,7 +32,7 @@ const LiftDB = (() => {
 window.HB_LIFTS = {db:LiftDB, downloads:{async save({filename, data}){ downloadText(filename, data, /\.json$/i.test(filename) ? "application/json" : "text/csv"); }}};
 const LIFT_BRIDGE = `window.claude={use:function(n){var B=parent.HB_LIFTS;if(!B)return Promise.reject(new Error("no host"));if(n==="db")return Promise.resolve(B.db);if(n==="downloads")return Promise.resolve(B.downloads);return Promise.reject(Object.assign(new Error("unavailable"),{code:"unavailable"}));}};`;
 function liftDoc(){
-  return `<!doctype html><html lang="en" data-theme="${currentTheme()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Lifts</title><script>${LIFT_BRIDGE}<\/script><\/head><body>${$("#tpl-lifts").innerHTML}<\/body><\/html>`;
+  return `<!doctype html><html lang="en" data-theme="${document.documentElement.classList.contains("hb-light") ? "light" : currentTheme()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Lifts</title><script>${LIFT_BRIDGE}<\/script><\/head><body>${$("#tpl-lifts").innerHTML}<\/body><\/html>`;
 }
 /* Apps/lifts.html is fetched once at startup and kept in a <template id="tpl-lifts">, exactly as when it lived inside
    index.html. (fetch works on Live Server and GitHub Pages; it does not work if index.html is opened as a plain file.) */
