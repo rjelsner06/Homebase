@@ -8,7 +8,7 @@
 "use strict";
 const GradeStore = DocStore("homebase.grades.v1", "grade");
 const Classes = (() => {
-  const st = {cls:null, edit:false, add:false};
+  const st = {cls:null, edit:false, add:false, oldOpen:false};
   const GT = ["Homework","Quiz","Exam","Lab","Project","Reading"];   // item types that can be graded
   const DEF_CATS = () => [
     {id:"hw", name:"Homework", weight:20, types:["Homework"]}, {id:"qz", name:"Quizzes", weight:10, types:["Quiz"]},
@@ -22,11 +22,14 @@ const Classes = (() => {
   const catsOf = c => (cfgOf(c) || {}).cats || DEF_CATS();
   const items = c => Store.all().filter(r => r.course === c && GT.includes(r.type));
   const scoreOf = id => { const d = GradeStore.get("s:" + id); return d && d.k === "score" ? d : null; };
-  function courses(){
+  const isOld = c => !!(cfgOf(c) || {}).old;
+  function allCourses(){
     const set = new Set(all().filter(o => o.k === "class" && !o.hidden).map(o => o.course));
     for (const r of Store.all()) if (r.course && ["Homework","Exam","Quiz"].includes(r.type) && !(cfgOf(r.course) || {}).hidden) set.add(r.course);
     return [...set].sort();
   }
+  const courses = () => allCourses().filter(c => !isOld(c));
+  const oldCourses = () => allCourses().filter(isOld);
   /* which category does an item belong to: "final" in the title -> the final category, else the first one that takes its type */
   function catFor(it, cats){
     const f = cats.find(x => x.final), n = cats.filter(x => !x.final && (x.types || []).includes(it.type));
@@ -71,11 +74,13 @@ const Classes = (() => {
       return `<button type="button" class="cl-card" data-clo="${esc(c)}" style="--c:${colorOf(c)}"><small>${esc(c)}</small>
         <b class="cl-big">${p == null ? "—" : fmt(p) + "%"}</b><span class="cl-bar"><i style="width:${p == null ? 0 : Math.min(100, p)}%"></i></span>
         <span class="cl-foot"><span>${up ? "Next: " + esc(up.title) + " · " + esc(up.date.slice(5)) : "Nothing due"}</span>${p == null ? "" : `<em>${letter(p)}</em>`}</span></button>`; }).join("");
-    const opts = L.map(c => `<option>${esc(c)}</option>`).join("");
+    const opts = L.map(c => `<option>${esc(c)}</option>`).join(""), O = oldCourses();
+    const oldHTML = O.length ? `<details class="cl-old"${st.oldOpen ? " open" : ""}><summary>Old classes <small>${O.length}</small></summary><div class="cl-grid">${O.map(c => { const p = calc(c).overall;
+      return `<div class="cl-card cl-oc" style="--c:${colorOf(c)}"><button type="button" class="cl-ocb" data-clo="${esc(c)}"><small>${esc(c)}</small><b class="cl-big">${p == null ? "—" : fmt(p) + "%"}</b>${p == null ? "" : `<em>${letter(p)}</em>`}</button><button type="button" class="cl-mv" data-clold="${esc(c)}" data-v="0">Move back</button></div>`; }).join("")}</div></details>` : "";
     host.innerHTML = `<div class="cl-page"><h2 class="tr-h">Your <em>classes</em></h2><div class="cl-sub">${L.length} class${L.length === 1 ? "" : "es"}${gp.length ? " · average " + fmt(gp.reduce((a, b) => a + b, 0) / gp.length) + "%" : ""}</div>
       <div class="cl-grid">${cards}<div class="cl-card cl-new">${st.add ? `<form data-clnew><input name="n" placeholder="Class name, e.g. ECE 20100" maxlength="40" required autofocus><button type="submit">Add</button></form>` : `<button type="button" data-clnewb>＋ Add class</button>`}
         <button type="button" class="cl-imp" data-climp>Import syllabus</button></div></div>
-      ${L.length ? `<form class="tile cl-quick" data-clq><small>QUICK LOG A SCORE</small><div><select name="c" aria-label="Class">${opts}</select><input name="n" placeholder="Assignment (HW 6)" aria-label="Assignment" required><input name="s" placeholder="18/20" size="7" aria-label="Score" required><button type="submit">Log</button></div></form>` : `<p class="note">Add a class or import a schedule. Classes from imported schedules show up here by themselves.</p>`}</div>`;
+      ${L.length ? `<form class="tile cl-quick" data-clq><small>QUICK LOG A SCORE</small><div><select name="c" aria-label="Class">${opts}</select><input name="n" placeholder="Assignment (HW 6)" aria-label="Assignment" required><input name="s" placeholder="18/20" size="7" aria-label="Score" required><button type="submit">Log</button></div></form>` : `<p class="note">Add a class or import a schedule. Classes from imported schedules show up here by themselves.</p>`}${oldHTML}</div>`;
     if (st.add){ const i = host.querySelector("[data-clnew] input"); if (i) i.focus(); }
   }
 
@@ -98,7 +103,7 @@ const Classes = (() => {
         <label><input type="checkbox" name="fi"${k.final ? " checked" : ""}> final</label><button type="button" data-clrm="${esc(k.id)}" aria-label="Remove">×</button></div>`).join("")}
       <div class="cl-edb"><button type="button" data-cladd>＋ Part</button><button type="submit" class="pri">Save</button></div></form>` : "";
     host.innerHTML = `<div class="cl-page" style="--c:${col}"><a class="btn small tr-back" href="#classes" data-clback>← Classes</a>
-      <div class="cl-head"><div><small>${esc(c)}</small><h2 class="tr-h">${esc(c)}</h2></div><span><button type="button" class="btn small" data-cledit>${st.edit ? "Close" : "Edit grade split"}</button> <button type="button" class="btn small" data-climp>Import syllabus</button></span></div>${editor}
+      <div class="cl-head"><div><small>${esc(c)}</small><h2 class="tr-h">${esc(c)}</h2></div><span><button type="button" class="btn small" data-clold="${esc(c)}" data-v="${isOld(c) ? 0 : 1}">${isOld(c) ? "Move back to classes" : "Move to old classes"}</button> <button type="button" class="btn small" data-cledit>${st.edit ? "Close" : "Edit grade split"}</button> <button type="button" class="btn small" data-climp>Import syllabus</button></span></div>${editor}
       <div class="cl-two"><div class="tile cl-t" style="--c:${col}"><small>GRADED SO FAR</small><div class="cl-big">${p == null ? "—" : fmt(p) + "%"}</div><div class="cl-mut">${p == null ? "No scores yet" : letter(p) + " range · " + Math.round(R.counted) + "% of the grade counted"}</div>${brk}</div>
       <div class="tile cl-t" style="--c:#FB923C"><small>WHAT DO I NEED ON THE FINAL?</small>${calcHTML}</div></div>
       <div class="tile cl-t" style="--c:${col}"><small>UPCOMING</small>${upHTML}
@@ -123,6 +128,8 @@ const Classes = (() => {
     const h = page$(); if (!h || !h.contains(e.target)) return; const t = e.target, B = s => t.closest(s);
     let b;
     if ((b = B("[data-clo]"))){ st.cls = b.dataset.clo; st.edit = false; redo(); }
+    else if ((b = B("[data-clold]"))){ const c = b.dataset.clold, v = b.dataset.v === "1"; ensureClass(c); const d = GradeStore.get("c:" + c);
+      GradeStore.put("c:" + c, {...d, old:v}); if (v) st.oldOpen = true; if (st.cls) st.cls = null; toast(v ? c + " moved to Old classes." : c + " moved back to classes.", () => GradeStore.put("c:" + c, {...d, old:!v})); }
     else if (B("[data-clback]")){ e.preventDefault(); st.cls = null; redo(); }
     else if (B("[data-clnewb]")){ st.add = true; redo(); }
     else if (B("[data-climp]")){ const i = $("#btn-import-top"); if (i) i.click(); else toast("Open Import schedule from the Calendar page."); }

@@ -97,6 +97,7 @@
 .dl-wring:active,.dl-wotg:active{transform:scale(.96)}
 .dl-wside{min-width:0;flex:1}
 .dl-wbtns{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.dl-wside .dl-sub{margin-top:10px}
 .dl-wset{display:flex;flex-direction:column;gap:10px}
 .dl-wset label{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14px}
 .dl-wset input{width:90px}
