@@ -184,7 +184,7 @@ const Trends = (() => {
         cards.push(gridCard("h:" + h.id, h.name, color, s => { const v = (Daily.day(s).habits || {})[h.id]; return h.step ? (Number(v) || (v === true ? goal : 0)) >= goal : !!v; }, "h:" + h.id, "tap a box to fix a day")); return; }
       const m = {name:h.name, color, unit:h.step ? "min" : "days", agg:"sum", val:d => { const v = d.habits && d.habits[h.id]; return h.step ? (Number(v) || 0) : (v ? 1 : 0); }};
       const pts = series(m, range), tot = pts.reduce((a, p) => a + (p.v || 0), 0);
-      cards.push(miniCard("habit-" + h.id, m, pts, h.step ? tot + " min total" : tot + " of " + range + " days", "habit", "#today").replace(/<\/a>$/, `<span class="tr-vw"><button type="button" data-lfpick="h:${esc(h.id)}">Edit</button><button type="button" data-vw="h:${esc(h.id)}|grid">Boxes</button></span></a>`));
+      cards.push(miniCard("habit-" + h.id, m, pts, h.step ? tot + " min total" : tot + " of " + range + " days", "habit", "#habit-" + h.id).replace(/<\/a>$/, `<span class="tr-vw"><button type="button" data-lfpick="h:${esc(h.id)}">Edit</button><button type="button" data-vw="h:${esc(h.id)}|grid">Boxes</button></span></a>`));
     });
     cards.push(addTrackerForm());
     host.innerHTML = `<div class="tr-top"><h2 class="tr-h">Track <em>everything</em></h2><div class="seg" role="group" aria-label="Range">${[7, 30, 90].map(n => `<button type="button" data-trr="${n}" aria-pressed="${n === range}">${n} days</button>`).join("")}</div></div>${logPanel()}<div class="tr-grid">${cards.join("")}</div>`;
@@ -194,7 +194,9 @@ const Trends = (() => {
     ensureSubs();
     const host = $("#trk"); if (!host || typeof page === "undefined" || page !== "trk") return;
     const a = document.activeElement; if (a && host.contains(a) && a.closest(".tr-log,.tr-addf") && a.matches("input,select")) return;
-    const id = trkId, m = M[id], soon = SOON[id];
+    const id = trkId, soon = SOON[id]; let m = M[id];
+    if (!m && id.startsWith("habit-")){ const hs = Daily.habits(), hi = hs.findIndex(x => x.id === id.slice(6)); if (hi >= 0){ const h = hs[hi];
+      m = {name:h.name, color:h.color || "#A3E635", unit:h.step ? "min" : "days", agg:"sum", val:d => { const v = d.habits && d.habits[h.id]; const n = h.step ? (Number(v) || 0) : (v ? 1 : 0); return n || null; }}; } }
     if (id === "track") return renderTrack(host);
     if (id === "weight" && typeof Weight !== "undefined") return Weight.render(host);
     if (id === "study" && typeof Study !== "undefined") return Study.render(host);
