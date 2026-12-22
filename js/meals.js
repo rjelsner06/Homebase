@@ -101,7 +101,7 @@ Meal: "${text}"`;
 
   /* ---------------- page state ---------------- */
   const defMeal = () => { const h = new Date().getHours(); return h < 11 ? "breakfast" : h < 15 ? "lunch" : h < 21 ? "dinner" : "snack"; };
-  const S = {date:null, meal:defMeal(), tab:"micro", text:"", draft:null, busy:false, msg:"", editId:null, saveFor:null, test:"", ctl:null, goalEdit:null, closed:{}, hopen:{}, cmp:[], fq:"", fsort:"az", foodEdit:null};
+  const S = {date:null, meal:defMeal(), tab:"micro", text:"", draft:null, busy:false, msg:"", editId:null, saveFor:null, test:"", ctl:null, goalEdit:null, open:{}, moreOpen:false, hopen:{}, cmp:[], fq:"", fsort:"az", foodEdit:null};
   const host = () => $("#meals");
   const dayName = s => s === todayS() ? "Today" : s === addDays(todayS(), -1) ? "Yesterday" : parseYmd(s).toLocaleDateString(undefined, {weekday:"long", month:"short", day:"numeric"});
 
@@ -115,12 +115,12 @@ Meal: "${text}"`;
   const mac = n => ({p:Math.round(+n.p || 0), c:Math.round(+n.c || 0), f:Math.round(+n.f || 0)});
   function mealRowsHTML(list){
     return MEALS.map(([k, n]) => {
-      const l = list.filter(e => e.meal === k), t = sum(l), open = !S.closed[k];
+      const l = list.filter(e => e.meal === k), t = sum(l), open = !!S.open[k];
       return `<div class="ml-meal"><div class="ml-mh"><button type="button" class="ml-mt" data-ml="mealtog" data-v="${k}" aria-expanded="${open}"><i>${open ? "▾" : "▸"}</i><b>${n}</b>${l.length ? "" : `<small>nothing yet</small>`}</button>
         <span class="ml-mk">${l.length ? Math.round(t.k) : ""}</span><button type="button" class="ml-plus" data-ml="meal" data-v="${k}" title="Add to ${n}" aria-label="Add food to ${n}">+</button>
         ${l.length ? (S.saveFor === k ? "" : `<button type="button" class="linkb" data-ml="save" data-v="${k}">Save as meal</button>`) : ""}</div>
         ${S.saveFor === k ? `<form data-ml-form="save" class="ml-sf"><input data-mlsn placeholder="Name this meal" value="${esc(S.saveName || "")}" aria-label="Meal name"><button class="btn small primary" type="submit">Save</button><button type="button" class="btn small ghost" data-ml="savex">Cancel</button></form>` : ""}
-        ${open && l.length ? `<ul class="ml-list">${l.map(entryHTML).join("")}</ul>` : ""}</div>`;
+        ${open && l.length ? `<ul class="ml-list">${l.map(e => entryHTML(e)).join("")}</ul>` : ""}</div>`;
     }).join("");
   }
   function summaryHTML(t, g, list){
@@ -139,7 +139,7 @@ Meal: "${text}"`;
       <input class="ml-nm" data-mlr="name" value="${esc(r.name)}" aria-label="Food name" placeholder="food">
       <span class="ml-qu"><input type="number" step="any" min="0" inputmode="decimal" data-mlr="qty" value="${r.qty}" aria-label="Amount">${unitSel(r.unit, 'data-mlr="unit"')}</span>
       <span class="ml-nn">${MAINK.map(([k, l]) => `<label>${l}<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${r.nut[k]}" aria-label="${l}"></label>`).join("")}</span>
-      <details class="ml-more"><summary>More</summary><div class="ml-mg">${NUT.slice(4).map(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${r.nut[k]}"></label>`).join("")}</div></details>
+      <details class="ml-more"${S.moreOpen ? " open" : ""}><summary>More</summary><div class="ml-mg">${NUT.slice(4).map(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${r.nut[k]}"></label>`).join("")}</div></details>
       <button type="button" class="dl-x" data-ml="rowx" data-i="${i}" aria-label="Remove">×</button>
       ${r.unknown ? `<small class="ml-hint bad">I don't know this food yet. Type its numbers above (for the amount shown), then tap "Save as my food" and I'll remember it.</small>` : ""}
       ${(r.warn || []).map(w => `<small class="ml-hint">⚠ ${esc(w)}</small>`).join("")}
@@ -413,7 +413,7 @@ Meal: "${text}"`;
       case "today": S.date = todayS(); break;
       case "goto": S.date = b.dataset.d; S.draft = null; S.editId = null; document.scrollingElement.scrollTop = 0; break;
       case "goaledit": S.goalEdit = v; break;
-      case "mealtog": S.closed[v] = !S.closed[v]; break;
+      case "mealtog": S.open[v] = !S.open[v]; break;
       case "hopen": S.hopen[b.dataset.d] = !S.hopen[b.dataset.d]; break;
       case "hedit": case "hdel": { const d = b.dataset.d, list = entries(d), x = list.find(q => q.id === b.dataset.id); if (!x) return;
         if (k === "hdel"){ putEntries(d, list.filter(q => q.id !== x.id)); render(true); toast(`Removed ${x.name}`, () => { putEntries(d, [...entries(d), x]); render(true); }); return; }
@@ -472,20 +472,22 @@ Meal: "${text}"`;
     if (t.dataset.mlCmp){ const d = t.dataset.mlCmp; S.cmp = t.checked ? [...S.cmp.filter(x => x !== d), d].slice(-3) : S.cmp.filter(x => x !== d); render(true); return; }
     if (t.dataset.mlc){ const c = cfg(); MealCfg.put("cfg", {...c, [t.dataset.mlc]:t.type === "checkbox" ? t.checked : t.value.trim() || c.model}); render(true); }
   });
+  document.addEventListener("toggle", e => { const t = e.target; if (t.classList && t.classList.contains("ml-more") && host() && host().contains(t)) S.moreOpen = t.open; }, true);
   document.addEventListener("input", e => { const t = e.target;
     if (t.matches && t.matches("[data-mlfq]") && host() && host().contains(t)){ S.fq = t.value; render(true); const i = host().querySelector("[data-mlfq]"); if (i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; } if (t.matches && t.matches("[data-mlt]")) S.text = t.value; if (t.dataset && t.dataset.mlsn !== undefined) S.saveName = t.value;
     if (t.dataset && t.dataset.mlr && t.dataset.mlr.startsWith("n:") && S.draft){ const r = S.draft.rows[+t.closest("[data-i]").dataset.i]; r.nut[t.dataset.mlr.slice(2)] = Math.max(0, parseFloat(t.value) || 0); r.edited = true; r.pinned = true; refreshTotal(); } });
   document.addEventListener("focusout", e => { const t = e.target; if (t && t.dataset && t.dataset.mlg && S.goalEdit) setTimeout(() => { const a = document.activeElement; if (a && a.dataset && a.dataset.mlg) return; S.goalEdit = null; render(true); }, 150); });
   let subbed = false;
   function ensureSubs(){ if (subbed) return; subbed = true; for (const St of [MealDays, MealSaved, MealCfg, MealFoods]) St.subscribe(() => { syncCustom(); render(); refine(); }); }
-  /* Tracker boxes: a day "lights up" when the calorie goal is hit (kcal), every priority vitamin is at its goal (vit),
-     or every priority vitamin + mineral is (micro; sodium is a limit, not a target, so it is skipped; "Extended" nutrients are never counted).
+  /* Tracker boxes: a day "lights up" when the calorie goal is hit (kcal), 80% of the priority vitamins are at their goal (vit),
+     or 80% of the priority vitamins + minerals are (micro; sodium is a limit, not a target, so it is skipped; "Extended" nutrients are never counted).
      Tapping a box in Track sets a manual override stored on the day (mealOk / vitOk / microOk) so a day can be fixed by hand. */
   const GRP = {kcal:null, vit:["vit"], micro:["vit", "min"]};
   function metAuto(s, kind){
     const t = dayTotals(s); if (kind === "kcal") return cfg().kcal > 0 && t.k >= cfg().kcal;
     const ks = NUT.filter(n => GRP[kind].includes(n[4]) && n[0] !== "na").map(n => n[0]);
-    return ks.every(k => goalOf(k) > 0 && t[k] >= goalOf(k));
+    const hit = ks.filter(k => goalOf(k) > 0 && t[k] >= goalOf(k)).length;   // counts as met once 80% of the main nutrients reach their goal
+    return ks.length > 0 && hit >= Math.ceil(0.8 * ks.length);
   }
   const FLD = {kcal:"mealOk", vit:"vitOk", micro:"microOk"};
   const goalMet = (s, kind = "kcal") => { const o = (Daily.day(s) || {})[FLD[kind]]; return o === true || o === false ? o : metAuto(s, kind); };

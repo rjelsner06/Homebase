@@ -172,7 +172,7 @@ const Trends = (() => {
       let card = miniCard(id, m, pts, big, n + " of " + range + " days");
       if (dfn) card = card.replace(/<\/a>$/, `<span class="tr-vw" onclick="event.stopPropagation()"><button type="button" data-lfpick="${id === "water" ? "water" : id}">Edit</button><button type="button" data-vw="${id}|grid">Boxes</button></span></a>`);
       cards.push(card); });
-    if (typeof Meals !== "undefined") for (const [id, nm, col, kind, sub] of [["vit", "Vitamins", "#F59E0B", "vit", "all priority vitamins reached"], ["micro", "Micronutrients", "#34D399", "micro", "all priority vitamins + minerals reached"]]){
+    if (typeof Meals !== "undefined") for (const [id, nm, col, kind, sub] of [["vit", "Vitamins", "#F59E0B", "vit", "80% of main vitamins reached"], ["micro", "Micronutrients", "#34D399", "micro", "80% of main vitamins + minerals reached"]]){
       viewNow = () => "grid"; cards.push(gridCard(id, nm, col, s => Meals.goalMet(s, kind), id, sub)); }
     const HC = ["#A3E635", "#FACC15", "#22D3EE", "#C084FC", "#FB7185", "#34D399", "#F59E0B", "#60A5FA"];
     const wm = {name:"Workouts", color:"#F87171"};
