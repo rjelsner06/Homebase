@@ -146,3 +146,7 @@
 .dl-wpre .dl-ghost{padding:6px 10px;font-size:13px}
 .dl-wcust{flex-wrap:nowrap}
 .dl-wcust input{min-width:0;flex:1;width:90px;padding:8px 10px;border-radius:10px;border:1px solid var(--line,rgba(128,128,128,.35));background:transparent;color:inherit;font:inherit}
+.dl-daybar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dl-dayl{flex:1;min-width:120px;text-align:center;font-size:16px;color:var(--fg,inherit)}
+.dl-dayl small{display:block;color:var(--mut);font-size:12px}
+.dl-daynote{margin:6px 0 0;text-align:center}

@@ -25,3 +25,5 @@
 .rl-goal{border:0;background:none;color:inherit;cursor:pointer;padding:0;font:inherit}
 .rl-days{display:flex;gap:4px;margin-top:8px}.rl-days i{width:16px;height:16px;border-radius:4px;background:var(--line)}.rl-days i.on{background:var(--g)}
 .rl-rf{display:flex;justify-content:space-between;align-items:center;padding:6px 0}.rl-rf+.rl-q{margin-left:0}
+.rl-when{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;font-size:13px;color:var(--mut)}
+.rl-when select,.rl-when input{background:var(--card2,transparent);color:inherit;border:1px solid var(--line,#444);border-radius:8px;padding:5px 8px;font:inherit}

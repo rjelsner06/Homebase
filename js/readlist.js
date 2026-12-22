@@ -7,7 +7,9 @@ const ReadList = (() => {
   const Books = DocStore("homebase.readlist.books.v1", "book");
   const ReadLog = DocStore("homebase.readlist.log.v1", "readlog");
   const ReadCfg = DocStore("homebase.readlist.cfg.v1", "readcfg");
-  const st = {tab:"to", open:null, rate:null};
+  const st = {tab:"to", open:null, rate:null, when:"", date:""};   // when: "" = today, "pick" = a chosen date, "none" = no date (never counts toward the streak)
+  /* Which day new pages count for: a "YYYY-MM-DD", null (no date), or undefined (asked for a date but none picked yet). */
+  const logDate = () => st.when === "none" ? null : st.when === "pick" ? (st.date || undefined) : todayS();
   const books = () => Books.all().map(o => ({id:o.id, ...o.d}));
   const goal = () => (ReadCfg.get("goal") || {}).n || 12;
   const pct = b => b.pages ? Math.max(0, Math.min(100, Math.round(100 * (b.page || 0) / b.pages))) : 0;
@@ -16,9 +18,10 @@ const ReadList = (() => {
   const cover = (b, s) => `<span class="rl-cv ${s || ""}" style="background:${tint(b.title)}"></span>`;
   function addPages(id, n){
     const b = Books.get(id); if (!b) return;
+    const d = logDate(); if (d === undefined){ toast("Pick a date first, or choose No date."); return; }
     const page = Math.max(0, b.pages ? Math.min(b.pages, (b.page || 0) + n) : (b.page || 0) + n), gained = page - (b.page || 0);
     Books.put(id, {...b, page});
-    if (gained > 0){ const d = todayS(), l = ReadLog.get(d) || {pages:0}; ReadLog.put(d, {pages:l.pages + gained}); }
+    if (gained > 0 && d){ const l = ReadLog.get(d) || {pages:0}; ReadLog.put(d, {pages:l.pages + gained}); }
   }
   function streak(){
     let n = 0; const d = new Date(); if (!ReadLog.get(ymd(d))) d.setDate(d.getDate() - 1);   // today not logged yet doesn't break it
@@ -56,7 +59,7 @@ const ReadList = (() => {
     host.innerHTML = `<div class="rl-page"><div class="tr-top"><div><h2 class="tr-h">Reading <em>list</em></h2><div class="note">Type a title, press Enter. Add the author after a dash: Dune - Frank Herbert.</div></div>
       <form class="rl-add" data-rladd autocomplete="off"><input maxlength="120" placeholder="+ Add a book" aria-label="Add a book"><button class="btn small primary" type="submit">Add</button></form></div>
       <div class="rl-grid"><div class="rl-col">
-        <div class="tile"><h2 class="rl-h">Now reading</h2>${reading.length ? reading.map((b, i) => nowCard(b, i === 0)).join("") : `<p class="note">Nothing in progress. Tap Start on a book below.</p>`}</div>
+        <div class="tile"><h2 class="rl-h">Now reading</h2><div class="rl-when"><label>Pages and finishes count for <select data-rlwhen aria-label="Which day pages count for"><option value=""${st.when === "" ? " selected" : ""}>Today</option><option value="pick"${st.when === "pick" ? " selected" : ""}>A date I pick</option><option value="none"${st.when === "none" ? " selected" : ""}>No date (not in streak)</option></select></label>${st.when === "pick" ? `<input type="date" data-rldate value="${esc(st.date)}" max="${todayS()}" aria-label="Date read">` : ""}</div>${reading.length ? reading.map((b, i) => nowCard(b, i === 0)).join("") : `<p class="note">Nothing in progress. Tap Start on a book below.</p>`}</div>
         <div class="tile"><div class="rl-tabs" role="group" aria-label="List">${[["to", "To read", to.length], ["done", "Finished", done.length], ["all", "All", to.length + done.length]].map(([k, n2, c]) => `<button type="button" class="btn small${st.tab === k ? " on" : ""}" data-rlt="${k}" aria-pressed="${st.tab === k}">${n2} ${c}</button>`).join("")}</div>
           ${shown.length ? shown.map(row).join("") : `<p class="note">${st.tab === "done" ? "No finished books yet." : "Nothing here. Add a book above."}</p>`}</div></div>
       <div class="rl-col"><div class="tile"><h2 class="rl-h">This year</h2><div class="rl-big"><div><b>${doneYr.length}</b><span class="note"><button type="button" class="rl-goal" data-rlg title="Change yearly goal">of ${g} books ✎</button></span></div><div><b>${pg.toLocaleString()}</b><span class="note">pages</span></div></div>
@@ -70,7 +73,10 @@ const ReadList = (() => {
     const h = mine(e); if (!h) return; const T = e.target, c = s => T.closest(s);
     let m;
     if ((m = c("[data-rlp]"))){ const [id, n] = m.dataset.rlp.split(","); addPages(id, +n); }
-    else if ((m = c("[data-rlfin]"))){ const b = Books.get(m.dataset.rlfin); if (b){ Books.put(m.dataset.rlfin, {...b, status:"done", finished:Date.now(), page:b.pages || b.page || 0}); st.tab = "done"; st.open = m.dataset.rlfin; toast("Finished! Tap the stars to rate it."); } }
+    else if ((m = c("[data-rlfin]"))){ const b = Books.get(m.dataset.rlfin); if (b){ const d = logDate(); if (d === undefined){ toast("Pick a date first, or choose No date."); return; }
+        const fin = b.pages || b.page || 0, gained = Math.max(0, fin - (b.page || 0));
+        if (d && gained){ const l = ReadLog.get(d) || {pages:0}; ReadLog.put(d, {pages:l.pages + gained}); }
+        Books.put(m.dataset.rlfin, {...b, status:"done", finished:d ? parseYmd(d).getTime() + 43200000 : Date.now(), page:fin}); st.tab = "done"; st.open = m.dataset.rlfin; toast("Finished! Tap the stars to rate it."); } }
     else if ((m = c("[data-rlst]"))){ const b = Books.get(m.dataset.rlst); if (b) Books.put(m.dataset.rlst, {...b, status:"reading", started:Date.now(), page:b.page || 0}); }
     else if ((m = c("[data-rlre]"))){ const b = Books.get(m.dataset.rlre); if (b) Books.put(m.dataset.rlre, {...b, status:"reading", started:Date.now(), page:0, finished:null}); }
     else if ((m = c("[data-rls]"))){ const [id, n] = m.dataset.rls.split(","), b = Books.get(id); if (b) Books.put(id, {...b, rating:b.rating === +n ? 0 : +n}); e.stopPropagation(); }
@@ -89,6 +95,8 @@ const ReadList = (() => {
     } else { const id = f.dataset.rlset, b = Books.get(id); if (b) addPages(id, Math.max(0, +v - (b.page || 0))); if (b && +v < (b.page || 0)) Books.put(id, {...Books.get(id), page:+v}); }
   });
   document.addEventListener("change", e => {
+    const w = e.target.closest && e.target.closest("[data-rlwhen],[data-rldate]");
+    if (w && mine(e)){ if (w.matches("[data-rlwhen]")) st.when = w.value; else st.date = w.value; redraw(); return; }
     const h = mine(e), i = e.target.closest && e.target.closest("[data-rlf]"); if (!h || !i) return;
     const [k, id] = i.dataset.rlf.split(","), b = Books.get(id); if (b) Books.put(id, {...b, [k]:k === "pages" ? Math.max(0, +i.value || 0) : i.value.trim()});
   });

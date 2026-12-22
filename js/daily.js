@@ -60,6 +60,11 @@ const Daily = (() => {
     }
     return n;
   }
+  /* The day the Today page is showing: null = the real today. Days are always plain calendar days,
+     12am to 12am, never moved by sleep times; the arrow only lets you look back and add data. */
+  let viewD = null;
+  const cur = () => viewD || todayS();
+  const dayWord = s => s === todayS() ? "Today" : s === addDays(todayS(), -1) ? "Yesterday" : DAYN[wd(s)].slice(0, 3) + " " + s.slice(5).replace("-", "/");
   const habitDue = (h, s) => !h.days || !h.days.length || h.days.includes(wd(s));
   const habitStreak = h => streak(s => habitDue(h, s), s => !!day(s).habits[h.id]);
 
@@ -79,8 +84,8 @@ const Daily = (() => {
     return c.wunit === "oz" ? n * OZ : n;   // no unit: your water unit
   }
   function parseOne(raw){
-    let s = String(raw || "").trim().replace(/\s+/g, " "), date = todayS(), m;
-    if ((m = s.match(/^(yesterday|yday)\b[:,]?\s*/i)) || (m = s.match(/\s+(yesterday|yday)$/i))){ date = addDays(todayS(), -1); s = s.replace(m[0], "").trim(); }
+    let s = String(raw || "").trim().replace(/\s+/g, " "), date = cur(), m;
+    if ((m = s.match(/^(yesterday|yday)\b[:,]?\s*/i)) || (m = s.match(/\s+(yesterday|yday)$/i))){ date = addDays(cur(), -1); s = s.replace(m[0], "").trim(); }
     if (!s) return null;
     const lo = s.toLowerCase().replace(/,(?=\d)/g, ".");
     const base = {date, text:raw.trim()};
@@ -116,7 +121,7 @@ const Daily = (() => {
   const parse = raw => String(raw || "").split(/\s*[;,]\s*(?!\d)|\s+\+\s+/).map(parseOne).filter(Boolean);
   const TAG = {water:["Water","#3B82F6"], sleep:["Sleep","#A78BFA"], weight:["Weight","#2DD4BF"], workout:["Workout","#F43F5E"], habit:["Habit","#22C55E"], spend:["Spending","#FACC15"], note:["Note","#94A3B8"]};
   function describe(a){
-    const when = a.date !== todayS() ? " · yesterday" : "";
+    const when = a.date !== todayS() ? " · " + dayWord(a.date).toLowerCase() : "";
     const what = a.type === "water" ? `+${vol(a.ml)}` : a.type === "sleep" ? `${num(a.h)} h` : a.type === "weight" ? `${num(a.w)} ${a.unit}`
       : a.type === "workout" ? (a.done ? "done" : "rest day") : a.type === "habit" ? (a.mins ? `${a.name} +${a.mins} min` : `${a.name} ✓`) : a.type === "spend" ? `${money(a.amt)} · ${a.what}` : `"${a.text}"`;
     return {tag:TAG[a.type][0], color:TAG[a.type][1], text:what + when};
@@ -191,7 +196,7 @@ const Daily = (() => {
 
   const ql = {open:false};
   function quicklogLive(){
-    const t = todayS(), d = day(t), c = cfg(), rows = [];
+    const t = cur(), d = day(t), c = cfg(), rows = [];
     if (d.water) rows.push(["water", `Water ${vol(d.water)}`, TAG.water[1], "water"]);
     if (d.sleep != null) rows.push(["sleep", `Slept ${num(d.sleep)} h`, TAG.sleep[1], "sleep"]);
     if (d.weight != null) rows.push(["weight", `Weight ${num(d.weight)} ${d.wunit || "lb"}`, TAG.weight[1], "weight"]);
@@ -200,7 +205,7 @@ const Daily = (() => {
     const spent = d.spend.reduce((a, x) => a + x.amt, 0);
     return `${c.recent.length ? `<div class="dl-recent" aria-label="Log again">${c.recent.map(r => `<button type="button" class="dl-pill" data-dact="relog" data-v="${esc(r)}">${esc(r)}</button>`).join("")}</div>` : ""}
       <div class="dl-today">
-        <button type="button" class="dl-tsum" data-dact="qlopen" aria-expanded="${ql.open}">Today: ${rows.length ? `${plural(rows.length, "entry").replace("entrys", "entries")}${spent ? ` · ${money(spent)} spent` : ""}` : "nothing logged yet"} <span>${rows.length ? (ql.open ? "Hide" : "Show") : ""}</span></button>
+        <button type="button" class="dl-tsum" data-dact="qlopen" aria-expanded="${ql.open}">${t === todayS() ? "Today" : dayWord(t)}: ${rows.length ? `${plural(rows.length, "entry").replace("entrys", "entries")}${spent ? ` · ${money(spent)} spent` : ""}` : "nothing logged yet"} <span>${rows.length ? (ql.open ? "Hide" : "Show") : ""}</span></button>
         ${ql.open && rows.length ? `<ul class="dl-tlist">${rows.map(([, txt, col, id]) => `<li style="--acc:${col}"><i></i><span>${esc(txt)}</span><button type="button" class="dl-x" data-dact="unlog" data-v="${esc(id)}" aria-label="Remove ${esc(txt)}">×</button></li>`).join("")}</ul>` : ""}
       </div>`;
   }
@@ -224,7 +229,7 @@ const Daily = (() => {
   const hab = {edit:false};
   const PARTS = [["morning","Morning"], ["afternoon","Afternoon"], ["evening","Evening"], ["","Any time"]];
   function habitsHTML(){
-    const t = todayS(), d = day(t), L = habits(), due = L.filter(h => habitDue(h, t)), done = due.filter(h => d.habits[h.id]).length;
+    const t = cur(), d = day(t), L = habits(), due = L.filter(h => habitDue(h, t)), done = due.filter(h => d.habits[h.id]).length;
     const last7 = [...Array(7)].map((_, i) => addDays(t, i - 6));
     if (hab.edit) return `<section class="dl-card dl-hab" style="--acc:#22C55E" aria-label="Edit habits">
       ${head("#22C55E", "Edit habits", `<button type="button" class="dl-link" data-dact="habedit">Done</button>`)}
@@ -266,7 +271,7 @@ const Daily = (() => {
       <circle cx="50" cy="50" r="${r}" fill="none" stroke="${color}" stroke-opacity=".12" stroke-width="4"/>${arc}<foreignObject x="10" y="10" width="80" height="80"><div class="dl-rin">${inner}</div></foreignObject></svg>`;
   }
   function waterHTML(){
-    const t = todayS(), d = day(t), c = cfg(), frac = d.water / c.waterGoal, glasses = Math.round(d.water / c.glass * 10) / 10;
+    const t = cur(), d = day(t), c = cfg(), frac = d.water / c.waterGoal, glasses = Math.round(d.water / c.glass * 10) / 10;
     const unitV = ml => c.wunit === "oz" ? Math.round(ml / OZ) : ml;
     return `<section class="dl-card dl-water" style="--acc:#3B82F6" aria-label="Water, ${vol(d.water)} of ${vol(c.waterGoal)}">
       ${head("#3B82F6", "Water", `<button type="button" class="dl-link" data-dact="watedit">${wat.edit ? "Done" : "Goal"}</button>`)}
@@ -320,7 +325,16 @@ const Daily = (() => {
       </form><div class="dl-qprev" aria-live="polite" hidden></div>`;
   }
 
-  const HTML = {quicklog:quicklogHTML, qbar:qbarHTML, habits:habitsHTML, water:waterHTML, workout:workoutHTML};
+  function daybarHTML(){
+    const t = cur(), isT = t === todayS();
+    return `<div class="dl-daybar" role="group" aria-label="Day shown">
+      <button type="button" class="dl-ghost" data-dact="dayprev" aria-label="Previous day">‹</button>
+      <span class="dl-dayl"><b>${dayWord(t)}</b>${isT ? "" : ` <small>${DAYN[wd(t)]}, ${t}</small>`}</span>
+      <button type="button" class="dl-ghost" data-dact="daynext" aria-label="Next day"${isT ? " disabled" : ""}>›</button>
+      ${isT ? "" : `<button type="button" class="dl-go" data-dact="daytoday">Back to today</button>`}
+    </div>${isT ? "" : `<p class="dl-sub dl-daynote">You are adding to ${dayWord(t).toLowerCase()}. Everything below goes on that day.</p>`}`;
+  }
+  const HTML = {daybar:daybarHTML, quicklog:quicklogHTML, qbar:qbarHTML, habits:habitsHTML, water:waterHTML, workout:workoutHTML};
   const html = which => (HTML[which] || (() => ""))();
 
   /* Re-draws every block on the page. A block you're typing in waits until you leave the box. */
@@ -338,17 +352,18 @@ const Daily = (() => {
   document.addEventListener("focusout", () => { if (pending) setTimeout(render, 0); });
   [DayLogs, Habits, DailyCfg].forEach(S => S.subscribe(render));
   for (const S of [typeof Workouts !== "undefined" && Workouts, typeof LiftSessions !== "undefined" && LiftSessions]) if (S) S.subscribe(render);
+  window.addEventListener("hashchange", () => { if (viewD && location.hash !== "#today"){ viewD = null; render(); } });
   let lastDay = todayS();
   setInterval(() => { if (todayS() !== lastDay){ lastDay = todayS(); render(); } }, 60000);   // new day: fresh boxes
 
   /* ---------- events (once, for every block anywhere) ---------- */
   const editHabit = (id, p) => { const h = Habits.get(id); if (h) Habits.put(id, {...h, ...p}); };
   function toggleWater(n){
-    const t = todayS(), d = day(t), c = cfg();
+    const t = cur(), d = day(t), c = cfg();
     d.water = Math.max(0, Math.round(d.water + n * c.glass)); putDay(t, d);
   }
   function addWater(n){
-    const t = todayS(), d = day(t), c = cfg(); if (!(n > 0)) return;
+    const t = cur(), d = day(t), c = cfg(); if (!(n > 0)) return;
     d.water = Math.max(0, Math.round(d.water + (c.wunit === "oz" ? n * OZ : n))); putDay(t, d);
   }
   document.addEventListener("submit", e => {
@@ -357,8 +372,12 @@ const Daily = (() => {
   });
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-daily] [data-dact]"); if (!b || b.tagName === "FORM" || b.tagName === "INPUT") return;
-    const a = b.dataset.dact, v = b.dataset.v, t = todayS(), hid = b.closest("[data-hid]") && b.closest("[data-hid]").dataset.hid;
+    const a = b.dataset.dact, v = b.dataset.v, t = cur(), hid = b.closest("[data-hid]") && b.closest("[data-hid]").dataset.hid;
     if (a === "mic") listen(b);
+    else if (a === "dayprev" || a === "daynext" || a === "daytoday"){
+      const n = a === "dayprev" ? addDays(cur(), -1) : a === "daynext" ? addDays(cur(), 1) : todayS();
+      viewD = n >= todayS() ? null : n; render();
+    }
     else if (a === "relog"){ const i = b.closest("[data-daily]").querySelector(".dl-qin"); i.value = v; submitLog(i); }
     else if (a === "help"){ const h = b.closest("[data-daily]").querySelector(".dl-help"); h.hidden = !h.hidden; }
     else if (a === "qlopen"){ ql.open = !ql.open; render(); }
