@@ -808,12 +808,19 @@ addEventListener("resize", closeMore);
    #home, #notes, … are the built-in sections; #s/<id> is a section of your own (js/sections.js). */
 const PAGES = ["dash","cal","todo","notes","items","deleted","grocery","lifts","today","meals"];
 let page = "dash", trkId = "";
+/* Phone only: a fresh open (new app launch / new tab) starts on Today, even if the saved link was #notes. Desktop is unchanged. */
+try {
+  if (matchMedia("(max-width:700px)").matches && !sessionStorage.getItem("hb-opened")){
+    sessionStorage.setItem("hb-opened", "1");
+    if (!location.hash || location.hash === "#notes" || location.hash === "#dash") history.replaceState(null, "", "#today");
+  }
+} catch(e){}
 function route(){
   const [p, sub] = location.hash.slice(1).split("/");
   if (ready && checkSetupLink()) return;
   if (p === "link" && sub && ready) setTimeout(() => openLink(decodeURIComponent(sub), true), 0);
   if (p === "item" && sub && ready){ history.replaceState(null, "", "#dash"); setTimeout(() => openDetail(decodeURIComponent(sub)), 0); }
-  trkId = ""; page = p === "s" && sub ? "sec" : PAGES.includes(p) ? p : (typeof Trends !== "undefined" && Trends.IDS.includes(p)) ? (trkId = p, "trk") : "dash";   // no hash: the Dashboard
+  trkId = ""; page = p === "s" && sub ? "sec" : PAGES.includes(p) ? p : (typeof Trends !== "undefined" && (Trends.IDS.includes(p) || p.startsWith("habit-"))) ? (trkId = p, "trk") : "dash";   // no hash: the Dashboard
   if (page === "todo" && sub) todoState.list = (sub === "history" || SMART.some(s => s.k === sub)) ? sub : "all";
   document.body.className = "pg-" + page;
   if (page !== "sec" && page !== "lifts") document.title = "Homebase";

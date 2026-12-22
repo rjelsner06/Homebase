@@ -278,6 +278,8 @@ const Daily = (() => {
         <button type="button" class="dl-wring" data-dact="water" data-v="1" aria-label="Add ${vol(c.glass)}">${neon(frac, "#3B82F6", c.wunit === "oz" ? `<b>${Math.round(d.water / OZ)}</b><small>of ${Math.round(c.waterGoal / OZ)} oz</small>` : `<b>${num(glasses)}</b><small>of ${num(c.waterGoal / c.glass)} glasses</small>`)}</button>
         <div class="dl-wside">
           <div class="dl-wbtns"><button type="button" class="dl-go" data-dact="water" data-v="1">+ ${vol(c.glass)}</button><button type="button" class="dl-ghost" data-dact="water" data-v="-1" aria-label="Take ${vol(c.glass)} off"${d.water ? "" : " disabled"}>−</button></div>
+          <div class="dl-wbtns dl-wpre">${(c.wunit === "oz" ? [8, 12, 16, 24, 32] : [250, 330, 500, 750, 1000]).map(n => `<button type="button" class="dl-ghost" data-dact="wataddamt" data-v="${n}">+${n}${c.wunit === "oz" ? " oz" : " mL"}</button>`).join("")}</div>
+          <form class="dl-wbtns dl-wcust" data-dact="watcustom"><input type="number" min="1" step="any" inputmode="decimal" name="amt" placeholder="Custom ${c.wunit === "oz" ? "oz" : "mL"}" aria-label="Custom water amount"><button type="submit" class="dl-ghost">Add</button></form>
           <p class="dl-sub">${frac >= 1 ? "Goal reached 🎉" : `${vol(Math.max(0, c.waterGoal - d.water))} to go · ${Math.round(frac * 100)}%`}</p></div>
       </div>`}
     </section>`;
@@ -345,6 +347,14 @@ const Daily = (() => {
     const t = todayS(), d = day(t), c = cfg();
     d.water = Math.max(0, Math.round(d.water + n * c.glass)); putDay(t, d);
   }
+  function addWater(n){
+    const t = todayS(), d = day(t), c = cfg(); if (!(n > 0)) return;
+    d.water = Math.max(0, Math.round(d.water + (c.wunit === "oz" ? n * OZ : n))); putDay(t, d);
+  }
+  document.addEventListener("submit", e => {
+    const f = e.target.closest("form[data-dact='watcustom']"); if (!f) return;
+    e.preventDefault(); addWater(+f.amt.value); f.reset();
+  });
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-daily] [data-dact]"); if (!b || b.tagName === "FORM" || b.tagName === "INPUT") return;
     const a = b.dataset.dact, v = b.dataset.v, t = todayS(), hid = b.closest("[data-hid]") && b.closest("[data-hid]").dataset.hid;
@@ -370,6 +380,7 @@ const Daily = (() => {
     else if (a === "habday"){ const h = Habits.get(hid); let ds = h.days && h.days.length ? [...h.days] : [0,1,2,3,4,5,6]; ds = ds.includes(+v) ? ds.filter(x => x !== +v) : [...ds, +v].sort(); if (ds.length) editHabit(hid, {days:ds}); }
     else if (a === "habdel"){ const h = Habits.get(hid); editHabit(hid, {deleted:true}); toast(`Removed "${h.name}".`, () => editHabit(hid, {deleted:false})); }
     else if (a === "water") toggleWater(+v);
+    else if (a === "wataddamt") addWater(+v);
     else if (a === "watedit"){ wat.edit = !wat.edit; render(); }
     else if (a === "watunit") setCfg({wunit:v});
     else if (a === "wotoggle"){ const ds = v || t, d = day(ds), L = liftDates(); d.workout = workoutDone(ds, L) ? (L.has(ds) ? false : null) : true; putDay(ds, d); }
