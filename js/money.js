@@ -10,7 +10,7 @@ const MoneyCfg = DocStore("homebase.money.cfg.v1", "moneycfg");      // id "cfg"
 const Money = (() => {
   const CATS = [["food", "Food", "🍔", "#FB923C"], ["car", "Car", "🚗", "#38BDF8"], ["shop", "Shopping", "🛍", "#F472B6"], ["fun", "Fun", "🎮", "#A78BFA"], ["other", "Other", "•", "#94A3B8"], ["college", "College", "🎓", "#2DD4BF"]];
   const CAT = Object.fromEntries(CATS.map(c => [c[0], c]));
-  const st = {amt:"", cat:"food", recent:"recent", subs:"all", add:"", pad:false};
+  const st = {amt:"", cat:"food", recent:"recent", subs:"all", add:"", pad:false, edit:"", date:""};
   const $$m = n => "$" + (Math.round(n * 100) / 100).toLocaleString(undefined, {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits:2});
   const cfg = () => MoneyCfg.get("cfg") || {budget:600, cats:{}};
   const mk = s => s.slice(0, 7);
@@ -23,8 +23,8 @@ const Money = (() => {
 
   function log(note){
     const a = parseFloat(st.amt); if (!(a > 0)){ toast("Type an amount first."); return; }
-    MoneyTx.put("t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), {date:todayS(), amt:Math.round(a * 100) / 100, cat:st.cat, note:(note || "").trim(), paid:false, t:Date.now()});
-    st.amt = ""; toast(`Logged ${$$m(a)} · ${CAT[st.cat][1]}`);
+    MoneyTx.put("t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), {date:st.date || todayS(), amt:Math.round(a * 100) / 100, cat:st.cat, note:(note || "").trim(), paid:false, t:Date.now()});
+    st.amt = ""; st.date = ""; toast(`Logged ${$$m(a)} · ${CAT[st.cat][1]}`);
   }
   const tabs = (key, opts) => `<div class="mo-ut" role="tablist">${opts.map(([k, n]) => `<button type="button" role="tab" data-motab="${key}:${k}" aria-selected="${st[key] === k}">${n}</button>`).join("")}</div>`;
 
@@ -42,8 +42,9 @@ const Money = (() => {
     const top = Math.max(1, ...catRows.map(r => Math.max(r.v, (c.cats || {})[r.x[0]] || 0)));
     const cats = catRows.map(({x, v}) => { const b = (c.cats || {})[x[0]]; return `<div class="mo-row"><i class="mo-dot" style="background:${x[3]}"></i><span class="n">${x[1]}</span><span class="mo-pb"><i style="width:${Math.round(100 * v / top)}%;background:${x[3]}"></i></span><b class="${b && v > b ? "over" : ""}">${$$m(v)}${b ? `<small> / ${$$m(b)}</small>` : ""}</b></div>`; }).join("") || `<p class="mo-mu">Nothing logged this month yet.</p>`;
     const txRow = t => { const x = CAT[t.cat] || CAT.other, d = new Date(t.date + "T12:00:00");
-      return `<div class="mo-row"><i class="mo-dot" style="background:${x[3]}"></i><span class="n">${esc(t.note || x[1])}</span>${t.cat === "college" ? `<button type="button" class="mo-tag col" data-mopaid="${esc(t.id)}" aria-pressed="${!!t.paid}">${t.paid ? "College ✓ paid back" : "College · mark paid"}</button>` : ""}<span class="mo-mu">${t.date === todayS() ? "Today" : d.toLocaleDateString(undefined, {month:"short", day:"numeric"})}</span><b>−${$$m(t.amt)}</b><button type="button" class="mo-x" data-model="moneytx:${esc(t.id)}" aria-label="Delete">×</button></div>`; };
-    const list = st.recent === "college" ? col : st.recent === "month" ? mine : all.slice(0, 8);
+      if (st.edit === t.id) return `<form class="mo-form mo-edit" data-moform="edit" data-id="${esc(t.id)}"><input name="note" maxlength="60" placeholder="Name" value="${esc(t.note || "")}" aria-label="Name"><input name="amt" type="number" step="0.01" min="0" value="${t.amt}" required aria-label="Amount"><input name="date" type="date" value="${esc(t.date)}" required aria-label="Date"><select name="cat" aria-label="Category">${CATS.map(c => `<option value="${c[0]}"${c[0] === t.cat ? " selected" : ""}>${c[1]}</option>`).join("")}</select><button>Save</button><button type="button" data-moedit="">Cancel</button></form>`;
+      return `<div class="mo-row"><i class="mo-dot" style="background:${x[3]}"></i><span class="n">${esc(t.note || x[1])}</span>${t.cat === "college" ? `<button type="button" class="mo-tag col" data-mopaid="${esc(t.id)}" aria-pressed="${!!t.paid}">${t.paid ? "College ✓ paid back" : "College · mark paid"}</button>` : ""}<span class="mo-mu">${t.date === todayS() ? "Today" : d.toLocaleDateString(undefined, {month:"short", day:"numeric"})}</span><b>−${$$m(t.amt)}</b><button type="button" class="mo-x" data-moedit="${esc(t.id)}" aria-label="Edit">✎</button><button type="button" class="mo-x" data-model="moneytx:${esc(t.id)}" aria-label="Delete">×</button></div>`; };
+    const list = st.recent === "college" ? col : st.recent === "month" ? mine : st.recent === "all" ? all : all.slice(0, 8);
     const subs = MoneySubs.all().map(o => ({id:o.id, ...o.d})).filter(s => st.subs === "all" || s.kind === st.subs).sort((a, b) => nextDue(a.day) - nextDue(b.day));
     const subAll = MoneySubs.all().map(o => o.d), per = sum(subAll.filter(s => s.kind !== "college").map(s => ({amt:s.amt}))), cs = sum(subAll.filter(s => s.kind === "college").map(s => ({amt:s.amt})));
     const goals = MoneyGoals.all().map(o => ({id:o.id, ...o.d}));
@@ -53,14 +54,14 @@ const Money = (() => {
       <div class="mo-amt">$${st.amt || "0"}<i></i></div>
       <div class="mo-chips">${CATS.map(x => `<button type="button" class="mo-chip${x[0] === "college" ? " col" : ""}" data-mocat="${x[0]}" aria-pressed="${st.cat === x[0]}">${x[2]} ${x[1]}</button>`).join("")}</div>
       <div class="mo-keys">${pad}<button type="button" class="go" data-mogo>Log expense</button></div>
-      <input class="mo-note" maxlength="60" placeholder="Note (optional)" aria-label="Note"></div></div>
+      <input class="mo-note" maxlength="60" placeholder="Note (optional)" aria-label="Note"><label class="mo-row"><span class="n">Date</span><input class="mo-note" type="date" data-modate max="${todayS()}" value="${esc(st.date || todayS())}" aria-label="Purchase date"></label></div></div>
     <div class="mo-col"><div class="tile"><h2>${monthName(cm, true)} spending <span class="mo-badge">of ${$$m(c.budget)} budget</span></h2>
       <div class="mo-big">${$$m(spent)}</div><div class="mo-pb big"><i style="width:${Math.min(100, Math.round(100 * (spent + planned) / Math.max(1, c.budget)))}%" class="${left < 0 ? "over" : ""}"></i></div>
       <p class="mo-mu">${left >= 0 ? $$m(left) + " left" : $$m(-left) + " over"} · ${dleft ? $$m(Math.max(0, left) / dleft) + "/day for " + dleft + " days" : "last day"}${planned ? " · " + $$m(planned) + " planned" : ""}${chg != null ? ` · ${chg > 0 ? "+" : ""}${chg}% vs ${monthName(months[4])}` : ""}</p>
       <div class="mo-row col"><span class="n">🎓 College, to be paid back</span><b>${$$m(owed)} owed to you</b></div></div>
     <div class="tile"><h2>Vs previous months <span class="mo-mu">personal</span></h2><div class="mo-bars">${bars}</div></div>
     <div class="tile"><h2>Categories <span class="mo-mu">personal</span></h2>${cats}</div>
-    <div class="tile"><h2>Spending</h2>${tabs("recent", [["recent", "Recent"], ["month", "This month"], ["college", "College"]])}${list.map(txRow).join("") || `<p class="mo-mu">Nothing here yet.</p>`}${st.recent === "college" ? `<p class="mo-mu">${$$m(owed)} still to be paid back.</p>` : ""}</div></div>
+    <div class="tile"><h2>Spending</h2>${tabs("recent", [["recent", "Recent"], ["month", "This month"], ["all", "All"], ["college", "College"]])}${list.map(txRow).join("") || `<p class="mo-mu">Nothing here yet.</p>`}${st.recent === "college" ? `<p class="mo-mu">${$$m(owed)} still to be paid back.</p>` : ""}</div></div>
     <div class="mo-col"><div class="tile"><h2>Subscriptions</h2>${tabs("subs", [["all", "All"], ["personal", "Personal"], ["college", "College"]])}
       ${subs.map(s => `<div class="mo-row"><span class="n">${esc(s.name)}</span><span class="mo-mu">${nextDue(s.day).toLocaleDateString(undefined, {month:"short", day:"numeric"})}</span><span class="mo-tag${s.kind === "college" ? " col" : ""}">${s.kind === "college" ? "College" : "Personal"}</span><b>${$$m(s.amt)}</b><button type="button" class="mo-x" data-model="moneysub:${esc(s.id)}" aria-label="Delete">×</button></div>`).join("") || `<p class="mo-mu">None yet.</p>`}
       <p class="mo-mu">Personal ${$$m(per)} · College ${$$m(cs)} per month</p>
@@ -93,6 +94,7 @@ const Money = (() => {
     else if (t("[data-mocat]")){ st.cat = t("[data-mocat]").dataset.mocat; redraw(); }
     else if (t("[data-mogo]")){ log(h.querySelector(".mo-note").value); redraw(); }
     else if (t("[data-motab]")){ const [k, v] = t("[data-motab]").dataset.motab.split(":"); st[k] = v; redraw(); }
+    else if (t("[data-moedit]")){ st.edit = t("[data-moedit]").dataset.moedit; redraw(); }
     else if (t("[data-mopaid]")){ const id = t("[data-mopaid]").dataset.mopaid, d = MoneyTx.get(id); if (d) MoneyTx.put(id, {...d, paid:!d.paid}); }
     else if (t("[data-model]")){ const [k, id] = t("[data-model]").dataset.model.split(":"), S = STORES[k], d = S.get(id); if (d){ S.del(id); toast("Deleted.", () => S.put(id, d)); } }
     else if (t("[data-moadd]")){ const id = t("[data-moadd]").dataset.moadd, d = MoneyGoals.get(id); if (d) MoneyGoals.put(id, {...d, saved:d.saved + 10}); }
@@ -106,14 +108,16 @@ const Money = (() => {
     else if (e.key === "Enter" && !e.target.matches("button")){ e.preventDefault(); log(h.querySelector(".mo-note").value); redraw(); }
     else if (/^[\d.]$/.test(e.key) || e.key === "Backspace"){ e.preventDefault(); key(e.key); } });
   document.addEventListener("change", e => { const h = host(); if (!h || !h.contains(e.target)) return; const el = e.target;
-    if (el.dataset.moplan){ const d = MoneyPlans.get(el.dataset.moplan); if (d) MoneyPlans.put(el.dataset.moplan, {...d, on:el.checked}); }
+    if (el.dataset.modate !== undefined){ st.date = el.value === todayS() ? "" : el.value; }
+    else if (el.dataset.moplan){ const d = MoneyPlans.get(el.dataset.moplan); if (d) MoneyPlans.put(el.dataset.moplan, {...d, on:el.checked}); }
     else if (el.dataset.mobud !== undefined){ const c = cfg(), v = Math.max(0, parseFloat(el.value) || 0);
       MoneyCfg.put("cfg", el.dataset.mobud ? {...c, cats:{...(c.cats || {}), [el.dataset.mobud]:v}} : {...c, budget:v || c.budget}); } });
   document.addEventListener("submit", e => { const f = e.target.closest("[data-moform]"); if (!f) return; e.preventDefault();
     const v = Object.fromEntries(new FormData(f)), id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), k = f.dataset.moform;
+    if (k === "edit"){ const o = MoneyTx.get(f.dataset.id), a = Math.round(parseFloat(v.amt) * 100) / 100; if (o && a > 0 && v.date) MoneyTx.put(f.dataset.id, {...o, amt:a, date:v.date, cat:v.cat, note:(v.note || "").trim()}); st.edit = ""; redraw(); return; }
     if (k === "sub") MoneySubs.put(id, {name:v.name.trim(), amt:+v.amt, day:Math.max(1, Math.min(31, +v.day || 1)), kind:v.kind});
     else if (k === "plan") MoneyPlans.put(id, {name:v.name.trim(), amt:+v.amt, month:v.month || "", on:!!v.month});
     else MoneyGoals.put(id, {name:v.name.trim(), target:+v.target, saved:0}); });
-  for (const S of Object.values(STORES).concat(MoneyCfg)) S.subscribe(() => { const h = host(); if (h && !(document.activeElement && document.activeElement.matches(".mo-form input,.mo-bin,.mo-note"))) render(h); });
+  for (const S of Object.values(STORES).concat(MoneyCfg)) S.subscribe(() => { const h = host(); if (h && !(document.activeElement && document.activeElement.matches(".mo-form input,.mo-bin,.mo-note,.mo-form select"))) render(h); });
   return {render};
 })();

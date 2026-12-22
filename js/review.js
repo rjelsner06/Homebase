@@ -16,7 +16,7 @@ const Review = (() => {
     for (const s of ds){
       const d = Daily.day(s), p = typeof Meals !== "undefined" ? Meals.dayTotals(s).p : 0;
       o.lift.push(Daily.workoutDone(s, L)); o.sl.push(d.sleep != null ? d.sleep : null); o.pr.push(p || null);
-      o.wa.push(d.water ? d.water / OZ : null); o.sp.push((d.spend || []).reduce((a, x) => a + (+x.amt || 0), 0));
+      o.wa.push(d.water ? d.water / OZ : null); o.sp.push((d.spend || []).reduce((a, x) => a + (+x.amt || 0), 0) + (typeof MoneyTx !== "undefined" ? MoneyTx.all().filter(m => m.d.date === s && m.d.cat !== "college").reduce((a, m) => a + (+m.d.amt || 0), 0) : 0));
       o.st.push(sh ? (typeof d.habits[sh.id] === "number" ? d.habits[sh.id] : d.habits[sh.id] ? (sh.step || 15) : 0) : 0); o.hb.push(H.length ? H.filter(h => d.habits && d.habits[h.id]).length : 0);
     }
     const av = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
