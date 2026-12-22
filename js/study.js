@@ -28,7 +28,9 @@ const Study = (() => {
   function render(host){
     document.body.style.setProperty("--pc", "#4ADE80");
     const h = habit(), t = todayS(); if (!h){ host.innerHTML = `<div class="tile"><p class="note">Setting up your Study Time habit…</p></div>`; return; }
-    st.sel = st.sel || t; const L = courses(); if (st.cls == null) st.cls = L[0] || "";
+    st.sel = st.sel || t; const last = {}; entries().forEach(e => { if (e.course && e.date >= (last[e.course] || "")) last[e.course] = e.date; });
+    const L = courses().map((c, i) => [c, i]).sort((a, b) => (last[b[0]] || "").localeCompare(last[a[0]] || "") || a[1] - b[1]).map(x => x[0]);
+    if (st.cls == null || (st.cls && !L.includes(st.cls))) st.cls = L[0] || "";
     const wd = weekDays(), wk = wd.reduce((a, s) => a + mins(h, s), 0), goal = Daily.cfg().studyWeek || 20, pct = Math.min(100, Math.round(100 * wk / (goal * 60)));
     const left = Math.max(0, goal * 60 - wk), daysLeft = Math.max(1, wd.filter(s => s >= t).length);
     const E = entries().filter(e => wd.includes(e.date)), per = {}; E.forEach(e => per[e.course] = (per[e.course] || 0) + e.min);
