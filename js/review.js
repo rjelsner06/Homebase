@@ -7,7 +7,7 @@ const Review = (() => {
   const OZ = 29.5735, st = {off:0, ai:"", busy:false, edit:false};
   const rv = () => ({sleep:7.5, spend:200, ...((Daily.cfg().rv) || {})});
   const T = () => { const c = Daily.cfg(), r = rv(); return {workouts:r.workouts || c.trainDays.length || 4, sleep:r.sleep, protein:(typeof Meals !== "undefined" && Meals.goalOf) ? Meals.goalOf("p") : 140, water:c.waterGoal / OZ, spend:r.spend, habits:r.habits || 0}; };
-  const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], wd = s => parseYmd(s).getDay();
+  const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], wd = s => parseYmd(s).getDay();
   const h1 = n => { const m = Math.round(n * 60); return Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m"; };
   const r0 = n => Math.round(n).toLocaleString();
   function days(off){ const e = addDays(todayS(), -7 * off); return Array.from({length:7}, (_, i) => addDays(e, i - 6)); }
