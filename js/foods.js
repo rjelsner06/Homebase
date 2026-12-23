@@ -464,7 +464,7 @@ const FoodLib = (() => {
     let t = String(text).toLowerCase().replace(/[“”"]/g, "").replace(/\b(\d+)\s*-\s*(\d+)\b/g, "$1").replace(/\b(\d+)\s*(?:to|or)\s*(\d+)\b/g, "$1").replace(/\(([^)]*)\)/g, " ");
     const prot = [];   // keep names like "mac and cheese" in one piece
     for (const e of INDEX) for (const n of e.fd.names) if (/ (and|with|&) /.test(n)){ const k = n.replace(/ /g, "_"); if (t.includes(n)){ t = t.split(n).join(k); prot.push([k, n]); } }
-    const parts = t.split(/([,;\n+]|\bwith\b|\bplus\b|\band\b|\bthen\b|&)/), segs = [];
+    const parts = t.split(/([,;\n+]|\bwith\b|\bplus\b|\band\b|\bthen\b|&|\bon top of\b|\bon\b|\bover\b)/), segs = [];
     for (let i = 0; i < parts.length; i += 2){ const s = (parts[i] || "").trim().replace(/_/g, " "); if (s) segs.push({s, sep:(parts[i - 1] || "").trim()}); }
     const rows = []; let prev = null, grp = null;
     for (const sg of segs){

@@ -263,7 +263,9 @@ Meal: "${text}"`;
   function render(force){
     const el = host(); if (!el || typeof page === "undefined" || page !== "meals") return;
     const a = document.activeElement; if (!force && a && el.contains(a) && a.matches("input,textarea,select")) return;
-    if (!S.date) S.date = todayS();
+    const nowS = todayS();   // left open past midnight: a page that was on "today" moves to the new today (unless a food is being typed)
+    if (!S.date || (S.date === S.lastToday && S.lastToday !== nowS && !S.draft)) S.date = nowS;
+    S.lastToday = nowS;
     document.body.style.setProperty("--pc", COL.k);
     const g = cfg(), list = entries(S.date), t = sum(list), top = document.scrollingElement.scrollTop;
     el.innerHTML = `<div class="tr-top"><a class="btn small ml-back" href="#track">← Track</a><h2 class="tr-h">Meals <em>tracker</em></h2>
@@ -361,7 +363,7 @@ Meal: "${text}"`;
     let done = 0, failed = "";
     try {
       for (const [gid, g] of groups){
-        let rows; try { rows = await askOllama(g.text); } catch(e){ failed = e.message; break; }
+        let rows; try { rows = await askOllama(g.text, tmo(120000)); } catch(e){ failed = e.message; break; }
         if (rows.every(r => r.unknown)) continue;
         const cur = entries(g.day), first = cur.findIndex(e => e.pend && e.pend.gid === gid); if (first < 0) continue;
         const old = cur[first], neu = rows.map((r, i) => ({id:i ? uid2() : old.id, meal:old.meal, name:r.name, qty:r.qty, unit:r.unit, nut:r.nut, ...(r.food ? {food:r.food, grams:r.grams || 0, size:r.size || ""} : {}), t:old.t}));
@@ -427,8 +429,8 @@ Meal: "${text}"`;
       case "cancel": S.draft = null; S.editId = null; break;
       case "commit": return commit();
       case "stop": S.stopped = true; if (S.ctl) S.ctl.abort(); return;
-      case "del": { const list = entries(S.date), x = list.find(q => q.id === b.dataset.id); putEntries(S.date, list.filter(q => q.id !== b.dataset.id)); render(true);
-        if (x) toast(`Removed ${x.name}`, () => { putEntries(S.date, [...entries(S.date), x]); render(true); }); return; }
+      case "del": { const day = S.date, list = entries(day), x = list.find(q => q.id === b.dataset.id); putEntries(day, list.filter(q => q.id !== b.dataset.id)); render(true);
+        if (x) toast(`Removed ${x.name}`, () => { putEntries(day, [...entries(day), x]); render(true); }); return; }
       case "edit": { const x = entries(S.date).find(q => q.id === b.dataset.id); if (!x) return; S.meal = x.meal; S.editId = x.id; setDraft([{name:x.name, qty:x.qty, unit:x.unit, size:x.size || "", food:x.food, grams:x.grams || 0, pinned:!!x.pin, nut:{...blankNut(), ...entryNut(x)}}], "Editing a saved entry"); S.tab = S.tab; break; }
       case "cp-meal": { const l = entries(addDays(S.date, -1)).filter(x => x.meal === S.meal); return addEntries(l); }
       case "cp-day": { const l = entries(addDays(S.date, -1)); const list = entries(S.date).concat(l.map(x => ({...x, id:uid2(), t:Date.now()}))); putEntries(S.date, list); break; }
@@ -448,6 +450,7 @@ Meal: "${text}"`;
       case "refine": S.lastRefine = 0; refine(true); return;
     }
     render(true);
+    if ((k === "edit" || k === "usesv" || k === "manual") && S.draft){ const a = host().querySelector(".ml-add"); if (a && a.getBoundingClientRect().top < 0) a.scrollIntoView({block:"start", behavior:"smooth"}); }
     if (k === "goaledit"){ const i = host().querySelector("[data-mlg]"); if (i){ i.focus(); i.select(); } }
     if (k === "save"){ const i = host().querySelector("[data-mlsn]"); if (i) i.focus(); }
   });
