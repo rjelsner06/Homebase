@@ -135,10 +135,6 @@ const Trends = (() => {
     if (td){ const h = Habits.get(td.dataset.trdel); if (h){ Habits.put(td.dataset.trdel, {...h, deleted:true}); toast(`Removed "${h.name}".`, () => Habits.put(td.dataset.trdel, {...h, deleted:false})); } return; }
     if (pk){ e.preventDefault(); const [pk1, pk2] = pk.dataset.lfpick.split("|"); lf.k = pk1; if (pk2) lf.date = pk2; render(); const lg = host.querySelector(".tr-log"); if (lg){ lg.scrollIntoView({behavior:"smooth", block:"center"}); const i = lg.querySelector('[data-lf="v"],[data-lf="chk"]'); if (i) i.focus({preventScroll:true}); } return; }
     if (ad){ lf.adding = ad.dataset.tradd !== "0"; render(); return; }
-    if (vw){ e.preventDefault(); const [k, v] = vw.dataset.vw.split("|");
-      if (k.startsWith("h:")){ const h = Habits.get(k.slice(2)); if (h) Habits.put(k.slice(2), {...h, view:v}); }
-      else Daily.setCfg({views:{...views(), [k]:v}});
-      render(); return; }
     if (gt){ const [k, s] = gt.dataset.gtap.split("|"), d = Daily.day(s); d.habits = {...(d.habits || {})};
       if (k === "water"){ const g = Daily.cfg().waterGoal; d.water = (d.water || 0) >= g * .999 ? 0 : g; }
       else if (k === "vit"){ const vh = vitHab(), was = Meals.goalMet(s, "vit") || !!(vh && d.habits[vh.id]); d.vitOk = !was; if (vh) delete d.habits[vh.id]; }
