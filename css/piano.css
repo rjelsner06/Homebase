@@ -32,3 +32,5 @@
 .pn-pieces em{font-style:normal;color:var(--muted);font-weight:400;margin-left:4px}.pn-sp{flex:1}
 .pn-mv{padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--tile-2);color:var(--ink);font-size:12px;cursor:pointer;white-space:nowrap}.pn-mv:hover{border-color:var(--g)}
 @media(max-width:560px){.pn-p{flex-wrap:wrap}.pn-pn{flex-basis:100%}}
+.pn-dt{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;white-space:nowrap}.pn-dt input{flex:none;width:auto;color-scheme:dark}:root[data-theme="light"] .pn-dt input{color-scheme:light}
+@media(max-width:560px){.pn-add{flex-wrap:wrap}}

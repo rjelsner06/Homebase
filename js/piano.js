@@ -24,7 +24,7 @@ const Piano = (() => {
     return `<div class="pn-p done">${nm}<span class="pn-sp"></span><span class="pn-tag">Learned</span>${mv("current", "Relearn")}${x}</div>`; };
   const secHtml = k => { const L = pieces().filter(p => stat(p) === k);
     return `<div class="tile pn-pieces"><div class="pn-lh"><b>${SEC[k][0]} <em>${L.length}</em></b><small>${SEC[k][1]}</small></div>${L.map(pieceRow).join("") || `<p class="note">${k === "done" ? "Nothing finished yet." : "Nothing here yet."}</p>`}
-      ${k === "done" ? "" : st.adding === k ? `<form class="pn-f pn-add" data-pnnew="${k}"><input name="n" maxlength="60" placeholder="Piece name" aria-label="Piece name"><input name="c" maxlength="40" placeholder="Composer (optional)" aria-label="Composer"><button type="submit">Add</button></form>` : `<button type="button" class="pn-plus" data-pnplus="${k}">＋ Add a piece</button>`}</div>`; };
+      ${st.adding === k ? `<form class="pn-f pn-add" data-pnnew="${k}"><input name="n" maxlength="60" placeholder="Piece name" aria-label="Piece name"><input name="c" maxlength="40" placeholder="Composer (optional)" aria-label="Composer">${k === "done" ? `<label class="pn-dt">Finished <input type="date" name="d" max="${todayS()}" aria-label="Date finished (optional)"></label>` : ""}<button type="submit">Add</button></form>` : `<button type="button" class="pn-plus" data-pnplus="${k}">＋ Add ${k === "done" ? "a completed piece" : "a piece"}</button>`}</div>`; };
   const timer = () => { const v = +localStorage.getItem(TKEY); return v || 0; };
   const clock = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
@@ -83,7 +83,7 @@ const Piano = (() => {
     const h = host(); if (!h || !h.contains(e.target)) return;
     if (e.target.matches("[data-pnform]")){ e.preventDefault(); const ph = habit(), v = Math.round(parseFloat(e.target.querySelector("input").value)); if (ph && v > 0){ e.target.querySelector("input").value = ""; e.target.querySelector("input").blur(); addMins(ph, st.sel, Math.min(v, 600)); } }
     else if (e.target.matches("[data-pnnew]")){ e.preventDefault(); const f = e.target, name = f.n.value.trim(); if (!name) return;
-      const L = pieces(); PianoPieces.put("p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), {name, composer:f.c.value.trim(), pct:0, status:f.dataset.pnnew, order:L.length ? Math.max(...L.map(p => p.order || 0)) + 1 : 0, created:Date.now()}); st.adding = null; }
+      const L = pieces(); PianoPieces.put("p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), {name, composer:f.c.value.trim(), pct:f.dataset.pnnew === "done" ? 100 : 0, status:f.dataset.pnnew, ...(f.dataset.pnnew === "done" && f.d && f.d.value ? {doneOn:f.d.value} : {}), order:L.length ? Math.max(...L.map(p => p.order || 0)) + 1 : 0, created:Date.now()}); st.adding = null; }
   });
   setInterval(ticker, 1000);
   for (const S of [DayLogs, Habits, PianoPieces]) S.subscribe(() => { if (typeof page !== "undefined" && page === "trk") redraw(); });
