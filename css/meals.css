@@ -103,3 +103,57 @@
 
 @media (max-width:600px){.ml-avg{grid-template-columns:repeat(3,1fr)}.ml-mn{font-size:28px}.ml-mn span{font-size:13px}.ml-tabs button{padding:9px 6px;font-size:13px}.ml-fn{min-width:0;flex-basis:100%}}
 html.hb-light .ml-ck input,html.hb-light .ml-draft{color-scheme:light}
+
+/* ---- Log-first layout (Dec 25): logger left, numbers right ---- */
+#meals{--pcink:#1a1400;max-width:1180px}
+html.hb-light #meals{--pc:#A87400;--pcink:#fff}
+.ml-streak{border:1px solid var(--k5);border-radius:99px;padding:3px 10px;font-size:13px;background:var(--k2);align-self:center}
+.ml-card{background:var(--k1);border:1px solid color-mix(in srgb,var(--pc) 30%,var(--k4));border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.ml-main{display:flex;flex-direction:column;gap:14px}
+.ml-l,.ml-r{display:contents}
+.ml-add{order:1}.ml-metrics{order:2}.ml-gap{order:3}.ml-day{order:4}.ml-micro{order:5}
+@media (min-width:900px){.ml-main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}.ml-l,.ml-r{display:flex;flex-direction:column;gap:14px;min-width:0}.ml-add,.ml-metrics,.ml-gap,.ml-day,.ml-micro{order:0}.ml-micro{grid-column:1/-1}.ml-strip{display:none!important}}
+.ml-strip{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:10px 14px}
+@media (min-width:900px){.ml-strip{display:none}}
+.ml-sh{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}.ml-sh b{color:#FB923C}.ml-sh b.ok,.ml-sc.ok{color:var(--ok)}
+/* calorie ring: number and label are ONE block, centred in the circle */
+.ml-ring{width:112px;height:112px;border-radius:50%;flex:none;background:conic-gradient(var(--pc) calc(var(--v)*1%),var(--k3) 0);display:flex;align-items:center;justify-content:center}
+.ml-ring>div{width:88px;height:88px;border-radius:50%;background:var(--k1);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1;gap:3px}
+.ml-ring b{font:400 30px/1 var(--f-display)}.ml-ring span{font-size:11.5px;color:var(--muted)}
+.ml-ring.over{background:conic-gradient(#F87171 100%,var(--k3) 0)}.ml-ring.over b{color:#F87171}
+.ml-rm{display:flex;gap:16px;align-items:center}.ml-bars4{flex:1;display:flex;flex-direction:column;gap:9px;min-width:0}
+.ml-mh2 .t{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted);margin-bottom:4px;gap:6px}.ml-mh2 .t b{font-size:15px}
+.ml-foot{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ml-ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ml-ch h4{margin:6px 0 2px}.ml-sc{font-size:12px;color:var(--muted)}
+.ml-micro .ml-two{display:grid;grid-template-columns:1fr;gap:6px 28px}@media (min-width:760px){.ml-micro .ml-two{grid-template-columns:1fr 1fr}}
+.ml-mr.ext{opacity:.62}
+.ml-gap{border-color:#FB923C;background:color-mix(in srgb,#FB923C 9%,var(--k1))}.ml-gh2{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+/* logger */
+.ml-add{border-color:var(--pc);box-shadow:0 0 22px color-mix(in srgb,var(--pc) 14%,transparent)}
+.ml-pills{align-items:center}.ml-pills .ml-auto{margin-left:auto;padding:0 8px;color:var(--muted);font-size:11.5px;white-space:nowrap}
+.ml-form textarea{border:1.5px solid var(--pc);border-radius:16px;padding:12px 14px;font-size:16px;line-height:1.4;resize:none}
+.ml-tray{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--k4);padding-top:10px}
+.ml-lr{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto auto;gap:4px 8px;align-items:center;padding:8px 0;border-top:1px solid var(--k3)}
+.ml-lr:first-of-type{border-top:0}
+.ml-ln{min-width:0}.ml-ln b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ml-ln small{color:var(--muted)}
+.ml-lk{min-width:38px;text-align:right;color:var(--pc)}
+.ml-lr select{padding:5px 6px!important;font-size:13px!important;max-width:78px}
+.ml-lr .ml-hint,.ml-lr .ml-en2{grid-column:2/-1}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:#4ADE80}.dot.a{background:#FB923C}
+.ver{font-size:11px;color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 50%,transparent);border-radius:6px;padding:0 5px;white-space:nowrap}.ver.e{color:#C2610F;border-color:color-mix(in srgb,#FB923C 55%,transparent)}
+.ml-st{display:inline-flex;align-items:center;border:1px solid var(--k5);border-radius:11px;background:var(--k2);overflow:hidden}
+.ml-st button{width:32px;height:34px;border:0;background:none;color:var(--pc);font:700 18px var(--f-body);cursor:pointer}
+#meals .ml-st input{width:54px;border:0;border-radius:0;background:none;text-align:center;padding:4px 0;font-weight:600;-moz-appearance:textfield}
+#meals .ml-st input::-webkit-outer-spin-button,#meals .ml-st input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.ml-st.sm button{width:26px;height:28px;font-size:16px}.ml-st.sm span{min-width:34px;text-align:center;font-weight:600;font-size:13px}
+.ml-go{background:var(--pc);color:var(--pcink);border:0;border-radius:14px;padding:14px;font:700 16px var(--f-body);cursor:pointer;width:100%}
+.ml-go:active{transform:scale(.99)}
+.ml-qk{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.ml-qb{display:flex;align-items:center;gap:10px;border:1px solid var(--k5);background:var(--k2);border-radius:14px;padding:8px 10px;color:var(--ink);text-align:left;font:inherit;cursor:pointer;min-width:0}
+.ml-qb .plus,.ml-qb .plus{width:28px;height:28px;border-radius:50%;background:var(--pc);color:var(--pcink);display:grid;place-items:center;font:700 17px/1 var(--f-body);flex:none;border:0;cursor:pointer}
+.ml-qn{flex:1;min-width:0;display:flex;flex-direction:column;background:none;border:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer;padding:0}.ml-qn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.ml-qn small{color:var(--muted)}
+.ml-qk2{color:var(--pc);font-weight:700;min-width:34px;text-align:right}
+.ml-copy{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ml-tiny{margin:0}.ml-en2{justify-self:start}
+html.hb-light #meals input,html.hb-light #meals select,html.hb-light #meals textarea{color-scheme:light}
+@media (max-width:520px){.ml-ring{width:96px;height:96px}.ml-ring>div{width:74px;height:74px}.ml-ring b{font-size:25px}.ml-lr{grid-template-columns:auto minmax(0,1fr) auto auto}.ml-lr .ml-st{grid-column:2;justify-self:start}.ml-lr select{grid-column:3}.ml-lr .ml-lk{grid-column:4}.ml-lr>.dl-x{grid-column:4;grid-row:1}}
