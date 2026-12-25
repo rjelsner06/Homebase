@@ -101,7 +101,7 @@ Meal: "${text}"`;
 
   /* ---------------- page state ---------------- */
   const defMeal = () => { const h = new Date().getHours(); return h < 11 ? "breakfast" : h < 15 ? "lunch" : h < 21 ? "dinner" : "snack"; };
-  const S = {date:null, meal:defMeal(), tab:"micro", text:"", draft:null, busy:false, msg:"", editId:null, saveFor:null, test:"", ctl:null, goalEdit:null, open:{}, moreOpen:false, hopen:{}, cmp:[], fq:"", fsort:"az", foodEdit:null};
+  const S = {date:null, meal:defMeal(), tab:"hist", mealUser:false, mult:{}, copyOpen:false, copyDate:"", text:"", draft:null, busy:false, msg:"", editId:null, saveFor:null, test:"", ctl:null, goalEdit:null, open:{}, moreOpen:false, hopen:{}, cmp:[], fq:"", fsort:"az", foodEdit:null};
   const host = () => $("#meals");
   const dayName = s => s === todayS() ? "Today" : s === addDays(todayS(), -1) ? "Yesterday" : parseYmd(s).toLocaleDateString(undefined, {weekday:"long", month:"short", day:"numeric"});
 
@@ -123,14 +123,141 @@ Meal: "${text}"`;
         ${open && l.length ? `<ul class="ml-list">${l.map(e => entryHTML(e)).join("")}</ul>` : ""}</div>`;
     }).join("");
   }
-  function summaryHTML(t, g, list){
-    const left = g.kcal - t.k, kc = COL.k;
-    return `<div class="ml-bento"><div class="ml-calc" style="--k:${kc}"><div class="ml-cal"><small>Calories</small>${goalBtn("k")}</div>
-      <div class="ml-big">${Math.round(t.k).toLocaleString()}</div><div class="ml-sub2">of ${g.kcal.toLocaleString()} · <b class="${left < 0 ? "over" : ""}">${left >= 0 ? Math.round(left).toLocaleString() + " left" : Math.round(-left).toLocaleString() + " over"}</b></div>
-      <div class="ml-bt big"><i style="width:${pct(t.k, g.kcal)}%;background:${kc};box-shadow:0 0 12px ${kc}"></i></div>
-      <div class="ml-meals">${mealRowsHTML(list)}</div></div>
-      ${[["p", "Protein"], ["c", "Carbs"], ["f", "Fat"], ["fi", "Fiber"]].map(([k, n]) => `<div class="ml-mc" style="--c:${COL[k]}"><div class="ml-cal"><small>${n}</small>${goalBtn(k)}</div><div class="ml-mn">${fmtN(r1(t[k]))}<span> / ${fmtN(goalOf(k))} g</span></div><div class="ml-bt"><i style="width:${pct(t[k], goalOf(k))}%;background:${COL[k]}"></i></div></div>`).join("")}</div>
-      ${pendingCount() ? `<p class="ml-msg">${pendingCount()} entr${pendingCount() === 1 ? "y is" : "ies are"} marked "~" (rough estimate). Ollama will refine ${pendingCount() === 1 ? "it" : "them"} automatically next time this is open on the laptop with Ollama running. <button type="button" class="btn small" data-ml="refine" ${S.refining ? "disabled" : ""}>${S.refining ? "Refining…" : "Refine now"}</button></p>` : ""}`;
+  /* =====================================================================================================
+     LOG-FIRST LAYOUT (Dec 25). Left: the logger (type a sentence, foods appear live, one tap to log) + today's meals.
+     Right: calories ring + macros, vitamins, micronutrients, "still low" food ideas.
+     ===================================================================================================== */
+  /* Vitamins in order: A, B1-B12, C, D, E, K, then choline. Micronutrients (minerals) in alphabetical order. */
+  const VITS = ["va", "b1", "b2", "b3", "b5", "b6", "b7", "b9", "b12", "vc", "vd", "e", "vk", "ch"];
+  const MINS = ["ca", "cl", "cr", "cu", "io", "fe", "mg", "mn", "mo", "ph", "K", "se", "na", "zn"];
+  const nutOf = k => NUT.find(n => n[0] === k);
+  const isMain = k => { const g = (nutOf(k) || [])[4]; return (g === "vit" || g === "min") && k !== "na"; };   // counts toward the 80% day check
+  const grpStat = (t, keys) => { const ms = keys.filter(isMain), hit = ms.filter(k => goalOf(k) > 0 && t[k] >= goalOf(k)).length; return {hit, n:ms.length, ok:ms.length > 0 && hit >= Math.ceil(0.8 * ms.length)}; };
+  const goalTxt = k => S.goalEdit === k
+    ? `<input type="number" min="0" step="any" inputmode="decimal" class="ml-gi" data-mlg="${gKey(k)}" value="${goalOf(k)}" aria-label="Goal for ${k}">`
+    : `<button type="button" class="ml-gb" data-ml="goaledit" data-v="${k}" title="Tap to change this goal">${fmtN(goalOf(k))} ${nutU(k)}</button>`;
+  const mrow = (k, t) => `<div class="ml-mh2"><div class="t"><span>${nutOf(k)[1]}</span><span><b style="color:${COL[k]}">${fmtN(r1(t[k]))}</b> / ${goalTxt(k)}</span></div><div class="ml-bt"><i style="width:${pct(t[k], goalOf(k))}%;background:${COL[k]}"></i></div></div>`;
+  function ringHTML(t, g){
+    const left = g.kcal - t.k;
+    return `<div class="ml-ring${left < 0 ? " over" : ""}" style="--v:${pct(t.k, g.kcal)}" role="img" aria-label="${Math.abs(Math.round(left))} calories ${left >= 0 ? "left" : "over"}"><div><b>${Math.abs(Math.round(left)).toLocaleString()}</b><span>kcal ${left >= 0 ? "left" : "over"}</span></div></div>`;
+  }
+  function metricsHTML(t, g){
+    const pend = pendingCount();
+    return `<div class="ml-card ml-metrics"><div class="ml-rm">${ringHTML(t, g)}<div class="ml-bars4">${["p", "c", "f", "fi"].map(k => mrow(k, t)).join("")}</div></div>
+      <div class="ml-foot">${Math.round(t.k).toLocaleString()} of ${goalTxt("k")} eaten</div>
+      ${pend ? `<p class="ml-msg">${pend} entr${pend === 1 ? "y is" : "ies are"} marked "~" (rough estimate). Ollama will refine ${pend === 1 ? "it" : "them"} when this is open on the laptop with Ollama running. <button type="button" class="btn small" data-ml="refine" ${S.refining ? "disabled" : ""}>${S.refining ? "Refining…" : "Refine now"}</button></p>` : ""}</div>`;
+  }
+  function microCard(t){
+    const days = []; for (let i = 6; i >= 0; i--) days.push(dayTotals(addDays(S.date, -i)));
+    const logged = days.filter(d => d.k), avg = {}; for (const k of KEYS) avg[k] = logged.length ? logged.reduce((a, d) => a + d[k], 0) / logged.length : 0;
+    const col = (title, keys) => { const s = grpStat(t, keys); return `<div class="ml-mcol"><div class="ml-ch"><h4>${title}</h4><span class="ml-sc ${s.ok ? "ok" : ""}">${s.ok ? "✓ " : ""}${s.hit} of ${s.n} at goal</span></div>${keys.map(k => microRow(nutOf(k), t, avg).replace('class="ml-mr"', `class="ml-mr${isMain(k) ? "" : " ext"}"`)).join("")}</div>`; };
+    return `<div class="ml-card ml-micro"><div class="ml-two">${col("Vitamins", VITS)}${col("Micronutrients", MINS)}</div>
+      <p class="note">${dayName(S.date)}: % of your daily goal. A day counts as complete when 80% of the main vitamins and minerals reach their goal. Dimmed rows (B vitamins, choline, trace minerals, sodium) are shown but not counted. Tap a goal to change it.</p></div>`;
+  }
+  /* "Still low today": common foods that would help the lowest nutrients. */
+  const CAND = ["4 oz salmon", "1/4 cup almonds", "1 cup spinach", "1 medium banana", "2 eggs", "1 cup milk", "1 cup greek yogurt", "4 oz beef", "1 cup broccoli", "1 medium orange", "2 tbsp peanut butter", "1/2 cup oats", "1/2 cup black beans", "1 oz cheese", "1 medium potato", "1/2 avocado", "1/2 cup lentils", "1 cup strawberries", "3 oz tofu", "1 cup orange juice"];
+  let candRows = null;
+  const cands = () => candRows || (candRows = CAND.map(c => { try { return FoodLib.parse(c)[0]; } catch(e){ return null; } }).filter(r => r && !r.unknown && r.nut && r.nut.k > 0));
+  function gapList(t){
+    if (!entries(S.date).length) return [];
+    const low = [...VITS, ...MINS].filter(k => isMain(k) && goalOf(k) > 0).map(k => [k, t[k] / goalOf(k)]).filter(x => x[1] < 0.8).sort((a, b) => a[1] - b[1]).slice(0, 4), used = new Set(), out = [];
+    for (const [k] of low){
+      const best = cands().filter(r => !used.has(r)).map(r => [r, (r.nut[k] || 0) / goalOf(k)]).sort((a, b) => b[1] - a[1])[0];
+      if (best && best[1] >= 0.12){ used.add(best[0]); out.push({r:best[0], k, p:Math.round(100 * best[1])}); }
+    }
+    return out;
+  }
+  function gapHTML(t){
+    S.gapCache = gapList(t); if (!S.gapCache.length) return "";
+    return `<div class="ml-card ml-gap"><div class="ml-gh2"><b>Still low today</b><span class="note">tap to add to ${MEALS.find(m => m[0] === S.meal)[1].toLowerCase()}</span></div><div class="ml-chips">${S.gapCache.map((g, i) => `<button type="button" class="btn small" data-ml="gap" data-i="${i}">${fmtN(g.r.qty)} ${esc(g.r.unit)} ${esc(g.r.name)} · +${esc(nutOf(g.k)[1].replace("Vitamin ", "Vit "))} ${g.p}%</button>`).join("")}</div></div>`;
+  }
+  /* streak: days in a row with something logged (today may still be empty) */
+  function streak(){ let n = 0, d = todayS(); if (!entries(d).length) d = addDays(d, -1); while (entries(d).length && n < 400){ n++; d = addDays(d, -1); } return n; }
+  /* frequent foods: ranked by how often + how often at this meal; uses your most common amount */
+  function freqList(){
+    const m = new Map();
+    for (let i = 0; i < 30; i++) for (const e of entries(addDays(S.date, -i))){
+      if (e.name === "Quick add") continue;
+      const key = (e.food || String(e.name).toLowerCase()) + "|" + e.unit; let o = m.get(key); if (!o){ o = {e, n:0, nm:0, q:{}}; m.set(key, o); }
+      o.n++; if (e.meal === S.meal) o.nm++; o.q[e.qty] = (o.q[e.qty] || 0) + 1;
+    }
+    return [...m.values()].map(o => { const q = +Object.entries(o.q).sort((a, b) => b[1] - a[1])[0][0]; return {...o, src:scaleItem(o.e, q / (+o.e.qty || 1)), score:o.nm * 2 + o.n}; }).sort((a, b) => b.score - a.score).slice(0, 6);
+  }
+  function scaleItem(e, f){
+    const n = entryNut(e), nut = {}; KEYS.forEach(k => { nut[k] = r1((+n[k] || 0) * f); });
+    return {...e, qty:r1((+e.qty || 1) * f), grams:e.grams ? r1(e.grams * f) : e.grams, nut};
+  }
+  const MULTS = [0.5, 0.75, 1, 1.5, 2];
+  const multOf = id => S.mult[id] || 1;
+  function quickHTML(){
+    const nm = MEALS.find(m => m[0] === S.meal)[1].toLowerCase(), fr = S.freq = freqList(), sv = saved(), ye = entries(addDays(S.date, -1)).filter(e => e.meal === S.meal);
+    return `<div class="ml-sub">Frequent at ${nm} <small class="note">one tap</small></div>
+      ${fr.length ? `<div class="ml-qk">${fr.map((f, i) => `<button type="button" class="ml-qb" data-ml="freq" data-i="${i}" aria-label="Add ${esc(f.src.name)}"><span class="plus">+</span><span class="ml-qn"><b>${esc(f.src.name)}</b><small>${fmtN(f.src.qty)} ${esc(f.src.unit)}${f.n > 1 ? ` · ${f.n}× lately` : ""}</small></span><span class="ml-qk2">${Math.round(entryNut(f.src).k || 0)}</span></button>`).join("")}</div>` : `<p class="note">Foods you log will show up here, ranked by how often you eat them.</p>`}
+      ${sv.length ? `<div class="ml-sub">Saved meals <small class="note">tap + to add, tap the name to change an item first</small></div><div class="ml-qk">${sv.map(m => { const mu = multOf(m.id), tot = Math.round(sum(m.items.map(x => scaleItem(x, mu))).k);
+        return `<div class="ml-qb sv"><button type="button" class="plus" data-ml="addsv" data-id="${esc(m.id)}" aria-label="Add ${esc(m.name)}">+</button><button type="button" class="ml-qn" data-ml="usesv" data-id="${esc(m.id)}"><b>${esc(m.name)}</b><small>${m.items.length} item${m.items.length === 1 ? "" : "s"}</small></button>
+        <span class="ml-st sm"><button type="button" data-ml="mult" data-id="${esc(m.id)}" data-d="-1" aria-label="Smaller">−</button><span>${mu}×</span><button type="button" data-ml="mult" data-id="${esc(m.id)}" data-d="1" aria-label="Bigger">+</button></span><span class="ml-qk2">${tot}</span><button type="button" class="dl-x" data-ml="delsv" data-id="${esc(m.id)}" aria-label="Delete saved meal ${esc(m.name)}">×</button></div>`; }).join("")}</div>` : ""}
+      <div class="ml-chips"><button type="button" class="btn small" data-ml="cp-meal" ${ye.length ? "" : "disabled"}>Copy yesterday's ${nm}${ye.length ? ` (${Math.round(sum(ye).k)} kcal)` : ""}</button><button type="button" class="btn small" data-ml="copyopen" aria-expanded="${!!S.copyOpen}">Copy from another date…</button></div>
+      ${S.copyOpen ? `<div class="ml-copy"><input type="date" data-mlcd value="${S.copyDate || addDays(S.date, -1)}" max="${todayS()}" aria-label="Date to copy from"><button type="button" class="btn small" data-ml="cp-from" data-v="meal">Copy its ${nm}</button><button type="button" class="btn small" data-ml="cp-from" data-v="day">Copy the whole day</button></div>` : ""}`;
+  }
+  /* quick add: "600", "lunch 600", "600 kcal" -> one calories-only row */
+  function quickAdd(t){
+    const m = t.match(/^(?:(breakfast|lunch|dinner|snack)\s+)?(\d{2,4})\s*(?:kcal|cal|calories)?$/i); if (!m) return null;
+    if (m[1]){ S.meal = m[1].toLowerCase(); S.mealUser = true; }
+    return {name:"Quick add", qty:1, unit:"serving", nut:{...blankNut(), k:+m[2]}, pinned:true, edited:true, unknown:false, warn:[]};
+  }
+  const STEP = {each:1, slice:1, serving:1, scoop:1, handful:1, cup:.25, tbsp:.5, tsp:.5, oz:1, g:25, ml:25, lb:.25};
+  function qtyTo(r, q){
+    const old = +r.qty || 0, fd = r.food && FoodLib.byKey(r.food); r.qty = q; r.edited = true;
+    if (fd){ const o = FoodLib.nutFor(fd, q, r.unit, r.size); r.nut = o.nut; r.grams = o.grams; r.warn = [...(o.guess ? [`I'm guessing how much one ${r.unit} of this weighs. Check the amount.`] : []), ...FoodLib.check(r)]; }
+    else if (old > 0) KEYS.forEach(x => { r.nut[x] = r1(r.nut[x] * q / old); });
+  }
+  function trayRow(r, i){
+    if (r.unknown || r.full) return rowHTML(r, i);
+    const guess = (r.warn || []).length > 0, lbl = r.custom ? `<span class="ver">mine</span>` : r.food && !guess ? `<span class="ver">✓ food list</span>` : `<span class="ver e">~ estimate</span>`;
+    return `<div class="ml-lr" data-i="${i}"><span class="dot ${guess || !r.food && !r.custom ? "a" : "g"}"></span><div class="ml-ln"><b>${esc(r.name)}</b><small>${r.grams ? Math.round(r.grams) + " g · " : ""}${lbl} · <button type="button" class="linkb" data-ml="rowfull" data-i="${i}">edit numbers</button></small></div>
+      <span class="ml-st"><button type="button" data-ml="qdn" data-i="${i}" aria-label="Less">−</button><input type="number" step="any" min="0" inputmode="decimal" data-mlr="qty" value="${r.qty}" aria-label="Amount"><button type="button" data-ml="qup" data-i="${i}" aria-label="More">+</button></span>
+      ${unitSel(r.unit, 'data-mlr="unit"')}<b class="ml-lk">${Math.round(r.nut.k || 0)}</b><button type="button" class="dl-x" data-ml="rowx" data-i="${i}" aria-label="Remove ${esc(r.name)}">×</button>
+      ${(r.warn || []).map(w => `<small class="ml-hint">⚠ ${esc(w)}</small>`).join("")}</div>`;
+  }
+  function liveHTML(){
+    const d = S.draft; if (!d) return S.msg ? `<p class="ml-msg">${esc(S.msg)}</p>` : "";
+    const t = sum(d.rows.map(r => ({nut:r.nut}))), nm = MEALS.find(m => m[0] === S.meal)[1], unk = d.rows.filter(r => r.unknown).length;
+    return `<div class="ml-tray"><div class="ml-dh"><b>${S.editId ? "Edit entry" : d.live ? "Reads as you type" : "Check the estimate"}</b><span class="note">${esc(d.src)}. Use − + to change an amount.</span></div>
+      ${d.sv ? `<form class="ml-tweak" data-ml-form="tweak"><label>What's different today?<input data-mltw placeholder="e.g. chicken 10 oz, no rice, add 1 banana" value="${esc(d.tw || "")}" autocomplete="off"></label><button type="submit" class="btn small">Apply</button></form>${d.twMsg ? `<p class="note">${esc(d.twMsg)}</p>` : ""}` : ""}
+      ${d.rows.map(trayRow).join("")}
+      ${unk ? `<p class="ml-msg">${unk} food${unk === 1 ? " isn't" : "s aren't"} in my list. Type ${unk === 1 ? "its" : "their"} numbers, or ${cfg().useAI ? `<button type="button" class="linkb" data-ml="askai">ask the AI to read it</button>` : "tap Log anyway"}.</p>` : ""}
+      ${S.msg ? `<p class="ml-msg">${esc(S.msg)}</p>` : ""}
+      <button type="button" class="ml-go" data-ml="commit">${S.editId ? "Save changes" : `Log ${Math.round(t.k)} kcal to ${nm}${S.date === todayS() ? "" : " · " + dateLbl(S.date)}`}</button>
+      <div class="ml-dt"><span class="note">P ${r1(t.p)} g · C ${r1(t.c)} g · F ${r1(t.f)} g · Fiber ${r1(t.fi)} g</span><span><button type="button" class="linkb" data-ml="rowadd">+ Add food</button> <button type="button" class="linkb" data-ml="cancel">Cancel</button></span></div></div>`;
+  }
+  const pillsHTML = () => MEALS.map(([k, n]) => `<button type="button" data-ml="meal" data-v="${k}" aria-pressed="${S.meal === k}">${n}</button>`).join("") + (S.mealUser ? "" : `<small class="ml-auto">auto by time</small>`);
+  function loggerHTML(){
+    return `<div class="ml-card ml-add"><div class="ml-seg ml-pills" role="group" aria-label="Meal">${pillsHTML()}</div>
+      <form data-ml-form="est" class="ml-form"><textarea data-mlt rows="2" placeholder="What did you eat? e.g. 3 eggs, 2 toast with butter, large banana. Or just “lunch 600”." aria-label="What did you eat?" enterkeyhint="done">${esc(S.text)}</textarea>
+      ${S.busy ? `<div class="ml-fb"><span class="ml-msg ml-prog">${esc(progText())}</span><button type="button" class="btn small" data-ml="stop">Stop</button></div>` : ""}</form>
+      <div class="ml-live">${liveHTML()}</div>
+      ${quickHTML()}<p class="note ml-tiny">${cfg().useAI ? "Reads it instantly. Asks Ollama only if a food isn't understood." : "Using the built-in food list."} <button type="button" class="linkb" data-ml="manual">Type numbers myself</button></p></div>`;
+  }
+  function paint(){
+    const h = host(); if (!h) return; const a = h.querySelector(".ml-live"), p = h.querySelector(".ml-pills");
+    if (a) a.innerHTML = liveHTML(); if (p) p.innerHTML = pillsHTML();
+  }
+  function liveParse(text){
+    S.text = text; if (S.editId) return; const t = text.trim();
+    if (!t){ if (S.draft && S.draft.live) S.draft = null; S.msg = ""; return paint(); }
+    if (S.draft && S.draft.live && S.draft.text === t) return;
+    syncCustom(); const qa = quickAdd(t), rows = qa ? [qa] : FoodLib.parse(t);
+    if (!rows.length){ if (S.draft && S.draft.live) S.draft = null; S.msg = ""; return paint(); }
+    S.draft = {rows, src:qa ? "Quick add, calories only" : "Numbers from the food list", live:true, text:t}; S.msg = ""; paint();
+  }
+  function todayCard(list){ return `<div class="ml-card ml-day"><div class="ml-sub" style="margin:0 0 4px">${dayName(S.date)}</div><div class="ml-meals">${mealRowsHTML(list)}</div></div>`; }
+  function myFoodsHTML(){
+    const cl = customList(); if (!cl.length) return "";
+    return `<details class="tile ml-guide"><summary>My foods (${cl.length})</summary><div class="ml-chips" style="margin-top:8px">${cl.map(c => `<span class="ml-sv"><span class="btn small" title="per 1 ${esc(c.unit)}">${esc(c.name)} · ${Math.round(c.per.k)} kcal/${esc(c.unit)}</span><button type="button" class="dl-x" data-ml="delfood" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">×</button></span>`).join("")}</div></details>`;
+  }
+  function stripHTML(t){
+    const v = grpStat(t, VITS), m = grpStat(t, MINS), bar = s => `<div class="ml-bt"><i style="width:${100 * s.hit / (s.n || 1)}%;background:${s.ok ? "var(--ok)" : "#FB923C"}"></i></div>`;
+    return `<div class="ml-card ml-strip"><div><div class="ml-sh"><span>Vitamins</span><b class="${v.ok ? "ok" : ""}">${v.ok ? "✓ " : ""}${v.hit}/${v.n}</b></div>${bar(v)}</div><div><div class="ml-sh"><span>Micronutrients</span><b class="${m.ok ? "ok" : ""}">${m.ok ? "✓ " : ""}${m.hit}/${m.n}</b></div>${bar(m)}</div></div>`;
   }
   const unitSel = (u, attrs) => `<select ${attrs} aria-label="Unit">${[...new Set([...UNITS, u])].map(x => `<option${x === u ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
   const MAINK = [["k", "Calories"], ["p", "Protein (g)"], ["c", "Carbs (g)"], ["f", "Fat (g)"]];
@@ -145,16 +272,6 @@ Meal: "${text}"`;
       ${(r.warn || []).map(w => `<small class="ml-hint">⚠ ${esc(w)}</small>`).join("")}
       ${!r.custom && String(r.name).trim() && +r.nut.k > 0 && (r.unknown === false || r.edited || !r.food) ? `<button type="button" class="linkb ml-sf2" data-ml="savefood" data-i="${i}">Save as my food</button>` : ""}</div>`;
   }
-  function draftHTML(){
-    const d = S.draft; if (!d) return "";
-    const t = sum(d.rows.map(r => ({nut:r.nut})));
-    return `<div class="ml-draft"><div class="ml-dh"><b>${S.editId ? "Edit" : "Check the estimate"}</b><span class="note">${esc(d.src)}. Fix anything that looks off.</span></div>
-      ${d.sv ? `<form class="ml-tweak" data-ml-form="tweak"><label>What's different today?<input data-mltw placeholder="e.g. chicken 10 oz, no rice, add 1 banana" value="${esc(d.tw || "")}" autocomplete="off"></label><button type="submit" class="btn small">Apply</button></form>${d.twMsg ? `<p class="note">${esc(d.twMsg)}</p>` : ""}` : ""}
-      ${d.rows.map(rowHTML).join("")}
-      <div class="ml-dt"><span>Total: <b>${Math.round(t.k)} kcal</b> · Protein ${r1(t.p)} g · Carbs ${r1(t.c)} g · Fat ${r1(t.f)} g</span>
-      <button type="button" class="btn small" data-ml="rowadd">+ Add food</button></div>
-      <div class="ml-dact"><button type="button" class="btn primary" data-ml="commit">${S.editId ? "Save changes" : "Add to " + MEALS.find(m => m[0] === S.meal)[1]}</button><button type="button" class="btn ghost" data-ml="cancel">Cancel</button></div></div>`;
-  }
   /* ---- Ollama status: always visible, always says what is wrong in plain words ---- */
   const S_LABEL = {unknown:["Ollama: not checked yet", "gray"], checking:["Ollama: checking…", "gray"], loading:["Ollama: connected, loading the AI (first time takes a minute)…", "amber"], ok:["Ollama: ready ✓", "green"], slow:["Ollama: working but slow", "amber"], off:["Ollama: not reachable", "red"], nomodel:["Ollama: model missing", "red"], disabled:["Ollama: turned off (using built-in list)", "gray"]};
   function statusHTML(){
@@ -162,27 +279,6 @@ Meal: "${text}"`;
     return `<p class="ml-stat ${c}"><i></i><span>${esc(l)}</span><button type="button" class="linkb" data-ml="test">Test</button>${S.ol && S.ol.msg && st !== "ok" && st !== "disabled" ? `<small>${esc(S.ol.msg)}</small>` : ""}</p>`;
   }
   const progText = () => (S.el || 0) < 8 ? "Asking Ollama…" : (S.el || 0) < 30 ? `Still working (${S.el}s). Normal if the AI is loading for the first time.` : `Still waiting (${S.el}s). Ollama is slow on this computer. It will give up soon and use the built-in list; press Stop to skip the wait.`;
-  function addHTML(){
-    const nm = MEALS.find(m => m[0] === S.meal)[1];
-    return `<div class="tile ml-add"><div class="ml-seg" role="group" aria-label="Meal">${MEALS.map(([k, n]) => `<button type="button" data-ml="meal" data-v="${k}" aria-pressed="${S.meal === k}">${n}</button>`).join("")}</div>
-      <form data-ml-form="est" class="ml-form"><textarea data-mlt rows="2" placeholder="What did you eat? e.g. 4 eggs with 1/2 cup cheese, a medium banana, a large handful of almonds" aria-label="What did you eat?">${esc(S.text)}</textarea>
-      <div class="ml-fb"><button type="submit" class="btn primary" ${S.busy ? "disabled" : ""}>${S.busy ? "Estimating… " + (S.el || 0) + "s" : "Estimate " + nm.toLowerCase()}</button>${S.busy ? `<button type="button" class="btn" data-ml="stop">Stop</button>` : ""}
-      <button type="button" class="btn" data-ml="manual">Type numbers myself</button>
-      <span class="note">${cfg().useAI ? "Reads it instantly. Asks Ollama only if a food isn't understood." : "Using the built-in food database."}</span></div></form>
-      ${statusHTML()}${S.busy ? `<p class="ml-msg ml-prog">${esc(progText())}</p>` : ""}${S.msg ? `<p class="ml-msg">${esc(S.msg)}</p>` : ""}${draftHTML()}</div>`;
-  }
-  function repeatHTML(){
-    const y = addDays(S.date, -1), ye = entries(y), ym = ye.filter(e => e.meal === S.meal), nm = MEALS.find(m => m[0] === S.meal)[1].toLowerCase();
-    const rec = []; const seen = new Set();
-    for (let i = 0; i < 14 && rec.length < 8; i++) for (const e of [...entries(addDays(S.date, -i))].reverse()){ const k = e.name.toLowerCase() + e.qty + e.unit; if (!seen.has(k) && rec.length < 8){ seen.add(k); rec.push(e); } }
-    const sv = saved();
-    return `<div class="tile ml-rep"><h2>Repeat a meal</h2>
-      <div class="ml-chips"><button type="button" class="btn small" data-ml="cp-meal" ${ym.length ? "" : "disabled"}>Copy yesterday's ${nm}${ym.length ? ` (${Math.round(sum(ym).k)} kcal)` : ""}</button>
-      <button type="button" class="btn small" data-ml="cp-day" ${ye.length ? "" : "disabled"}>Copy all of yesterday${ye.length ? ` (${Math.round(sum(ye).k)} kcal)` : ""}</button></div>
-      <div class="ml-sub">Saved meals <small class="note">(tap a name to change it first, or + to add as is)</small></div>${sv.length ? `<div class="ml-chips">${sv.map(m => `<span class="ml-sv"><button type="button" class="btn small" data-ml="usesv" data-id="${esc(m.id)}" title="Tap to review or change, then add">${esc(m.name)} · ${Math.round(sum(m.items).k)} kcal</button><button type="button" class="dl-x ml-quick" data-ml="addsv" data-id="${esc(m.id)}" aria-label="Add ${esc(m.name)} as is" title="Add as is">+</button><button type="button" class="dl-x" data-ml="delsv" data-id="${esc(m.id)}" aria-label="Delete saved meal ${esc(m.name)}">×</button></span>`).join("")}</div>` : `<p class="note">None yet. Use "Save as a meal" on any meal below.</p>`}
-      ${customList().length ? `<div class="ml-sub">My foods (counted per ${"serving or saved unit"}; tap × to remove)</div><div class="ml-chips">${customList().map(c => `<span class="ml-sv"><span class="btn small" title="per 1 ${esc(c.unit)}">${esc(c.name)} · ${Math.round(c.per.k)} kcal/${esc(c.unit)}</span><button type="button" class="dl-x" data-ml="delfood" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">×</button></span>`).join("")}</div>` : ""}
-      ${rec.length ? `<div class="ml-sub">Recent foods (tap to add to ${nm})</div><div class="ml-chips">${rec.map((e, i) => `<button type="button" class="btn small" data-ml="recent" data-k="${esc(e.id)}" data-d="${esc(e.name)}|${esc(e.qty)}|${esc(e.unit)}">${esc(e.name)}</button>`).join("")}</div>` : ""}</div>`;
-  }
   function entryHTML(e, d){
     const n = entryNut(e), m = mac(n), da = d ? ` data-d="${d}"` : "";
     return `<li><button type="button" class="ml-en" data-ml="${d ? "hedit" : "edit"}" data-id="${esc(e.id)}"${da} title="Tap to edit"><span>${esc(e.name)}<small>${fmtN(e.qty)} ${esc(e.unit)}${e.pend ? " · rough, waiting for Ollama" : ""}</small><small class="ml-mm">${m.p}P · ${m.c}C · ${m.f}F</small></span><b>${e.pend ? "~" : ""}${Math.round(n.k || 0)}</b></button><button type="button" class="dl-x" data-ml="${d ? "hdel" : "del"}" data-id="${esc(e.id)}"${da} aria-label="Remove ${esc(e.name)}">×</button></li>`;
@@ -240,15 +336,6 @@ Meal: "${text}"`;
     const v = t[k], goal = goalOf(k), p = goal > 0 ? Math.round(100 * v / goal) : 0, c = mcol(p, k);
     return `<div class="ml-mr" title="7-day average: ${fmtN(r1(avg[k] || 0))} ${u}${k === "na" ? ". Lower is better; under the limit is green." : ""}"><div class="ml-mrh"><span>${n}</span><span><b style="color:${c}">${p}%</b> <span class="m">${fmtN(r1(v))} /</span> ${S.goalEdit === k ? `<input type="number" min="0" step="any" inputmode="decimal" class="ml-gi" data-mlg="${gKey(k)}" value="${goal}" aria-label="Goal for ${esc(n)}">` : `<button type="button" class="ml-gb" data-ml="goaledit" data-v="${k}" title="Tap to change this goal">${fmtN(goal)} ${u}</button>`}</span></div><div class="ml-bt thin"><i style="width:${Math.min(100, p)}%;background:${c}"></i></div></div>`;
   }
-  function microTab(t){
-    const days = []; for (let i = 6; i >= 0; i--) days.push(dayTotals(addDays(S.date, -i)));
-    const logged = days.filter(d => d.k), avg = {}; for (const k of KEYS) avg[k] = logged.length ? logged.reduce((a, d) => a + d[k], 0) / logged.length : 0;
-    const grp = g => NUT.filter(n => n[4] === g);
-    return `<div class="ml-pane"><h3>${dayName(S.date)}: % of your daily goal <small class="note">green = reached, gold = getting there, rust = low. Tap a goal to change it.</small></h3>
-      <div class="ml-two"><div class="ml-mcol"><h4>Minerals</h4>${grp("min").map(n => microRow(n, t, avg)).join("")}</div><div class="ml-mcol"><h4>Vitamins</h4>${grp("vit").map(n => microRow(n, t, avg)).join("")}</div></div>
-      <details class="ml-ext"><summary>Extended: B vitamins, folate and trace minerals</summary><div class="ml-two ml-mcol">${grp("ext").map(n => microRow(n, t, avg)).join("")}</div></details>
-      <p class="note">Numbers come from the built-in food database. Some foods are missing a few vitamins or minerals and count 0 for those; open "All foods" to fix any food. Foods you added yourself only count what you typed. Goals are common adult daily values, rough guides rather than medical advice.</p></div>`;
-  }
     const GUIDE = `<details class="tile ml-guide"><summary>Set up Ollama so meals are estimated by AI (Windows, free, about 10 minutes)</summary>
     <p class="note">Ollama is a free program that runs an AI on your own computer. Nothing is sent online. You only do this once. <b>Skip it any time:</b> the built-in parser and food database work without it. Ollama only helps when you word things in an unusual way, and it never makes up the nutrition numbers.</p>
     <ol>
@@ -257,7 +344,7 @@ Meal: "${text}"`;
       <li><b>Let this website talk to it.</b> In the same PowerShell window paste this and press Enter:<pre>setx OLLAMA_ORIGINS "https://rjelsner06.github.io"</pre>Then quit Ollama (right-click the llama icon near the clock → Quit) and open it again from the Start menu. If you run Homebase from Live Server instead, use <b>http://127.0.0.1:5500</b> in place of the address above.</li>
       <li><b>Test it.</b> Keep Ollama running and press the button below. If your browser asks to allow access to devices on your network, click <b>Allow</b>.</li>
     </ol>
-    <div class="ml-fb"><button type="button" class="btn small primary" data-ml="test">Test Ollama</button><label class="ml-ai"><input type="checkbox" data-mlc="useAI" ${cfg().useAI ? "checked" : ""}> Ask Ollama when a food isn't understood</label><label class="ml-ai">Model <input data-mlc="model" value="${esc(cfg().model)}" style="width:130px"></label></div>
+    ${statusHTML()}<div class="ml-fb"><button type="button" class="btn small primary" data-ml="test">Test Ollama</button><label class="ml-ai"><input type="checkbox" data-mlc="useAI" ${cfg().useAI ? "checked" : ""}> Ask Ollama when a food isn't understood</label><label class="ml-ai">Model <input data-mlc="model" value="${esc(cfg().model)}" style="width:130px"></label></div>
     ${S.test ? `<p class="ml-msg">${esc(S.test)}</p>` : ""}
     <p class="note">Good to know: it works on the Windows laptop only (an iPhone can't reach it, so the phone uses the built-in list or you can add meals on the laptop and they sync). Ollama must be open when you press Estimate. Slower computers may take 10 to 30 seconds. You can change the model name above if you pulled a different one.</p></details>`;
   function render(force){
@@ -265,14 +352,15 @@ Meal: "${text}"`;
     const a = document.activeElement; if (!force && a && el.contains(a) && a.matches("input,textarea,select")) return;
     const nowS = todayS();   // left open past midnight: a page that was on "today" moves to the new today (unless a food is being typed)
     if (!S.date || (S.date === S.lastToday && S.lastToday !== nowS && !S.draft)) S.date = nowS;
-    S.lastToday = nowS;
+    S.lastToday = nowS; if (!S.mealUser) S.meal = defMeal();
     document.body.style.setProperty("--pc", COL.k);
     const g = cfg(), list = entries(S.date), t = sum(list), top = document.scrollingElement.scrollTop;
-    el.innerHTML = `<div class="tr-top"><a class="btn small ml-back" href="#track">← Track</a><h2 class="tr-h">Meals <em>tracker</em></h2>
+    el.innerHTML = `<div class="tr-top"><a class="btn small ml-back" href="#track">← Track</a><h2 class="tr-h">Meals <em>tracker</em></h2>${streak() ? `<span class="ml-streak" title="Days in a row with food logged">🔥 ${streak()}</span>` : ""}
       <div class="ml-dn"><button type="button" class="btn small" data-ml="prev" aria-label="Previous day">‹</button><button type="button" class="btn small" data-ml="today">${esc(dayName(S.date))}</button><button type="button" class="btn small" data-ml="next" aria-label="Next day" ${S.date >= todayS() ? "disabled" : ""}>›</button></div></div>
-      ${summaryHTML(t, g, list)}<div class="ml-cols">${addHTML()}${repeatHTML()}</div>
-      <div class="ml-tabs ml-seg" role="tablist">${[["hist", "History"], ["macro", "Macros"], ["micro", "Micronutrients"], ["foods", "All foods"]].map(([k, n]) => `<button type="button" role="tab" data-ml="tab" data-v="${k}" aria-pressed="${S.tab === k}">${n}</button>`).join("")}</div>
-      <div class="tile ml-tabbody">${S.tab === "hist" ? historyTab() : S.tab === "macro" ? macroTab(t, g) : S.tab === "foods" ? foodsTab() : microTab(t)}</div>${GUIDE}`;
+      ${stripHTML(t)}
+      <div class="ml-main"><div class="ml-l">${loggerHTML()}${todayCard(list)}</div><div class="ml-r">${metricsHTML(t, g)}${gapHTML(t)}</div>${microCard(t)}</div>
+      <div class="ml-tabs ml-seg" role="tablist">${[["hist", "History"], ["macro", "Macros"], ["foods", "All foods"]].map(([k, n]) => `<button type="button" role="tab" data-ml="tab" data-v="${k}" aria-pressed="${S.tab === k}">${n}</button>`).join("")}</div>
+      <div class="tile ml-tabbody">${S.tab === "macro" ? macroTab(t, g) : S.tab === "foods" ? foodsTab() : historyTab()}</div>${myFoodsHTML()}${GUIDE}`;
     document.scrollingElement.scrollTop = top;
   }
 
@@ -331,13 +419,16 @@ Meal: "${text}"`;
     const mk = r => ({id:uid2(), meal:S.meal, name:String(r.name).trim() || "Food", qty:+r.qty || 1, unit:r.unit || "serving", nut:rowNut(r), t:Date.now(), ...(r.food ? {food:r.food, grams:r.grams || 0, size:r.size || ""} : {}), ...(r.pinned ? {pin:1} : {}), ...(gid ? {pend:{gid, text:d.text}} : {})});
     if (id0){ const i = list.findIndex(e => e.id === id0); const neu = rows.map(mk); neu[0].id = id0; list.splice(i < 0 ? list.length : i, 1, ...neu); }
     else list.push(...rows.map(mk));
-    putEntries(S.date, list); S.draft = null; S.editId = null; S.text = ""; S.msg = ""; render(true);
+    const typed = !!d.live; putEntries(S.date, list); S.draft = null; S.editId = null; S.text = ""; S.msg = ""; render(true);
+    if (typed){ const ta = host().querySelector("[data-mlt]"); if (ta) ta.focus(); }
     toast(`Added ${Math.round(sum(rows.map(r => ({nut:r.nut}))).k)} kcal`);
   }
-  function addEntries(items, meal){   // copy items into the selected day/meal
-    const list = entries(S.date).concat(items.map(e => ({id:uid2(), meal:meal || S.meal, name:e.name, qty:e.qty, unit:e.unit, nut:{...entryNut(e)}, ...(e.food ? {food:e.food, grams:e.grams || 0, size:e.size || ""} : {}), ...(e.pin ? {pin:1} : {}), t:Date.now()})));
-    putEntries(S.date, list); render(true);
+  function addEntries(items, meal, label){   // copy items into the selected day/meal, with Undo
+    const day = S.date, add = items.map(e => ({id:uid2(), meal:meal || e.meal || S.meal, name:e.name, qty:e.qty, unit:e.unit, nut:{...entryNut(e)}, ...(e.food ? {food:e.food, grams:e.grams || 0, size:e.size || ""} : {}), ...(e.pin ? {pin:1} : {}), t:Date.now()}));
+    putEntries(day, entries(day).concat(add)); render(true);
+    toast(label || `Added ${Math.round(sum(add).k)} kcal`, () => { const ids = new Set(add.map(x => x.id)); putEntries(day, entries(day).filter(x => !ids.has(x.id))); render(true); });
   }
+  const mkEntry = (r, meal) => ({id:uid2(), meal, name:String(r.name).trim() || "Food", qty:+r.qty || 1, unit:r.unit || "serving", nut:rowNut(r), t:Date.now(), ...(r.food ? {food:r.food, grams:r.grams || 0, size:r.size || ""} : {}), ...(r.pinned ? {pin:1} : {})});
   function rowChange(el){
     const row = el.closest("[data-i]"), r = S.draft.rows[+row.dataset.i], k = el.dataset.mlr;
     r.edited = true;
@@ -408,8 +499,18 @@ Meal: "${text}"`;
     const b = e.target.closest("[data-ml]"), h = host(); if (!b || !h || !h.contains(b)) return;
     const k = b.dataset.ml, v = b.dataset.v;
     switch (k){
-      case "meal": S.meal = v; break;
+      case "meal": S.meal = v; S.mealUser = true; break;
       case "tab": S.tab = v; break;
+      case "freq": { const f = (S.freq || [])[+b.dataset.i]; if (f) addEntries([f.src], S.meal); return; }
+      case "gap": { const g = (S.gapCache || [])[+b.dataset.i]; if (g){ const e = mkEntry(g.r, S.meal); addEntries([e], S.meal, `Added ${g.r.name} · ${Math.round(e.nut.k)} kcal`); } return; }
+      case "mult": { const id = b.dataset.id, i = MULTS.indexOf(multOf(id)); S.mult[id] = MULTS[Math.max(0, Math.min(MULTS.length - 1, i + +b.dataset.d))]; break; }
+      case "copyopen": S.copyOpen = !S.copyOpen; break;
+      case "cp-from": { const inp = host().querySelector("[data-mlcd]"), d = inp && inp.value; if (!d || d === S.date){ toast("Pick a different date first"); return; } S.copyDate = d;
+        const all = entries(d), l = b.dataset.v === "meal" ? all.filter(x => x.meal === S.meal) : all; if (!l.length){ toast("Nothing was logged then"); return; }
+        S.copyOpen = false; return addEntries(l, b.dataset.v === "meal" ? S.meal : null); }
+      case "qdn": case "qup": { const r = S.draft && S.draft.rows[+b.dataset.i]; if (!r) return; const st = STEP[r.unit] || 1, q = Math.max(st / 2, r1((+r.qty || 0) + (k === "qup" ? st : -st))); qtyTo(r, q); break; }
+      case "rowfull": { const r = S.draft && S.draft.rows[+b.dataset.i]; if (r) r.full = true; break; }
+      case "askai": return estimate();
       case "prev": S.date = addDays(S.date, -1); S.draft = null; S.editId = null; break;
       case "next": if (S.date < todayS()) S.date = addDays(S.date, 1); S.draft = null; S.editId = null; break;
       case "today": S.date = todayS(); break;
@@ -434,10 +535,10 @@ Meal: "${text}"`;
       case "edit": { const x = entries(S.date).find(q => q.id === b.dataset.id); if (!x) return; S.meal = x.meal; S.editId = x.id; setDraft([{name:x.name, qty:x.qty, unit:x.unit, size:x.size || "", food:x.food, grams:x.grams || 0, pinned:!!x.pin, nut:{...blankNut(), ...entryNut(x)}}], "Editing a saved entry"); S.tab = S.tab; break; }
       case "cp-meal": { const l = entries(addDays(S.date, -1)).filter(x => x.meal === S.meal); return addEntries(l); }
       case "cp-day": { const l = entries(addDays(S.date, -1)); const list = entries(S.date).concat(l.map(x => ({...x, id:uid2(), t:Date.now()}))); putEntries(S.date, list); break; }
-      case "usesv": { const m = saved().find(x => x.id === b.dataset.id); if (!m) return; S.editId = null; setDraft(m.items.map(e => ({name:e.name, qty:e.qty, unit:e.unit, size:e.size || "", food:e.food, grams:e.grams || 0, pinned:!!e.pin, nut:{...blankNut(), ...entryNut(e)}})), `Saved meal "${m.name}"`); S.draft.sv = m.id; S.msg = ""; break; }
-      case "addsv": { const m = saved().find(x => x.id === b.dataset.id); if (m) addEntries(m.items); return; }
+      case "usesv": { const m = saved().find(x => x.id === b.dataset.id); if (!m) return; S.editId = null; const mu = multOf(m.id); setDraft(m.items.map(x => mu === 1 ? x : scaleItem(x, mu)).map(e => ({name:e.name, qty:e.qty, unit:e.unit, size:e.size || "", food:e.food, grams:e.grams || 0, pinned:!!e.pin, nut:{...blankNut(), ...entryNut(e)}})), `Saved meal "${m.name}"`); S.draft.sv = m.id; S.msg = ""; break; }
+      case "addsv": { const m = saved().find(x => x.id === b.dataset.id); if (m){ const mu = multOf(m.id); addEntries(m.items.map(x => mu === 1 ? x : scaleItem(x, mu)), S.meal, `Added ${m.name}${mu === 1 ? "" : " " + mu + "×"} · ${Math.round(sum(m.items.map(x => scaleItem(x, mu))).k)} kcal`); } return; }
       case "delsv": { const m = saved().find(x => x.id === b.dataset.id); MealSaved.del(b.dataset.id); render(true); if (m) toast(`Deleted saved meal ${m.name}`, () => { MealSaved.put(m.id, {v:1, name:m.name, meal:m.meal, items:m.items}); render(true); }); return; }
-      case "recent": { const [n, q, u] = b.dataset.d.split("|"); const src = [...Array(14)].flatMap((_, i) => entries(addDays(S.date, -i))).find(x => x.name === n && String(x.qty) === q && x.unit === u); if (src) return addEntries([src]); return; }
+      case "recent-old": { const [n, q, u] = b.dataset.d.split("|"); const src = [...Array(14)].flatMap((_, i) => entries(addDays(S.date, -i))).find(x => x.name === n && String(x.qty) === q && x.unit === u); if (src) return addEntries([src]); return; }
       case "save": S.saveFor = v; S.saveName = ""; break;
       case "savex": S.saveFor = null; break;
       case "savefood": { const r = S.draft && S.draft.rows[+b.dataset.i], q = r && (+r.qty || 0), nm = r && String(r.name).trim().toLowerCase();
@@ -477,8 +578,13 @@ Meal: "${text}"`;
   });
   document.addEventListener("toggle", e => { const t = e.target; if (t.classList && t.classList.contains("ml-more") && host() && host().contains(t)) S.moreOpen = t.open; }, true);
   document.addEventListener("input", e => { const t = e.target;
-    if (t.matches && t.matches("[data-mlfq]") && host() && host().contains(t)){ S.fq = t.value; render(true); const i = host().querySelector("[data-mlfq]"); if (i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; } if (t.matches && t.matches("[data-mlt]")) S.text = t.value; if (t.dataset && t.dataset.mlsn !== undefined) S.saveName = t.value;
+    if (t.matches && t.matches("[data-mlfq]") && host() && host().contains(t)){ S.fq = t.value; render(true); const i = host().querySelector("[data-mlfq]"); if (i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; } if (t.matches && t.matches("[data-mlt]") && host() && host().contains(t)) liveParse(t.value); if (t.dataset && t.dataset.mlsn !== undefined) S.saveName = t.value;
     if (t.dataset && t.dataset.mlr && t.dataset.mlr.startsWith("n:") && S.draft){ const r = S.draft.rows[+t.closest("[data-i]").dataset.i]; r.nut[t.dataset.mlr.slice(2)] = Math.max(0, parseFloat(t.value) || 0); r.edited = true; r.pinned = true; refreshTotal(); } });
+  document.addEventListener("keydown", e => {   // Enter in the food box: log it (or ask the AI first if a food isn't in the list)
+    const t = e.target; if (!(t && t.matches && t.matches("[data-mlt]")) || e.key !== "Enter" || e.shiftKey || e.isComposing || !host() || !host().contains(t)) return;
+    e.preventDefault(); liveParse(t.value);
+    if (S.draft && S.draft.rows.length && !S.draft.rows.some(r => r.unknown)) commit(); else if (t.value.trim()) estimate();
+  });
   document.addEventListener("focusout", e => { const t = e.target; if (t && t.dataset && t.dataset.mlg && S.goalEdit) setTimeout(() => { const a = document.activeElement; if (a && a.dataset && a.dataset.mlg) return; S.goalEdit = null; render(true); }, 150); });
   let subbed = false;
   function ensureSubs(){ if (subbed) return; subbed = true; for (const St of [MealDays, MealSaved, MealCfg, MealFoods]) St.subscribe(() => { syncCustom(); render(); refine(); }); }
