@@ -221,7 +221,7 @@ const Grocery = (() => {
     return {id:o.id, name:String(d.name || "List"), order:+d.order || 0, items:(Array.isArray(d.items) ? d.items : []).filter(x => x && x.name).map(x => ({name:String(x.name), qty:num(x.qty), unit:String(x.unit || "")}))}; })
     .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
   const mainStore = () => stores().find(s => s.main) || stores()[0] || null;
-  const canLook = s => !!(s && /\{q\}/i.test(s.search));
+  const canLook = s => !!(s && /^https?:\/\//i.test(s.search || "") && /\{q\}/i.test(s.search));
   /* the store an item's "look up" link goes to: its own store, else the one picked at the top, else your main store */
   const lookStore = i => [storeById(i.store), storeById(ui.store), mainStore()].find(canLook) || null;
   const lookUrl = (s, name) => s.search.replace(/\{q\}/gi, encodeURIComponent(name));

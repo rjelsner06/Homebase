@@ -43,7 +43,7 @@ const Wishlist = (() => {
     return `<div class="wl-card" style="--c:${p.c}"><button type="button" class="wl-nm" data-wledit="${esc(g.id)}" aria-label="Edit ${esc(g.name)}">${esc(g.name)}</button>
       <div class="wl-p">${g.price ? money(g.price) : "No price"}</div>
       <div class="wl-f"><small>${esc(g.store || "")}</small><span class="wl-pri" style="background:${p.c}">${p.n}</span></div>
-      <div class="wl-a">${g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener noreferrer">Link ↗</a>` : `<button type="button" class="wl-ln" data-wledit="${esc(g.id)}">Add link</button>`}<button type="button" class="wl-b" data-wlbuy="${esc(g.id)}">✓ Bought</button></div></div>`;
+      <div class="wl-a">${g.url && /^https?:\/\//i.test(g.url) ? `<a href="${esc(g.url)}" target="_blank" rel="noopener noreferrer">Link ↗</a>` : `<button type="button" class="wl-ln" data-wledit="${esc(g.id)}">Add link</button>`}<button type="button" class="wl-b" data-wlbuy="${esc(g.id)}">✓ Bought</button></div></div>`;
   }
   function groups(L){
     if (st.group === "none") return [{t:"", c:"", L}];

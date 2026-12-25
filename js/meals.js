@@ -110,7 +110,7 @@ Meal: "${text}"`;
   const pendingCount = () => MealDays.all().reduce((n, o) => n + ((o.d && o.d.entries) || []).filter(e => e.pend).length, 0);
   const nutU = k => (NUT.find(n => n[0] === k) || [])[2] || "";
   const goalBtn = (k, cls = "") => S.goalEdit === k
-    ? `<input type="number" min="0" step="any" inputmode="decimal" class="ml-gi" data-mlg="${gKey(k)}" value="${goalOf(k)}" aria-label="Goal for ${k}">`
+    ? `<input type="number" min="0" step="any" inputmode="decimal" class="ml-gi" data-mlg="${gKey(k)}" value="${esc(goalOf(k))}" aria-label="Goal for ${k}">`
     : `<button type="button" class="ml-gb ${cls}" data-ml="goaledit" data-v="${k}" title="Tap to change this goal">Goal ${fmtN(goalOf(k))}${k === "k" ? "" : nutU(k)}</button>`;
   const mac = n => ({p:Math.round(+n.p || 0), c:Math.round(+n.c || 0), f:Math.round(+n.f || 0)});
   function mealRowsHTML(list){
@@ -134,7 +134,7 @@ Meal: "${text}"`;
   const isMain = k => { const g = (nutOf(k) || [])[4]; return (g === "vit" || g === "min") && k !== "na"; };   // counts toward the 80% day check
   const grpStat = (t, keys) => { const ms = keys.filter(isMain), hit = ms.filter(k => goalOf(k) > 0 && t[k] >= goalOf(k)).length; return {hit, n:ms.length, ok:ms.length > 0 && hit >= Math.ceil(0.8 * ms.length)}; };
   const goalTxt = k => S.goalEdit === k
-    ? `<input type="number" min="0" step="any" inputmode="decimal" class="ml-gi" data-mlg="${gKey(k)}" value="${goalOf(k)}" aria-label="Goal for ${k}">`
+    ? `<input type="number" min="0" step="any" inputmode="decimal" class="ml-gi" data-mlg="${gKey(k)}" value="${esc(goalOf(k))}" aria-label="Goal for ${k}">`
     : `<button type="button" class="ml-gb" data-ml="goaledit" data-v="${k}" title="Tap to change this goal">${fmtN(goalOf(k))} ${nutU(k)}</button>`;
   const mrow = (k, t) => `<div class="ml-mh2"><div class="t"><span>${nutOf(k)[1]}</span><span><b style="color:${COL[k]}">${fmtN(r1(t[k]))}</b> / ${goalTxt(k)}</span></div><div class="ml-bt"><i style="width:${pct(t[k], goalOf(k))}%;background:${COL[k]}"></i></div></div>`;
   function ringHTML(t, g){
@@ -197,7 +197,7 @@ Meal: "${text}"`;
         return `<div class="ml-qb sv"><button type="button" class="plus" data-ml="addsv" data-id="${esc(m.id)}" aria-label="Add ${esc(m.name)}">+</button><button type="button" class="ml-qn" data-ml="usesv" data-id="${esc(m.id)}"><b>${esc(m.name)}</b><small>${m.items.length} item${m.items.length === 1 ? "" : "s"}</small></button>
         <span class="ml-st sm"><button type="button" data-ml="mult" data-id="${esc(m.id)}" data-d="-1" aria-label="Smaller">−</button><span>${mu}×</span><button type="button" data-ml="mult" data-id="${esc(m.id)}" data-d="1" aria-label="Bigger">+</button></span><span class="ml-qk2">${tot}</span><button type="button" class="dl-x" data-ml="delsv" data-id="${esc(m.id)}" aria-label="Delete saved meal ${esc(m.name)}">×</button></div>`; }).join("")}</div>` : ""}
       <div class="ml-chips"><button type="button" class="btn small" data-ml="cp-meal" ${ye.length ? "" : "disabled"}>Copy yesterday's ${nm}${ye.length ? ` (${Math.round(sum(ye).k)} kcal)` : ""}</button><button type="button" class="btn small" data-ml="copyopen" aria-expanded="${!!S.copyOpen}">Copy from another date…</button></div>
-      ${S.copyOpen ? `<div class="ml-copy"><input type="date" data-mlcd value="${S.copyDate || addDays(S.date, -1)}" max="${todayS()}" aria-label="Date to copy from"><button type="button" class="btn small" data-ml="cp-from" data-v="meal">Copy its ${nm}</button><button type="button" class="btn small" data-ml="cp-from" data-v="day">Copy the whole day</button></div>` : ""}`;
+      ${S.copyOpen ? `<div class="ml-copy"><input type="date" data-mlcd value="${esc(S.copyDate || addDays(S.date, -1))}" max="${todayS()}" aria-label="Date to copy from"><button type="button" class="btn small" data-ml="cp-from" data-v="meal">Copy its ${nm}</button><button type="button" class="btn small" data-ml="cp-from" data-v="day">Copy the whole day</button></div>` : ""}`;
   }
   /* quick add: "600", "lunch 600", "600 kcal" -> one calories-only row */
   function quickAdd(t){
@@ -215,7 +215,7 @@ Meal: "${text}"`;
     if (r.unknown || r.full) return rowHTML(r, i);
     const guess = (r.warn || []).length > 0, lbl = r.custom ? `<span class="ver">mine</span>` : r.food && !guess ? `<span class="ver">✓ food list</span>` : `<span class="ver e">~ estimate</span>`;
     return `<div class="ml-lr" data-i="${i}"><span class="dot ${guess || !r.food && !r.custom ? "a" : "g"}"></span><div class="ml-ln"><b>${esc(r.name)}</b><small>${r.grams ? Math.round(r.grams) + " g · " : ""}${lbl} · <button type="button" class="linkb" data-ml="rowfull" data-i="${i}">edit numbers</button></small></div>
-      <span class="ml-st"><button type="button" data-ml="qdn" data-i="${i}" aria-label="Less">−</button><input type="number" step="any" min="0" inputmode="decimal" data-mlr="qty" value="${r.qty}" aria-label="Amount"><button type="button" data-ml="qup" data-i="${i}" aria-label="More">+</button></span>
+      <span class="ml-st"><button type="button" data-ml="qdn" data-i="${i}" aria-label="Less">−</button><input type="number" step="any" min="0" inputmode="decimal" data-mlr="qty" value="${esc(r.qty)}" aria-label="Amount"><button type="button" data-ml="qup" data-i="${i}" aria-label="More">+</button></span>
       ${unitSel(r.unit, 'data-mlr="unit"')}<b class="ml-lk">${Math.round(r.nut.k || 0)}</b><button type="button" class="dl-x" data-ml="rowx" data-i="${i}" aria-label="Remove ${esc(r.name)}">×</button>
       ${(r.warn || []).map(w => `<small class="ml-hint">⚠ ${esc(w)}</small>`).join("")}</div>`;
   }
@@ -264,8 +264,8 @@ Meal: "${text}"`;
   function rowHTML(r, i){
     return `<div class="ml-row${r.unknown ? " unk" : ""}" data-i="${i}">
       <input class="ml-nm" data-mlr="name" value="${esc(r.name)}" aria-label="Food name" placeholder="food">
-      <span class="ml-qu"><input type="number" step="any" min="0" inputmode="decimal" data-mlr="qty" value="${r.qty}" aria-label="Amount">${unitSel(r.unit, 'data-mlr="unit"')}</span>
-      <span class="ml-nn">${MAINK.map(([k, l]) => `<label>${l}<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${r.nut[k]}" aria-label="${l}"></label>`).join("")}</span>
+      <span class="ml-qu"><input type="number" step="any" min="0" inputmode="decimal" data-mlr="qty" value="${esc(r.qty)}" aria-label="Amount">${unitSel(r.unit, 'data-mlr="unit"')}</span>
+      <span class="ml-nn">${MAINK.map(([k, l]) => `<label>${l}<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${esc(r.nut[k])}" aria-label="${l}"></label>`).join("")}</span>
       <details class="ml-more"${S.moreOpen ? " open" : ""}><summary>More</summary><div class="ml-mg">${NUT.slice(4).map(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${r.nut[k]}"></label>`).join("")}</div></details>
       <button type="button" class="dl-x" data-ml="rowx" data-i="${i}" aria-label="Remove">×</button>
       ${r.unknown ? `<small class="ml-hint bad">I don't know this food yet. Type its numbers above (for the amount shown), then tap "Save as my food" and I'll remember it.</small>` : ""}
