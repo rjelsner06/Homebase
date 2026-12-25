@@ -47,7 +47,7 @@ function embedUrl(u){
     if (h === "youtube.com" && x.pathname === "/watch" && x.searchParams.get("v")) return `https://www.youtube.com/embed/${encodeURIComponent(x.searchParams.get("v"))}`;
     if (h === "youtu.be" && x.pathname.length > 1) return `https://www.youtube.com/embed/${encodeURIComponent(x.pathname.slice(1))}`;
   } catch(e){}
-  return u;
+  return /^https?:\/\//i.test(String(u || "").trim()) ? u : "about:blank";
 }
 const LICONS = {
   link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
@@ -117,7 +117,7 @@ function openLink(id, forcePopup){
   const d = $("#dlg-link"); if (!d.open) d.showModal();
 }
 function openInTab(l){
-  if (l.kind === "url") return void window.open(l.url, "_blank", "noopener");
+  if (l.kind === "url") return /^https?:\/\//i.test(l.url || "") ? void window.open(l.url, "_blank", "noopener") : void 0;
   if (l.kind === "app") return void window.open(siteBase() + "#link/" + encodeURIComponent(l.id), "_blank");
   /* An uploaded HTML file gets a blank tab of ours holding the same sandboxed frame, so it still can't read Homebase's data. */
   const w = window.open("", "_blank");

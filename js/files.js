@@ -225,8 +225,11 @@ const Files = (() => {
         const w = window.open("", "_blank");
         try { if (w) w.document.body.innerHTML = '<p style="font:15px -apple-system,system-ui,sans-serif;padding:24px">Opening…</p>'; } catch(_){}
         try {
-          const {blob} = await open(id), url = URL.createObjectURL(blob);
-          if (w) w.location.href = url; else { const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); }
+          const got = await open(id), safeType = /^(application\/pdf|image\/(png|jpe?g|gif|webp)|video\/|audio\/)/i.test(got.blob.type || "");
+          /* html/svg/xml would run as a page in Homebase's own origin: save them instead of showing them */
+          const blob = safeType ? got.blob : new Blob([got.blob], {type:"application/octet-stream"}), url = URL.createObjectURL(blob);
+          if (!safeType){ if (w) w.close(); const a = document.createElement("a"); a.href = url; a.download = (got.meta.name || "file"); document.body.appendChild(a); a.click(); a.remove(); }
+          else if (w) w.location.href = url; else { const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); }
           setTimeout(() => URL.revokeObjectURL(url), 10 * 60000);
           renderSettingsSec(true);
         } catch(err){ try { if (w) w.close(); } catch(_){} say(err.message); }

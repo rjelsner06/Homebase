@@ -71,7 +71,7 @@ const Money = (() => {
       <p class="mo-mu">Checked ones count in their month's budget.</p>
       <form class="mo-form" data-moform="plan"><input name="name" placeholder="What" required><input name="amt" type="number" step="0.01" min="0" placeholder="$" required><input name="month" type="month" aria-label="Month"><button>Add</button></form></div>
     <div class="tile"><h2>Budget</h2>
-      <label class="mo-row"><span class="n">Monthly total</span><input class="mo-bin" data-mobud="" type="number" min="0" value="${c.budget}"></label>
+      <label class="mo-row"><span class="n">Monthly total</span><input class="mo-bin" data-mobud="" type="number" min="0" value="${esc(c.budget)}"></label>
       ${CATS.filter(x => x[0] !== "college").map(x => `<label class="mo-row"><i class="mo-dot" style="background:${x[3]}"></i><span class="n">${x[1]}</span><input class="mo-bin" data-mobud="${x[0]}" type="number" min="0" placeholder="none" value="${(c.cats || {})[x[0]] || ""}"></label>`).join("")}</div>
     <div class="tile"><h2>Savings goals</h2>
       ${goals.map(g => { const p = Math.min(100, Math.round(100 * g.saved / Math.max(1, g.target))); return `<div class="mo-row"><span class="mo-ring" style="--v:${p}"><i>${p}%</i></span><span class="n">${esc(g.name)}<br><small class="mo-mu">${$$m(g.saved)} / ${$$m(g.target)}</small></span><button type="button" class="mo-chip" data-moadd="${esc(g.id)}">+ $10</button><button type="button" class="mo-x" data-model="moneygoal:${esc(g.id)}" aria-label="Delete">×</button></div>`; }).join("") || `<p class="mo-mu">Save toward something.</p>`}

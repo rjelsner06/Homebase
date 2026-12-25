@@ -68,13 +68,15 @@ Sync.subscribe(() => {
 function checkSetupLink(){
   const m = location.hash.match(/^#hbsetup=(.+)$/); if (!m) return false;
   history.replaceState(null, "", "#dash");
-  try {
+  (async () => { try {
     const c = JSON.parse(atob(decodeURIComponent(m[1])));
     if (c && /^https:\/\//.test(c.url) && c.key){
+      let host = ""; try { host = new URL(c.url).host; } catch(e){}
+      if (!host || !await confirmBox({title:"Switch sync project?", body:`This link will connect Homebase to ${host} and replace your current sync. Only continue if you made this link yourself.`, ok:"Switch"})){ if (host) Sync.start(); return; }
       Sync.setConfig({url:c.url, key:c.key});
       setTimeout(() => { toast("Sync project added. Sign in to finish."); openSettings("sync"); }, 300);
     }
-  } catch(e){ toast("That setup link looks incomplete. Copy it again from your laptop."); }
+  } catch(e){ toast("That setup link looks incomplete. Copy it again from your laptop."); } })();
   return true;
 }
 /* Everything above that needs the page to be up. Called from BOOT. */

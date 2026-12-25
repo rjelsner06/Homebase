@@ -30,7 +30,7 @@ function chipHTML(r, {time=false, tall=false} = {}){
   const ck = r.completed ? `<span class="ck" aria-hidden="true">✓</span>` : "";
   const pd = !r.completed && PRI_RANK[r.priority] >= 2 ? `<span class="pd" style="--pc:${r.priority === "High" ? "var(--bad)" : "var(--warn)"}" aria-label="${r.priority} priority"></span>` : "";
   const tm = time && r.time ? `<span class="tm">${tall && r.endTime ? fmtTime(r.time) + "–" + fmtTime(r.endTime) : (isScheduled(r) ? "" : "due ") + fmtTime(r.time)}</span>` : "";
-  return `<button type="button" class="${cls}" style="--cc:${itemColor(r)}" data-open="${r.id}" title="${esc(r.title)} · ${r.type}${r.time ? " · " + timeRange(r) : ""}${r.location ? " · " + esc(r.location) : ""}${r.priority !== "None" ? " · " + r.priority + " priority" : ""}${r.completed ? " (completed)" : calOff.has(r.id) ? " (no class)" : ""}">${tm}<span class="t">${ck}${pd}${typeDot(r.type)}${r.completed ? '<span class="sr">Completed: </span>' : ""}${esc(r.title)}</span></button>`;
+  return `<button type="button" class="${cls}" style="--cc:${itemColor(r)}" data-open="${esc(r.id)}" title="${esc(r.title)} · ${esc(r.type)}${r.time ? " · " + timeRange(r) : ""}${r.location ? " · " + esc(r.location) : ""}${r.priority !== "None" ? " · " + r.priority + " priority" : ""}${r.completed ? " (completed)" : calOff.has(r.id) ? " (no class)" : ""}">${tm}<span class="t">${ck}${pd}${typeDot(r.type)}${r.completed ? '<span class="sr">Completed: </span>' : ""}${esc(r.title)}</span></button>`;
 }
 
 function todoRowHTML(r, compact){

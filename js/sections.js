@@ -134,7 +134,7 @@ const Sections = (() => {
 
   /* ---------- the top bar and the ⋯ menu ---------- */
   let cur = null;   // which section is open (set by route() in js/home.js)
-  const pageFromHash = () => { const [p, sub] = location.hash.slice(1).split("/"); return p === "s" ? decodeURIComponent(sub || "") : (p || "dash"); };
+  const pageFromHash = () => { const [p, sub] = location.hash.slice(1).split("/"); return p === "s" ? (() => { try { return decodeURIComponent(sub || ""); } catch(e){ return "dash"; } })() : (p || "dash"); };
   const cnt = s => `<span class="cnt" data-cnt="${esc(s.id)}" hidden></span>`;
   function renderNav(){
     const nav = $("#nav-tabs"), menu = $("#more-m"); if (!nav || !menu) return;
