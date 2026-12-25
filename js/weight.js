@@ -5,7 +5,7 @@
 const Weight = (() => {
   const S = {range:7, draft:null, msg:""};
   const f1 = n => (Math.round(n * 10) / 10).toLocaleString(undefined, {minimumFractionDigits:1, maximumFractionDigits:1});
-  const unit = () => Daily.day(todayS()).wunit || "lb";
+  const unit = () => Daily.day(todayS()).wunit === "kg" ? "kg" : "lb";
   const w = s => { const v = Daily.day(s).weight; return v != null ? v : null; };
   const kcal = s => { const k = typeof Meals !== "undefined" ? Meals.dayTotals(s).k : 0; return k ? Math.round(k) : null; };
   const kGoal = () => typeof Meals !== "undefined" ? Meals.goalOf("k") : 0;

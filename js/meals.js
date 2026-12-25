@@ -110,7 +110,7 @@ Meal: "${text}"`;
   const pendingCount = () => MealDays.all().reduce((n, o) => n + ((o.d && o.d.entries) || []).filter(e => e.pend).length, 0);
   const nutU = k => (NUT.find(n => n[0] === k) || [])[2] || "";
   const goalBtn = (k, cls = "") => S.goalEdit === k
-    ? `<input type="number" min="0" step="any" inputmode="decimal" class="ml-gi" data-mlg="${gKey(k)}" value="${goalOf(k)}" aria-label="Goal for ${k}">`
+    ? `<input type="number" min="0" step="any" inputmode="decimal" class="ml-gi" data-mlg="${gKey(k)}" value="${esc(goalOf(k))}" aria-label="Goal for ${k}">`
     : `<button type="button" class="ml-gb ${cls}" data-ml="goaledit" data-v="${k}" title="Tap to change this goal">Goal ${fmtN(goalOf(k))}${k === "k" ? "" : nutU(k)}</button>`;
   const mac = n => ({p:Math.round(+n.p || 0), c:Math.round(+n.c || 0), f:Math.round(+n.f || 0)});
   function mealRowsHTML(list){
@@ -126,7 +126,7 @@ Meal: "${text}"`;
   function summaryHTML(t, g, list){
     const left = g.kcal - t.k, kc = COL.k;
     return `<div class="ml-bento"><div class="ml-calc" style="--k:${kc}"><div class="ml-cal"><small>Calories</small>${goalBtn("k")}</div>
-      <div class="ml-big">${Math.round(t.k).toLocaleString()}</div><div class="ml-sub2">of ${g.kcal.toLocaleString()} · <b class="${left < 0 ? "over" : ""}">${left >= 0 ? Math.round(left).toLocaleString() + " left" : Math.round(-left).toLocaleString() + " over"}</b></div>
+      <div class="ml-big">${Math.round(t.k).toLocaleString()}</div><div class="ml-sub2">of ${esc(g.kcal.toLocaleString())} · <b class="${left < 0 ? "over" : ""}">${left >= 0 ? Math.round(left).toLocaleString() + " left" : Math.round(-left).toLocaleString() + " over"}</b></div>
       <div class="ml-bt big"><i style="width:${pct(t.k, g.kcal)}%;background:${kc};box-shadow:0 0 12px ${kc}"></i></div>
       <div class="ml-meals">${mealRowsHTML(list)}</div></div>
       ${[["p", "Protein"], ["c", "Carbs"], ["f", "Fat"], ["fi", "Fiber"]].map(([k, n]) => `<div class="ml-mc" style="--c:${COL[k]}"><div class="ml-cal"><small>${n}</small>${goalBtn(k)}</div><div class="ml-mn">${fmtN(r1(t[k]))}<span> / ${fmtN(goalOf(k))} g</span></div><div class="ml-bt"><i style="width:${pct(t[k], goalOf(k))}%;background:${COL[k]}"></i></div></div>`).join("")}</div>
@@ -137,8 +137,8 @@ Meal: "${text}"`;
   function rowHTML(r, i){
     return `<div class="ml-row${r.unknown ? " unk" : ""}" data-i="${i}">
       <input class="ml-nm" data-mlr="name" value="${esc(r.name)}" aria-label="Food name" placeholder="food">
-      <span class="ml-qu"><input type="number" step="any" min="0" inputmode="decimal" data-mlr="qty" value="${r.qty}" aria-label="Amount">${unitSel(r.unit, 'data-mlr="unit"')}</span>
-      <span class="ml-nn">${MAINK.map(([k, l]) => `<label>${l}<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${r.nut[k]}" aria-label="${l}"></label>`).join("")}</span>
+      <span class="ml-qu"><input type="number" step="any" min="0" inputmode="decimal" data-mlr="qty" value="${esc(r.qty)}" aria-label="Amount">${unitSel(r.unit, 'data-mlr="unit"')}</span>
+      <span class="ml-nn">${MAINK.map(([k, l]) => `<label>${l}<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${esc(r.nut[k])}" aria-label="${l}"></label>`).join("")}</span>
       <details class="ml-more"${S.moreOpen ? " open" : ""}><summary>More</summary><div class="ml-mg">${NUT.slice(4).map(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${r.nut[k]}"></label>`).join("")}</div></details>
       <button type="button" class="dl-x" data-ml="rowx" data-i="${i}" aria-label="Remove">×</button>
       ${r.unknown ? `<small class="ml-hint bad">I don't know this food yet. Type its numbers above (for the amount shown), then tap "Save as my food" and I'll remember it.</small>` : ""}

@@ -33,8 +33,8 @@ const TI = {
   Other:'<circle cx="12" cy="12" r="3"/>',
 };
 const typeIcon = t => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TI[t] || TI.Other}</svg>`;
-const typeBadge = t => `<span class="tb" style="--tc:${TYPE_VAR(t)}">${typeIcon(t)}${t}</span>`;
-const typeDot = t => `<span class="ti" style="--tc:${TYPE_VAR(t)}" title="${t}">${typeIcon(t)}</span>`;
+const typeBadge = t => `<span class="tb" style="--tc:${TYPE_VAR(t)}">${typeIcon(t)}${esc(t)}</span>`;
+const typeDot = t => `<span class="ti" style="--tc:${TYPE_VAR(t)}" title="${esc(t)}">${typeIcon(t)}</span>`;
 const PRI_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
 const priBadge = r => { const n = PRI_RANK[r.priority]; return n ? `<span class="prb p${n}" title="${r.priority} priority">${n > 1 ? PRI_ARROW : ""}${r.priority === "Medium" ? "Med" : r.priority}</span>` : ""; };
 const priClass = r => !r.completed && PRI_RANK[r.priority] ? "p" + PRI_RANK[r.priority] : "";
@@ -54,6 +54,8 @@ const pad = n => String(n).padStart(2,"0");
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parseYmd = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d); };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* ids from sync/import must be plain (they land in HTML attributes and selectors) */
+const safeId = s => /^[\w.:-]{1,100}$/.test(String(s ?? "")) ? String(s) : null;
 const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
 const MS_DAY = 864e5;
 const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -404,7 +406,7 @@ function DocStore(lsKey, kind, seed){
   Sync.register(kind, {
     all: api.all, m: o => +o._m || 0, persist,
     seedOnly: () => Object.keys(map).every(id => seeds.some(s => s.id === id)),
-    apply(u, d){ for (const o of u) if (o && o.id) map[o.id] = {id:o.id, d:o.d, _m:+o._m || 0}; for (const id of d) delete map[id]; persist(); emit(); },
+    apply(u, d){ for (const o of u) if (o && safeId(o.id)) map[o.id] = {id:o.id, d:o.d, _m:+o._m || 0}; for (const id of d) delete map[id]; persist(); emit(); },
   });
   return api;
 }
@@ -434,7 +436,7 @@ function normalize(r){
   const completed = !!(r.completed ?? r.done);                    // v1 used "done"
   const date = /^\d{4}-\d{2}-\d{2}$/.test(r.date || "") ? r.date : todayS();
   const out = {
-    id: r.id || uid(),
+    id: safeId(r.id) || uid(),
     title: String(r.title || "").trim() || "Untitled",
     category,
     course: catDef(category).hasCourse ? course : "",

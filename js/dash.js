@@ -191,7 +191,7 @@ const Dash = (() => {
      ===================================================================== */
   function weightHTML(t){
     let last = null;
-    for (let i = 0; i < 365 && !last; i++){ const s = addDays(t, -i), d = Daily.day(s); if (d.weight != null) last = {s, w:d.weight, u:d.wunit || "lb"}; }
+    for (let i = 0; i < 365 && !last; i++){ const s = addDays(t, -i), d = Daily.day(s); if (d.weight != null) last = {s, w:d.weight, u:d.wunit === "kg" ? "kg" : "lb"}; }
     const P = []; for (let i = 29; i >= 0; i--){ const d = Daily.day(addDays(t, -i)); if (d.weight != null) P.push({x:29 - i, w:d.weight}); }
     let chart = "";
     if (P.length >= 2){

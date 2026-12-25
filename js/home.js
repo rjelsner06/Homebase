@@ -815,11 +815,12 @@ try {
     if (!location.hash || location.hash === "#notes" || location.hash === "#dash") history.replaceState(null, "", "#today");
   }
 } catch(e){}
+function safeDecode(s){ try { return decodeURIComponent(s); } catch(e){ return ""; } }
 function route(){
   const [p, sub] = location.hash.slice(1).split("/");
   if (ready && checkSetupLink()) return;
-  if (p === "link" && sub && ready) setTimeout(() => openLink(decodeURIComponent(sub), true), 0);
-  if (p === "item" && sub && ready){ history.replaceState(null, "", "#dash"); setTimeout(() => openDetail(decodeURIComponent(sub)), 0); }
+  if (p === "link" && sub && ready) setTimeout(() => openLink(safeDecode(sub), true), 0);
+  if (p === "item" && sub && ready){ history.replaceState(null, "", "#dash"); setTimeout(() => openDetail(safeDecode(sub)), 0); }
   trkId = ""; page = p === "s" && sub ? "sec" : PAGES.includes(p) ? p : (typeof Trends !== "undefined" && (Trends.IDS.includes(p) || p.startsWith("habit-"))) ? (trkId = p, "trk") : "dash";   // no hash: the Dashboard
   if (page === "todo" && sub) todoState.list = (sub === "history" || SMART.some(s => s.k === sub)) ? sub : "all";
   document.body.className = "pg-" + page;
@@ -829,7 +830,7 @@ function route(){
   if (page === "trk" && ready) Trends.render();
   if (typeof Focus !== "undefined") Focus.paintTabs();
   if (page === "cal"){ const t = $("#t-cal"), h = $("#cal-host"); if (t && h && t.parentElement !== h) h.appendChild(t); }
-  Sections.markCurrent(page === "sec" ? decodeURIComponent(sub) : page); closeMore();
+  Sections.markCurrent(page === "sec" ? safeDecode(sub) : page); closeMore();
   if (ready) renderAll();
   if (page === "todo" || page === "notes") requestAnimationFrame(fitTodo);
 }
