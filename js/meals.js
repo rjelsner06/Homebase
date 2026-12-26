@@ -159,21 +159,36 @@ Meal: "${text}"`;
       <p class="note">${dayName(S.date)}: % of your daily goal. The percentage at the top of each column is the average of its 7 main nutrients (vitamins: A, B12, C, D, E, K, choline; micronutrients: calcium, iodine, iron, magnesium, phosphorus, potassium, zinc), each capped at 100%. 80% or more completes the day in Track. Dimmed rows are shown but not counted. Tap a goal to change it.</p></div>`;
   }
   /* "Still low today": common foods that would help the lowest nutrients. */
-  const CAND = ["4 oz salmon", "1/4 cup almonds", "1 cup spinach", "1 medium banana", "2 eggs", "1 cup milk", "1 cup greek yogurt", "4 oz beef", "1 cup broccoli", "1 medium orange", "2 tbsp peanut butter", "1/2 cup oats", "1/2 cup black beans", "1 oz cheese", "1 medium potato", "1/2 avocado", "1/2 cup lentils", "1 cup strawberries", "3 oz tofu", "1 cup orange juice"];
+  const CAND = ["1/4 cup almonds", "1 cup spinach", "1 medium banana", "2 eggs", "1 cup milk", "1 cup greek yogurt", "4 oz beef", "1 cup broccoli", "1 medium orange", "2 tbsp peanut butter", "1/2 cup oats", "1/2 cup black beans", "1 oz cheese", "1 medium potato", "1/2 avocado", "1/2 cup lentils", "1 cup strawberries", "1 cup orange juice"];
   let candRows = null;
   const cands = () => candRows || (candRows = CAND.map(c => { try { return FoodLib.parse(c)[0]; } catch(e){ return null; } }).filter(r => r && !r.unknown && r.nut && r.nut.k > 0));
+  /* foods R logs consistently: 3+ times in the last 30 days, at their usual amount */
+  function consistentFoods(){
+    const m = new Map();
+    for (let i = 0; i < 30; i++) for (const e of entries(addDays(S.date, -i))){
+      if (e.name === "Quick add" || e.pin) continue;
+      const key = (e.food || String(e.name).toLowerCase()) + "|" + e.unit; let o = m.get(key); if (!o){ o = {e, n:0, q:{}}; m.set(key, o); }
+      o.n++; o.q[e.qty] = (o.q[e.qty] || 0) + 1;
+    }
+    return [...m.values()].filter(o => o.n >= 3).map(o => { const q = +Object.entries(o.q).sort((a, b) => b[1] - a[1])[0][0], it = scaleItem(o.e, q / (+o.e.qty || 1)); return {name:it.name, qty:it.qty, unit:it.unit, food:it.food, grams:it.grams, size:it.size, nut:entryNut(it), n:o.n}; }).filter(r => r.nut.k > 0);
+  }
   function gapList(t){
     if (!entries(S.date).length) return [];
     const low = [...VITS, ...MINS].filter(k => isMain(k) && goalOf(k) > 0).map(k => [k, t[k] / goalOf(k)]).filter(x => x[1] < 0.8).sort((a, b) => a[1] - b[1]).slice(0, 4), used = new Set(), out = [];
-    for (const [k] of low){
-      const best = cands().filter(r => !used.has(r)).map(r => [r, (r.nut[k] || 0) / goalOf(k)]).sort((a, b) => b[1] - a[1])[0];
-      if (best && best[1] >= 0.12){ used.add(best[0]); out.push({r:best[0], k, p:Math.round(100 * best[1])}); }
+    const mine = consistentFoods(), mineNames = new Set(mine.map(r => String(r.name).toLowerCase()));
+    const pick = (pool, k) => pool.filter(r => !used.has(r)).map(r => [r, (r.nut[k] || 0) / goalOf(k)]).sort((a, b) => b[1] - a[1])[0];
+    for (const [k] of low){   // your usual foods first; other foods only when none of them gives a useful amount
+      let best = pick(mine, k), mineOk = best && best[1] >= 0.12;
+      if (!mineOk) best = pick(cands(), k);
+      if (best && best[1] >= 0.12){ used.add(best[0]); out.push({r:best[0], k, p:Math.round(100 * best[1]), mine:mineOk}); }
     }
+    const vk = low.length ? low[0][0] : null;   // one clearly labeled variety idea from outside your usual foods
+    if (vk){ const v = pick(cands().filter(r => !mineNames.has(String(r.name).toLowerCase())), vk); if (v && v[1] >= 0.12) out.push({r:v[0], k:vk, p:Math.round(100 * v[1]), variety:true}); }
     return out;
   }
   function gapHTML(t){
     S.gapCache = gapList(t); if (!S.gapCache.length) return "";
-    return `<div class="ml-card ml-gap"><div class="ml-gh2"><b>Still low today</b><span class="note">tap to add to ${MEALS.find(m => m[0] === S.meal)[1].toLowerCase()}</span></div><div class="ml-chips">${S.gapCache.map((g, i) => `<button type="button" class="btn small" data-ml="gap" data-i="${i}">${fmtN(g.r.qty)} ${esc(g.r.unit)} ${esc(g.r.name)} · +${esc(nutOf(g.k)[1].replace("Vitamin ", "Vit "))} ${g.p}%</button>`).join("")}</div></div>`;
+    return `<div class="ml-card ml-gap"><div class="ml-gh2"><b>Still low today</b><span class="note">tap to add to ${MEALS.find(m => m[0] === S.meal)[1].toLowerCase()}</span></div><div class="ml-chips">${S.gapCache.map((g, i) => `<button type="button" class="btn small" data-ml="gap" data-i="${i}">${g.variety ? "<em>Variety</em> " : ""}${fmtN(g.r.qty)} ${esc(g.r.unit)} ${esc(g.r.name)} · +${esc(nutOf(g.k)[1].replace("Vitamin ", "Vit "))} ${g.p}%</button>`).join("")}</div></div>`;
   }
   /* streak: days in a row with something logged (today may still be empty) */
   function streak(){ let n = 0, d = todayS(); if (!entries(d).length) d = addDays(d, -1); while (entries(d).length && n < 400){ n++; d = addDays(d, -1); } return n; }
@@ -226,18 +241,18 @@ Meal: "${text}"`;
   function liveHTML(){
     const d = S.draft; if (!d) return S.msg ? `<p class="ml-msg">${esc(S.msg)}</p>` : "";
     const t = sum(d.rows.map(r => ({nut:r.nut}))), nm = MEALS.find(m => m[0] === S.meal)[1], unk = d.rows.filter(r => r.unknown).length;
-    return `<div class="ml-tray"><div class="ml-dh"><b>${S.editId ? "Edit entry" : d.live ? "Reads as you type" : "Check the estimate"}</b><span class="note">${esc(d.src)}. Use − + to change an amount.</span></div>
+    return `<div class="ml-tray"><div class="ml-dh"><b>${d.quick ? "Edit entry" : S.editId ? "Edit entry" : d.live ? "Reads as you type" : "Check the estimate"}</b><span class="note">${esc(d.src)}. Use − + to change an amount.</span></div>
       ${d.sv ? `<form class="ml-tweak" data-ml-form="tweak"><label>What's different today?<input data-mltw placeholder="e.g. chicken 10 oz, no rice, add 1 banana" value="${esc(d.tw || "")}" autocomplete="off"></label><button type="submit" class="btn small">Apply</button></form>${d.twMsg ? `<p class="note">${esc(d.twMsg)}</p>` : ""}` : ""}
       ${d.rows.map(trayRow).join("")}
       ${unk ? `<p class="ml-msg">${unk} food${unk === 1 ? " isn't" : "s aren't"} in my list. Type ${unk === 1 ? "its" : "their"} numbers, or ${cfg().useAI ? `<button type="button" class="linkb" data-ml="askai">ask the AI to read it</button>` : "tap Log anyway"}.</p>` : ""}
       ${S.msg ? `<p class="ml-msg">${esc(S.msg)}</p>` : ""}
-      <button type="button" class="ml-go" data-ml="commit">${S.editId ? "Save changes" : `Log ${Math.round(t.k)} kcal to ${nm}${S.date === todayS() ? "" : " · " + dateLbl(S.date)}`}</button>
-      <div class="ml-dt"><span class="note">P ${r1(t.p)} g · C ${r1(t.c)} g · F ${r1(t.f)} g · Fiber ${r1(t.fi)} g</span><span><button type="button" class="linkb" data-ml="rowadd">+ Add food</button> <button type="button" class="linkb" data-ml="cancel">Cancel</button></span></div></div>`;
+      <button type="button" class="ml-go" data-ml="commit">${d.quick ? "✓ Confirm amount" : S.editId ? "Save changes" : `Log ${Math.round(t.k)} kcal to ${nm}${S.date === todayS() ? "" : " · " + dateLbl(S.date)}`}</button>
+      <div class="ml-dt"><span class="note">P ${r1(t.p)} g · C ${r1(t.c)} g · F ${r1(t.f)} g · Fiber ${r1(t.fi)} g</span><span><button type="button" class="linkb" data-ml="rowadd">+ Add food</button> <button type="button" class="linkb" data-ml="cancel">${d.quick ? "Keep as is" : "Cancel"}</button></span></div></div>`;
   }
   const pillsHTML = () => MEALS.map(([k, n]) => `<button type="button" data-ml="meal" data-v="${k}" aria-pressed="${S.meal === k}">${n}</button>`).join("") + (S.mealUser ? "" : `<small class="ml-auto">auto by time</small>`);
   function loggerHTML(){
     return `<div class="ml-card ml-add"><div class="ml-seg ml-pills" role="group" aria-label="Meal">${pillsHTML()}</div>
-      <form data-ml-form="est" class="ml-form"><textarea data-mlt rows="2" placeholder="What did you eat? e.g. 3 eggs, 2 toast with butter, large banana. Or just “lunch 600”." aria-label="What did you eat?" enterkeyhint="done">${esc(S.text)}</textarea>
+      <form data-ml-form="est" class="ml-form"><div class="ml-ta">${micOK() ? `<button type="button" class="ml-mic${S.listening ? " on" : ""}" data-ml="mic" aria-pressed="${!!S.listening}" aria-label="${S.listening ? "Stop listening" : "Speak what you ate"}" title="${S.listening ? "Tap to stop" : "Speak what you ate"}">${S.listening ? "■" : "🎤"}</button>` : ""}<textarea data-mlt rows="2" placeholder="What did you eat? e.g. 3 eggs, 2 toast with butter, large banana. Or just “lunch 600”." aria-label="What did you eat?" enterkeyhint="done">${esc(S.text)}</textarea></div>${S.listening ? `<p class="note ml-tiny">Listening… say it like “two eggs and a banana”. The words appear above so you can fix them before logging.</p>` : S.micMsg ? `<p class="note ml-tiny">${esc(S.micMsg)}</p>` : ""}
       ${S.busy ? `<div class="ml-fb"><span class="ml-msg ml-prog">${esc(progText())}</span><button type="button" class="btn small" data-ml="stop">Stop</button></div>` : ""}</form>
       <div class="ml-live">${liveHTML()}</div>
       ${quickHTML()}<p class="note ml-tiny">${cfg().useAI ? "Reads it instantly. Asks Ollama only if a food isn't understood." : "Using the built-in food list."} <button type="button" class="linkb" data-ml="manual">Type numbers myself</button></p></div>`;
@@ -338,7 +353,13 @@ Meal: "${text}"`;
   const mcol = (p, k) => k === "na" ? (p > 100 ? "#C98B7B" : "#7BC99A") : p >= 100 ? "#7BC99A" : p >= 60 ? "#C9B26B" : "#C98B7B";
   function microRow([k, n, u], t, avg){
     const v = t[k], goal = goalOf(k), p = goal > 0 ? Math.round(100 * v / goal) : 0, c = mcol(p, k);
-    return `<div class="ml-mr" title="7-day average: ${fmtN(r1(avg[k] || 0))} ${u}${k === "na" ? ". Lower is better; under the limit is green." : ""}"><div class="ml-mrh"><span>${n}</span><span><b style="color:${c}">${p}%</b> <span class="m">${fmtN(r1(v))} /</span> ${S.goalEdit === k ? `<input type="number" min="0" step="any" inputmode="decimal" class="ml-gi" data-mlg="${gKey(k)}" value="${goal}" aria-label="Goal for ${esc(n)}">` : `<button type="button" class="ml-gb" data-ml="goaledit" data-v="${k}" title="Tap to change this goal">${fmtN(goal)} ${u}</button>`}</span></div><div class="ml-bt thin"><i style="width:${Math.min(100, p)}%;background:${c}"></i></div></div>`;
+    return `<div class="ml-mr" title="7-day average: ${fmtN(r1(avg[k] || 0))} ${u}${k === "na" ? ". Lower is better; under the limit is green." : ""}"><div class="ml-mrh"><button type="button" class="ml-nb" data-ml="nutdrop" data-v="${k}" aria-expanded="${!!(S.nutOpen || {})[k]}" title="Tap to see which foods gave you this">${(S.nutOpen || {})[k] ? "▾" : "▸"} ${n}</button><span><b style="color:${c}">${p}%</b> <span class="m">${fmtN(r1(v))} /</span> ${S.goalEdit === k ? `<input type="number" min="0" step="any" inputmode="decimal" class="ml-gi" data-mlg="${gKey(k)}" value="${goal}" aria-label="Goal for ${esc(n)}">` : `<button type="button" class="ml-gb" data-ml="goaledit" data-v="${k}" title="Tap to change this goal">${fmtN(goal)} ${u}</button>`}</span></div><div class="ml-bt thin"><i style="width:${Math.min(100, p)}%;background:${c}"></i></div>${(S.nutOpen || {})[k] ? sourcesHTML(k, u, goal) : ""}</div>`;
+  }
+  /* which of the day's foods supplied this nutrient: highest first, same food logged twice is merged */
+  function sourcesHTML(k, u, goal){
+    const m = new Map(); for (const e of entries(S.date)){ const a = +entryNut(e)[k] || 0; if (a <= 0) continue; const key = String(e.name).toLowerCase(); m.set(key, {name:e.name, a:(m.get(key) || {a:0}).a + a}); }
+    const l = [...m.values()].sort((x, y) => y.a - x.a);
+    return `<ul class="ml-src">${l.length ? l.map(x => `<li><span>${esc(x.name)}</span><span><b>${fmtN(r1(x.a))} ${u}</b>${goal > 0 ? ` · ${Math.round(100 * x.a / goal)}%` : ""}</span></li>`).join("") : `<li class="m">Nothing logged today has any of this.</li>`}</ul>`;
   }
     const GUIDE = `<details class="tile ml-guide"><summary>Set up Ollama so meals are estimated by AI (Windows, free, about 10 minutes)</summary>
     <p class="note">Ollama is a free program that runs an AI on your own computer. Nothing is sent online. You only do this once. <b>Skip it any time:</b> the built-in parser and food database work without it. Ollama only helps when you word things in an unusual way, and it never makes up the nutrition numbers.</p>
@@ -497,6 +518,51 @@ Meal: "${text}"`;
     render(true);
   }
   const testOllama = () => checkOllama(true);
+
+  /* ---- Voice: the browser's own speech-to-text (Web Speech API) fills the box; nothing is logged until you review it ---- */
+  const SR = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
+  const micOK = () => !!SR;
+  const NUMW = {zero:0, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12, thirteen:13, fourteen:14, fifteen:15, sixteen:16, seventeen:17, eighteen:18, nineteen:19, twenty:20, thirty:30, forty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90};
+  /* Spoken words to what the parser reads: fillers removed, "two" -> 2, "a half cup" -> 1/2 cup, "two and a half" -> 2.5 */
+  function cleanSpeech(t){
+    t = " " + String(t).toLowerCase().replace(/[.!?]+/g, " ").replace(/\s+/g, " ") + " ";
+    t = t.replace(/\b(?:um+|uh+|uhm|er+|erm|hmm+|ah+|you know|i mean|i guess|basically|actually|i had|i ate|i have had|i just had|for breakfast i had|for lunch i had|for dinner i had)\b/g, " ");
+    t = t.replace(/\b(?:like|so|well|okay|ok)\b(?= (?:\d|a |an |one|two|three|four|five|six|seven|eight|nine|ten|half|some))/g, " ");
+    const nw = Object.keys(NUMW).join("|");
+    t = t.replace(new RegExp(`\\b(${nw})[ -](one|two|three|four|five|six|seven|eight|nine)\\b`, "g"), (m, a, b) => NUMW[a] >= 20 && NUMW[a] % 10 === 0 ? NUMW[a] + NUMW[b] : m);
+    t = t.replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+) and (?:a )?half\b/g, (m, a) => (NUMW[a] != null ? NUMW[a] : +a) + .5);
+    t = t.replace(/\b(?:a|one) half\b|\bhalf an?\b|\bhalf of an?\b|\bhalf\b/g, "1/2").replace(/\b(?:a|one) quarter\b|\bquarter\b/g, "1/4").replace(/\bthree quarters?\b/g, "3/4").replace(/\ba third\b/g, "1/3").replace(/\ba couple of\b|\bcouple of\b|\ba couple\b/g, "2");
+    t = t.replace(new RegExp(`\\b(${nw})\\b`, "g"), m => NUMW[m]);
+    t = t.replace(/\b(\d+) (\d)\b/g, (m, a, b) => +a >= 20 && +a % 10 === 0 && +b < 10 ? String(+a + +b) : m);
+    t = t.replace(/(\d)\s*(?:and a half)\b/g, "$1.5").replace(/\b(\d+(?:\.\d+)?)\s+point\s+(\d+)\b/g, "$1.$2").replace(/\bfor\s+(?=\d)/g, ", ");
+    t = t.replace(/(^|[ ,])(?:like|so|well|okay|ok)(?= (?:\d|1\/|a |an |some))/g, "$1");
+    return t.replace(/\s+,/g, ",").replace(/\s+/g, " ").replace(/^[\s,]+|[\s,]+$/g, "");
+  }
+  let rec = null;
+  function stopMic(){ if (rec){ try { rec.stop(); } catch(e){} } }
+  function startMic(){
+    if (!SR) return;
+    if (S.listening) return stopMic();
+    S.micMsg = ""; let heard = "";
+    try { rec = new SR(); } catch(e){ S.micMsg = "Voice isn't available in this browser."; return render(true); }
+    rec.lang = navigator.language || "en-US"; rec.interimResults = false; rec.continuous = false; rec.maxAlternatives = 1;
+    rec.onresult = ev => { for (let i = ev.resultIndex; i < ev.results.length; i++) if (ev.results[i].isFinal) heard += " " + ev.results[i][0].transcript; };
+    rec.onerror = ev => { S.micMsg = ev.error === "not-allowed" || ev.error === "service-not-allowed" ? "Microphone is blocked. Allow it for this site in your browser settings, then try again." : ev.error === "no-speech" ? "I didn't hear anything. Tap the mic and try again." : ev.error === "network" ? "Voice needs an internet connection." : ev.error === "aborted" ? "" : "Voice didn't work (" + ev.error + "). You can still type."; };
+    rec.onend = () => {
+      S.listening = false; rec = null; const c = cleanSpeech(heard);
+      if (c){ const base = (S.text || "").trim(); S.text = base ? base + ", " + c : c; S.micMsg = ""; render(true); liveParse(S.text); const ta = host() && host().querySelector("[data-mlt]"); if (ta) ta.value = S.text; }
+      else render(true);
+    };
+    try { rec.start(); S.listening = true; } catch(e){ S.micMsg = "Couldn't start the microphone."; rec = null; }
+    render(true);
+  }
+  /* open the edit view for a just-logged frequent food; closes by itself after 30 s if left alone (the entry stays) */
+  function quickEdit(x){
+    S.meal = x.meal; S.editId = x.id; setDraft([{name:x.name, qty:x.qty, unit:x.unit, size:x.size || "", food:x.food, grams:x.grams || 0, pinned:!!x.pin, nut:{...blankNut(), ...entryNut(x)}}], "Added. Change the amount if today was different, then tap ✓");
+    S.draft.quick = true; clearTimeout(S.quickT);
+    S.quickT = setTimeout(() => { if (S.editId === x.id && S.draft && S.draft.quick && !S.draft.rows.some(r => r.edited)){ S.draft = null; S.editId = null; render(true); } }, 30000);
+    render(true);
+  }
   let warmed = false;
   function warmUp(){ if (warmed || !cfg().useAI) return; warmed = true; checkOllama(false); }
   document.addEventListener("click", e => {
@@ -505,7 +571,9 @@ Meal: "${text}"`;
     switch (k){
       case "meal": S.meal = v; S.mealUser = true; break;
       case "tab": S.tab = v; break;
-      case "freq": { const f = (S.freq || [])[+b.dataset.i]; if (f) addEntries([f.src], S.meal); return; }
+      case "freq": { const f = (S.freq || [])[+b.dataset.i]; if (f){ addEntries([f.src], S.meal); const l = entries(S.date), x = l[l.length - 1]; if (x) quickEdit(x); } return; }
+      case "mic": return startMic();
+      case "nutdrop": S.nutOpen = {...(S.nutOpen || {}), [v]: !(S.nutOpen || {})[v]}; break;
       case "gap": { const g = (S.gapCache || [])[+b.dataset.i]; if (g){ const e = mkEntry(g.r, S.meal); addEntries([e], S.meal, `Added ${g.r.name} · ${Math.round(e.nut.k)} kcal`); } return; }
       case "mult": { const id = b.dataset.id, i = MULTS.indexOf(multOf(id)); S.mult[id] = MULTS[Math.max(0, Math.min(MULTS.length - 1, i + +b.dataset.d))]; break; }
       case "copyopen": S.copyOpen = !S.copyOpen; break;
