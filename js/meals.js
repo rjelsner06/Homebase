@@ -131,8 +131,12 @@ Meal: "${text}"`;
   const VITS = ["va", "b1", "b2", "b3", "b5", "b6", "b7", "b9", "b12", "vc", "vd", "e", "vk", "ch"];
   const MINS = ["ca", "cl", "cr", "cu", "io", "fe", "mg", "mn", "mo", "ph", "K", "se", "na", "zn"];
   const nutOf = k => NUT.find(n => n[0] === k);
-  const isMain = k => { const g = (nutOf(k) || [])[4]; return (g === "vit" || g === "min") && k !== "na"; };   // counts toward the 80% day check
-  const grpStat = (t, keys) => { const ms = keys.filter(isMain), hit = ms.filter(k => goalOf(k) > 0 && t[k] >= goalOf(k)).length; return {hit, n:ms.length, ok:ms.length > 0 && hit >= Math.ceil(0.8 * ms.length)}; };
+  /* The nutrients that count: 7 vitamins and 7 minerals. Each one contributes min(100%, eaten / goal), so going over a goal never adds extra.
+     The group percentage is the plain average of those 7. A day is "complete" at 80% or more (this is also what the Track tab records). */
+  const MAINV = ["va", "b12", "vc", "vd", "e", "vk", "ch"], MAINM = ["ca", "io", "fe", "mg", "ph", "K", "zn"];
+  const isMain = k => MAINV.includes(k) || MAINM.includes(k);
+  const grpPct = (t, keys) => { const ms = keys.filter(isMain); return ms.length ? ms.reduce((a, k) => a + (goalOf(k) > 0 ? Math.min(1, (t[k] || 0) / goalOf(k)) : 0), 0) / ms.length : 0; };
+  const grpStat = (t, keys) => { const ms = keys.filter(isMain), hit = ms.filter(k => goalOf(k) > 0 && t[k] >= goalOf(k)).length, pc = Math.round(100 * grpPct(t, keys)); return {hit, n:ms.length, pc, ok:ms.length > 0 && pc >= 80}; };
   const goalTxt = k => S.goalEdit === k
     ? `<input type="number" min="0" step="any" inputmode="decimal" class="ml-gi" data-mlg="${gKey(k)}" value="${esc(goalOf(k))}" aria-label="Goal for ${k}">`
     : `<button type="button" class="ml-gb" data-ml="goaledit" data-v="${k}" title="Tap to change this goal">${fmtN(goalOf(k))} ${nutU(k)}</button>`;
@@ -150,9 +154,9 @@ Meal: "${text}"`;
   function microCard(t){
     const days = []; for (let i = 6; i >= 0; i--) days.push(dayTotals(addDays(S.date, -i)));
     const logged = days.filter(d => d.k), avg = {}; for (const k of KEYS) avg[k] = logged.length ? logged.reduce((a, d) => a + d[k], 0) / logged.length : 0;
-    const col = (title, keys) => { const s = grpStat(t, keys); return `<div class="ml-mcol"><div class="ml-ch"><h4>${title}</h4><span class="ml-sc ${s.ok ? "ok" : ""}">${s.ok ? "✓ " : ""}${s.hit} of ${s.n} at goal</span></div>${keys.map(k => microRow(nutOf(k), t, avg).replace('class="ml-mr"', `class="ml-mr${isMain(k) ? "" : " ext"}"`)).join("")}</div>`; };
+    const col = (title, keys) => { const s = grpStat(t, keys); return `<div class="ml-mcol"><div class="ml-ch"><h4>${title}</h4><span class="ml-sc ${s.ok ? "ok" : ""}">${s.ok ? "✓ " : ""}${s.pc}% · ${s.hit} of ${s.n} at goal</span></div>${keys.map(k => microRow(nutOf(k), t, avg).replace('class="ml-mr"', `class="ml-mr${isMain(k) ? "" : " ext"}"`)).join("")}</div>`; };
     return `<div class="ml-card ml-micro"><div class="ml-two">${col("Vitamins", VITS)}${col("Micronutrients", MINS)}</div>
-      <p class="note">${dayName(S.date)}: % of your daily goal. A day counts as complete when 80% of the main vitamins and minerals reach their goal. Dimmed rows (B vitamins, choline, trace minerals, sodium) are shown but not counted. Tap a goal to change it.</p></div>`;
+      <p class="note">${dayName(S.date)}: % of your daily goal. The percentage at the top of each column is the average of its 7 main nutrients (vitamins: A, B12, C, D, E, K, choline; micronutrients: calcium, iodine, iron, magnesium, phosphorus, potassium, zinc), each capped at 100%. 80% or more completes the day in Track. Dimmed rows are shown but not counted. Tap a goal to change it.</p></div>`;
   }
   /* "Still low today": common foods that would help the lowest nutrients. */
   const CAND = ["4 oz salmon", "1/4 cup almonds", "1 cup spinach", "1 medium banana", "2 eggs", "1 cup milk", "1 cup greek yogurt", "4 oz beef", "1 cup broccoli", "1 medium orange", "2 tbsp peanut butter", "1/2 cup oats", "1/2 cup black beans", "1 oz cheese", "1 medium potato", "1/2 avocado", "1/2 cup lentils", "1 cup strawberries", "3 oz tofu", "1 cup orange juice"];
@@ -256,8 +260,8 @@ Meal: "${text}"`;
     return `<details class="tile ml-guide"><summary>My foods (${cl.length})</summary><div class="ml-chips" style="margin-top:8px">${cl.map(c => `<span class="ml-sv"><span class="btn small" title="per 1 ${esc(c.unit)}">${esc(c.name)} · ${Math.round(c.per.k)} kcal/${esc(c.unit)}</span><button type="button" class="dl-x" data-ml="delfood" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">×</button></span>`).join("")}</div></details>`;
   }
   function stripHTML(t){
-    const v = grpStat(t, VITS), m = grpStat(t, MINS), bar = s => `<div class="ml-bt"><i style="width:${100 * s.hit / (s.n || 1)}%;background:${s.ok ? "var(--ok)" : "#FB923C"}"></i></div>`;
-    return `<div class="ml-card ml-strip"><div><div class="ml-sh"><span>Vitamins</span><b class="${v.ok ? "ok" : ""}">${v.ok ? "✓ " : ""}${v.hit}/${v.n}</b></div>${bar(v)}</div><div><div class="ml-sh"><span>Micronutrients</span><b class="${m.ok ? "ok" : ""}">${m.ok ? "✓ " : ""}${m.hit}/${m.n}</b></div>${bar(m)}</div></div>`;
+    const v = grpStat(t, VITS), m = grpStat(t, MINS), bar = s => `<div class="ml-bt"><i style="width:${s.pc}%;background:${s.ok ? "var(--ok)" : "#FB923C"}"></i></div>`;
+    return `<div class="ml-card ml-strip"><div><div class="ml-sh"><span>Vitamins</span><b class="${v.ok ? "ok" : ""}">${v.ok ? "✓ " : ""}${v.pc}%</b></div>${bar(v)}</div><div><div class="ml-sh"><span>Micronutrients</span><b class="${m.ok ? "ok" : ""}">${m.ok ? "✓ " : ""}${m.pc}%</b></div>${bar(m)}</div></div>`;
   }
   const unitSel = (u, attrs) => `<select ${attrs} aria-label="Unit">${[...new Set([...UNITS, u])].map(x => `<option${x === u ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
   const MAINK = [["k", "Calories"], ["p", "Protein (g)"], ["c", "Carbs (g)"], ["f", "Fat (g)"]];
@@ -315,11 +319,11 @@ Meal: "${text}"`;
       <select data-mlfs aria-label="Sort">${[["az", "A to Z"], ["kcal", "Most calories"], ["pro", "Most protein"], ["edit", "Edited first"]].map(([v, n]) => `<option value="${v}"${S.fsort === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>
       <p class="note">Built-in foods are listed per 100 g (about 3.5 oz). Your own foods ("My foods") are per saved unit. ${list.length} found${list.length > 60 ? ", showing the first 60. Search to narrow." : "."}</p>
       <div class="ml-fl">${shown.map(fd => { const key = fd.key || fd.names[0];
-        return S.foodEdit === key ? foodEditHTML(fd, key) : `<div class="ml-fr"><div class="ml-fn"><b>${esc(fd.names[0])}</b>${fd.edited ? ` <span class="ml-bdg">edited</span>` : ""}${fd.custom ? ` <span class="ml-bdg">mine</span>` : ""}</div><span class="m">${Math.round(per(fd, "k"))} kcal · ${r1(per(fd, "p"))}P · ${r1(per(fd, "c"))}C · ${r1(per(fd, "f"))}F${fd.custom ? " per " + esc(fd.unit) : ""}</span><button type="button" class="btn small" data-ml="foodedit" data-key="${esc(key)}">Edit</button></div>`; }).join("") || `<p class="note">No food matches that.</p>`}</div></div>`;
+        return S.foodEdit === key ? foodEditHTML(fd, key) : `<div class="ml-fr"><div class="ml-fn"><b>${esc(fd.names[0])}</b>${fd.edited ? ` <span class="ml-bdg">edited</span>` : ""}${fd.custom ? ` <span class="ml-bdg">mine</span>` : ""}${fd.reg ? ` <span class="ml-bdg" title="${esc(fd.src)}">${fd.est ? "estimate" : "sourced"}</span>` : ""}</div><span class="m">${Math.round(per(fd, "k"))} kcal · ${r1(per(fd, "p"))}P · ${r1(per(fd, "c"))}C · ${r1(per(fd, "f"))}F${fd.custom ? " per " + esc(fd.unit) : ""}</span><button type="button" class="btn small" data-ml="foodedit" data-key="${esc(key)}">Edit</button></div>`; }).join("") || `<p class="note">No food matches that.</p>`}</div></div>`;
   }
   function foodEditHTML(fd, key){
     const hint = fd.custom ? `Numbers for 1 ${esc(fd.unit)}.` : `Numbers per 100 g.${fd.i ? ` One item or slice weighs about ${fd.i} g.` : ""}${fd.c ? ` One cup weighs about ${fd.c} g.` : ""}`;
-    return `<form class="ml-fe" data-ml-form="food" data-key="${esc(key)}"><div class="ml-dh"><b>${esc(fd.names[0])}</b><span class="note">${hint} Leave a box at 0 if you don't know it.</span></div>
+    return `<form class="ml-fe" data-ml-form="food" data-key="${esc(key)}"><div class="ml-dh"><b>${esc(fd.names[0])}</b><span class="note">${hint} Leave a box at 0 if you don't know it.</span>${fd.reg ? `<span class="note"><b>Source${fd.est ? " (estimate)" : ""}:</b> ${esc(fd.src)}${fd.unk && fd.unk.length ? ` Unknown, counted as 0: ${fd.unk.map(k => (nutOf(k) || [0, k])[1]).join(", ")}.` : ""}</span>` : ""}</div>
       <div class="ml-mg">${NUT.map(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlf="${k}" value="${r1(per(fd, k))}"></label>`).join("")}</div>
       <div class="ml-dact"><button type="submit" class="btn primary">Save food</button><button type="button" class="btn ghost" data-ml="fcancel">Cancel</button>${fd.edited ? `<button type="button" class="btn ghost" data-ml="freset" data-key="${esc(key)}">Back to original numbers</button>` : ""}</div></form>`;
   }
@@ -588,17 +592,15 @@ Meal: "${text}"`;
   document.addEventListener("focusout", e => { const t = e.target; if (t && t.dataset && t.dataset.mlg && S.goalEdit) setTimeout(() => { const a = document.activeElement; if (a && a.dataset && a.dataset.mlg) return; S.goalEdit = null; render(true); }, 150); });
   let subbed = false;
   function ensureSubs(){ if (subbed) return; subbed = true; for (const St of [MealDays, MealSaved, MealCfg, MealFoods]) St.subscribe(() => { syncCustom(); render(); refine(); }); }
-  /* Tracker boxes: a day "lights up" when the calorie goal is hit (kcal), 80% of the priority vitamins are at their goal (vit),
-     or 80% of the priority vitamins + minerals are (micro; sodium is a limit, not a target, so it is skipped; "Extended" nutrients are never counted).
+  /* Tracker boxes: a day "lights up" when the calorie goal is hit (kcal), the average of the 7 main vitamins (each capped at 100%) reaches 80% (vit), or the same for the 7 main minerals (micro).
      Tapping a box in Track sets a manual override stored on the day (mealOk / vitOk / microOk) so a day can be fixed by hand. */
-  const GRP = {kcal:null, vit:["vit"], micro:["vit", "min"]};
+  const GRP = {vit:MAINV, micro:MAINM};
+  const pctOf = (s, kind) => { const t = dayTotals(s); return t.k > 0 && GRP[kind] ? Math.round(100 * grpPct(t, GRP[kind])) : null; };   // null = nothing logged that day
   function metAuto(s, kind){
     const t = dayTotals(s); if (kind === "kcal") return cfg().kcal > 0 && t.k >= cfg().kcal;
-    const ks = NUT.filter(n => GRP[kind].includes(n[4]) && n[0] !== "na").map(n => n[0]);
-    const hit = ks.filter(k => goalOf(k) > 0 && t[k] >= goalOf(k)).length;   // counts as met once 80% of the main nutrients reach their goal
-    return ks.length > 0 && hit >= Math.ceil(0.8 * ks.length);
+    const p = pctOf(s, kind); return p != null && p >= 80;
   }
   const FLD = {kcal:"mealOk", vit:"vitOk", micro:"microOk"};
   const goalMet = (s, kind = "kcal") => { const o = (Daily.day(s) || {})[FLD[kind]]; return o === true || o === false ? o : metAuto(s, kind); };
-  return {goalOf, goalMet, FLD, render: () => { ensureSubs(); syncCustom(); render(); refine(); warmUp(); }, parseBuiltIn, dayTotals, KEYS};
+  return {goalOf, goalMet, pctOf, FLD, render: () => { ensureSubs(); syncCustom(); render(); refine(); warmUp(); }, parseBuiltIn, dayTotals, KEYS};
 })();

@@ -161,8 +161,8 @@ const Trends = (() => {
     L.push({key:"weight", name:"Weight", color:M.weight.color, unit:Daily.day(todayS()).wunit || "lb", val:val("weight"), done:s => Daily.day(s).weight != null, doneWord:"logged", edit:"weight"});
     if (typeof Meals !== "undefined"){
       L.push({key:"meals", name:"Meals", color:M.meals.color, unit:"kcal", val:val("meals"), done:s => Meals.goalMet(s), tap:"meals", doneWord:"calorie goal reached", goal:Meals.goalOf ? Meals.goalOf("kcal") : null});
-      L.push({key:"vit", name:"Vitamins", color:"#F59E0B", done:s => Meals.goalMet(s, "vit") || !!(vh && (Daily.day(s).habits || {})[vh.id]), tap:"vit", doneWord:"80% of main vitamins reached", link:"#meals"});
-      L.push({key:"micro", name:"Micronutrients", color:"#34D399", done:s => Meals.goalMet(s, "micro"), tap:"micro", doneWord:"80% of vitamins + minerals reached", link:"#meals"});
+      L.push({key:"vit", name:"Vitamins", color:"#F59E0B", unit:"%", val:s => Meals.pctOf(s, "vit"), goal:80, done:s => Meals.goalMet(s, "vit") || !!(vh && (Daily.day(s).habits || {})[vh.id]), tap:"vit", doneWord:"80% or more of the 7 main vitamins", link:"#meals"});
+      L.push({key:"micro", name:"Micronutrients", color:"#34D399", unit:"%", val:s => Meals.pctOf(s, "micro"), goal:80, done:s => Meals.goalMet(s, "micro"), tap:"micro", doneWord:"80% or more of the 7 main minerals", link:"#meals"});
     }
     L.push({key:"workouts", name:"Workouts", color:"#F87171", done:s => Daily.workoutDone(s, lifts), tap:"workouts", doneWord:"workout done", link:"#lifts"});
     const HC = ["#A3E635", "#FACC15", "#22D3EE", "#C084FC", "#FB7185", "#34D399", "#F59E0B", "#60A5FA"];
