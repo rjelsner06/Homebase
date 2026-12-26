@@ -17,7 +17,7 @@ const Classes = (() => {
   const letter = p => (LETTERS.find(l => p >= l[0]) || [0, "F"])[1];
   const colorOf = c => typeof courseColor === "function" ? courseColor(c) : "var(--accent)";
   const fmt = n => (Math.round(n * 10) / 10).toString();
-  const all = () => GradeStore.all().map(o => ({id:o.id, ...o.d}));
+  const all = () => GradeStore.all().map(o => ({...o.d, id:o.id}));
   const cfgOf = c => { const d = GradeStore.get("c:" + c); return d && d.k === "class" ? d : null; };
   const catsOf = c => (cfgOf(c) || {}).cats || DEF_CATS();
   const items = c => Store.all().filter(r => r.course === c && GT.includes(r.type));
@@ -88,17 +88,17 @@ const Classes = (() => {
   function detail(host){
     const c = st.cls, R = calc(c), cats = R.rows, col = colorOf(c), p = R.overall;
     const up = items(c).filter(r => !r.completed && !scoreOf(r.id)).sort((a, b) => a.date.localeCompare(b.date));
-    const brk = cats.map(k => `<div class="cl-r"><span>${esc(k.name)} <small>${k.weight}%</small></span><span class="cl-bar sm"><i style="width:${k.pct == null ? 0 : Math.min(100, k.pct)}%"></i></span><b class="mono">${k.pct == null ? "—" : fmt(k.pct) + "%"}</b></div>`).join("");
+    const brk = cats.map(k => `<div class="cl-r"><span>${esc(k.name)} <small>${+k.weight || 0}%</small></span><span class="cl-bar sm"><i style="width:${k.pct == null ? 0 : Math.min(100, k.pct)}%"></i></span><b class="mono">${k.pct == null ? "—" : fmt(k.pct) + "%"}</b></div>`).join("");
     const fin = cats.find(k => k.final && k.pct == null) || cats.find(k => k.pct == null);
     const targets = [["A",90],["B",80],["C",70]].map(([L, t]) => { const n = fin ? need(R, fin, t) : null; return `<div class="cl-r"><span>For ${L} (${t}%)</span><b class="mono">${n == null ? "—" : n <= 0 ? "Already safe" : n > 100 ? fmt(n) + "% (out of reach)" : fmt(n) + "%"}</b></div>`; }).join("");
     const nA = fin ? need(R, fin, 90) : null;
-    const calcHTML = fin ? `<div class="cl-big">${nA == null ? "—" : nA <= 0 ? "Safe" : fmt(nA) + "%"}</div><div class="cl-mut">needed on ${esc(fin.name)} (${fin.weight}%) to finish with an A${R.cur != null ? ". Other ungraded parts are assumed at your current " + fmt(R.cur) + "%." : ""}</div>${targets}
+    const calcHTML = fin ? `<div class="cl-big">${nA == null ? "—" : nA <= 0 ? "Safe" : fmt(nA) + "%"}</div><div class="cl-mut">needed on ${esc(fin.name)} (${+fin.weight || 0}%) to finish with an A${R.cur != null ? ". Other ungraded parts are assumed at your current " + fmt(R.cur) + "%." : ""}</div>${targets}
       <form class="cl-what" data-clwhat="${esc(fin.id)}"><input name="g" placeholder="Try a final score, e.g. 85" inputmode="decimal" aria-label="Try a score"><b class="mono" data-clout>—</b></form>`
       : `<div class="cl-mut">Every part of the grade has a score. Final: <b>${p == null ? "—" : fmt(p) + "% (" + letter(p) + ")"}</b></div>`;
     const upHTML = up.map(r => { const k = catFor(r, cats); return `<form class="cl-up" data-clup="${esc(r.id)}"><span>${typeDot(r.type)} <b>${esc(r.title)}</b> <small>${esc(r.date.slice(5))}${k ? " · " + esc(k.name) : ""}</small></span><input name="s" placeholder="18/20" size="7" aria-label="Score for ${esc(r.title)}"><button type="submit">Log score</button></form>`; }).join("") || `<div class="cl-mut">Nothing upcoming. Add work below or import the syllabus.</div>`;
     const done = R.E.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(e => `<div class="cl-r"><span>${esc(e.name)} <small>${esc((cats.find(k => k.id === e.cat) || {}).name || "")}</small></span><span class="cl-sc"><b class="mono">${fmt(e.pts)}/${fmt(e.of)}</b><button type="button" data-clx="${esc(e.key)}" aria-label="Remove score">×</button></span></div>`).join("");
     const opt = cats.map(k => `<option value="${esc(k.id)}">${esc(k.name)}</option>`).join("");
-    const editor = st.edit ? `<form class="tile cl-ed" data-cled><small>GRADE SPLIT (should total 100%)</small>${cats.map(k => `<div class="cl-er" data-id="${esc(k.id)}"><input name="nm" value="${esc(k.name)}" aria-label="Name"><input name="w" type="number" min="0" max="100" value="${k.weight}" aria-label="Weight percent">%
+    const editor = st.edit ? `<form class="tile cl-ed" data-cled><small>GRADE SPLIT (should total 100%)</small>${cats.map(k => `<div class="cl-er" data-id="${esc(k.id)}"><input name="nm" value="${esc(k.name)}" aria-label="Name"><input name="w" type="number" min="0" max="100" value="${+k.weight || 0}" aria-label="Weight percent">%
         <select name="ty" aria-label="Takes">${["Homework","Quiz","Exam","Lab","Project","Reading",""].map(t => `<option value="${t}"${(k.types || [])[0] === t || (!(k.types || []).length && !t) ? " selected" : ""}>${t || "Manual only"}</option>`).join("")}</select>
         <label><input type="checkbox" name="fi"${k.final ? " checked" : ""}> final</label><button type="button" data-clrm="${esc(k.id)}" aria-label="Remove">×</button></div>`).join("")}
       <div class="cl-edb"><button type="button" data-cladd>＋ Part</button><button type="submit" class="pri">Save</button></div></form>` : "";

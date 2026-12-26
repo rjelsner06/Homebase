@@ -12,14 +12,14 @@ const Piano = (() => {
     if (m) d.habits[h.id] = m; else delete d.habits[h.id]; Daily.putDay(s, d);
   }
   const weekMins = h => { const w = ymd(weekStart(new Date())); let n = 0; for (let i = 0; i < 7; i++) n += mins(h, addDays(w, i)); return n; };
-  const pieces = () => PianoPieces.all().filter(o => o.d && !o.d.gone).map(o => ({id:o.id, ...o.d}))
+  const pieces = () => PianoPieces.all().filter(o => o.d && !o.d.gone).map(o => ({...o.d, id:o.id}))
     .sort((a, b) => (a.order || 0) - (b.order || 0));
   const stat = p => p.status || (p.pct >= 100 ? "done" : "current");
   const SEC = {current:["Learning now", "drag the bar to how much you've learned"], future:["Want to learn", "your to-learn list"], done:["Completed", "pieces you've finished"]};
   const move = (id, status) => { const d = PianoPieces.get(id); if (!d) return; const n = {...d, status}; if (status === "done"){ n.pct = 100; n.doneOn = todayS(); } else if (d.pct >= 100) n.pct = status === "current" ? 90 : 0; PianoPieces.put(id, n); };
   const pieceRow = p => { const s = stat(p), x = `<button type="button" class="pn-x" data-pndel="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button>`, nm = `<div class="pn-pn"><b>${esc(p.name)}</b><small>${esc(p.composer || "")}${s === "done" && p.doneOn ? (p.composer ? " · " : "") + "finished " + esc(p.doneOn) : ""}</small></div>`;
     const mv = (to, l) => `<button type="button" class="pn-mv" data-pnmove="${esc(p.id)}" data-to="${to}">${l}</button>`;
-    if (s === "current") return `<div class="pn-p">${nm}<div class="pn-bar"><input type="range" min="0" max="100" step="5" value="${p.pct || 0}" data-pnpct="${esc(p.id)}" aria-label="How much of ${esc(p.name)} is learned" style="--v:${p.pct || 0}"></div><span class="pn-tag">${p.pct || 0}%</span>${mv("done", "Done ✓")}${mv("future", "Later")}${x}</div>`;
+    if (s === "current") return `<div class="pn-p">${nm}<div class="pn-bar"><input type="range" min="0" max="100" step="5" value="${+p.pct || 0}" data-pnpct="${esc(p.id)}" aria-label="How much of ${esc(p.name)} is learned" style="--v:${+p.pct || 0}"></div><span class="pn-tag">${+p.pct || 0}%</span>${mv("done", "Done ✓")}${mv("future", "Later")}${x}</div>`;
     if (s === "future") return `<div class="pn-p">${nm}<span class="pn-sp"></span>${mv("current", "Start")}${x}</div>`;
     return `<div class="pn-p done">${nm}<span class="pn-sp"></span><span class="pn-tag">Learned</span>${mv("current", "Relearn")}${x}</div>`; };
   const secHtml = k => { const L = pieces().filter(p => stat(p) === k);
@@ -43,7 +43,7 @@ const Piano = (() => {
     host.innerHTML = `<div class="pn-page"><div class="pn-top"><h2 class="tr-h">Piano</h2><span class="pn-date">${new Date().toLocaleDateString(undefined, {weekday:"long", month:"long", day:"numeric"})}</span></div>
     <div class="pn-cols"><div class="tile pn-cal"><div class="pn-ch"><button type="button" data-pnmo="-1" aria-label="Previous month">‹</button><b>${cur.toLocaleDateString(undefined, {month:"long", year:"numeric"})}</b><button type="button" data-pnmo="1" aria-label="Next month">›</button></div>
       <div class="pn-wd">${"SMTWTFS".split("").map(c => `<span>${c}</span>`).join("")}</div><div class="pn-grid">${cells}</div><div class="pn-hint">Tap a day to log on it. Numbers are minutes.</div></div>
-    <div class="pn-side"><div class="tile pn-stat"><div class="pn-row"><div><b class="pn-big">${sk}</b><small>day streak</small></div><div><b class="pn-big">${wk}</b><small>of <input type="number" class="pn-wg" min="10" max="2000" value="${wg}" data-pnwg aria-label="Weekly goal in minutes"> min this week</small></div></div>
+    <div class="pn-side"><div class="tile pn-stat"><div class="pn-row"><div><b class="pn-big">${sk}</b><small>day streak</small></div><div><b class="pn-big">${wk}</b><small>of <input type="number" class="pn-wg" min="10" max="2000" value="${+wg || 0}" data-pnwg aria-label="Weekly goal in minutes"> min this week</small></div></div>
       <div class="pn-meter"><i style="width:${pct}%"></i></div></div>
     <div class="tile pn-log"><div class="pn-lh"><b>Log practice</b><small>${selLbl}: ${sm} min</small></div>
       <div class="pn-btns">${[10, 20, 30].map(v => `<button type="button" data-pnadd="${v}">+${v}</button>`).join("")}<button type="button" class="g" data-pnadd="-10" ${sm ? "" : "disabled"}>−10</button></div>

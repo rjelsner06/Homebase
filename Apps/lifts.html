@@ -332,7 +332,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp
 function isObj(o){return !!o&&typeof o==="object"&&!Array.isArray(o);}
 function merge(a,b){
   if(!isObj(b))return a;
-  Object.keys(b).forEach(function(k){var v=b[k];if(v===undefined)return;a[k]=isObj(v)?merge(isObj(a[k])?a[k]:{},v):v;});
+  Object.keys(b).forEach(function(k){var v=b[k];if(v===undefined||k==="__proto__"||k==="constructor"||k==="prototype")return;a[k]=isObj(v)?merge(isObj(a[k])?a[k]:{},v):v;});
   return a;
 }
 function legacyRaw(s){
@@ -505,9 +505,9 @@ function bkLine(s){
   else if(st&&st.s==="err")h+='<span class="bkst bad">'+esc(st.msg)+'</span>';
   else if(last){
     var stale=(last.sets||0)!==sessionSetCount(s);
-    h+='<span class="bkst ok">✓ Backed up '+fmtDate(todayStr(new Date(last.at)))+', '+hm(last.at)+(stale?' · sets changed since':'')+(last.url?' · <a href="'+esc(last.url)+'" target="_blank" rel="noopener">Open</a>':'')+'</span>';
+    h+='<span class="bkst ok">✓ Backed up '+fmtDate(todayStr(new Date(last.at)))+', '+hm(last.at)+(stale?' · sets changed since':'')+(last.url&&/^https:\/\//i.test(last.url)?' · <a href="'+esc(last.url)+'" target="_blank" rel="noopener">Open</a>':'')+'</span>';
   }else h+='<span class="bkst">Not backed up to Drive yet</span>';
-  if(mcp&&!(st&&st.s==="busy"))h+='<button class="btn" data-act="backup" data-v="'+s.id+'">'+(last?'Back up again':'Back up to Drive')+'</button>';
+  if(mcp&&!(st&&st.s==="busy"))h+='<button class="btn" data-act="backup" data-v="'+esc(s.id)+'">'+(last?'Back up again':'Back up to Drive')+'</button>';
   return h+'</div>';
 }
 function newKey(){return "k"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
@@ -670,8 +670,8 @@ function render(){
 function lastLine(ex,last){
   if(!last)return '<span>First time logging this. Pick a weight you can do for '+ex.hi+' clean reps.</span>';
   var ls=setsOf(last,ex.id), sameW=ls.every(function(x){return x.w===ls[0].w;});
-  var txt=sameW?(ls[0].w===0&&ex.bw?"Bodyweight":fmtW(ls[0].w)+" lb")+" × "+ls.map(function(x){return x.r;}).join(", ")
-    :ls.map(function(x){return fmtW(x.w)+"×"+x.r;}).join(" · ");
+  var txt=sameW?(ls[0].w===0&&ex.bw?"Bodyweight":fmtW(ls[0].w)+" lb")+" × "+ls.map(function(x){return esc(x.r);}).join(", ")
+    :ls.map(function(x){return fmtW(x.w)+"×"+esc(x.r);}).join(" · ");
   return '<span>Last · '+fmtDate(last.date)+': <b class="num">'+txt+'</b></span>';
 }
 
@@ -766,8 +766,8 @@ function renderExercise(ex){
       else if(x.w>0&&e1rm(x.w,x.r)>best.e+0.01)pr='<span class="chip pr">1RM PR</span>';
       else if(ex.bw&&x.w===0&&best.w===0&&x.r>best.r)pr='<span class="chip pr">Rep PR</span>';
     }
-    h+='<div class="row logged"><div class="sn">'+(i+1)+'</div><div class="valwrap"><span class="val num">'+(x.w===0&&ex.bw?"BW":fmtW(x.w)+' <small>lb</small>')+' × '+x.r+'</span>'+pr+'</div>'
-      +'<button class="undo" data-act="undo" data-ex="'+ex.id+'" data-k="'+x.k+'" aria-label="Remove set '+(i+1)+'">Undo</button></div>';
+    h+='<div class="row logged"><div class="sn">'+(i+1)+'</div><div class="valwrap"><span class="val num">'+(x.w===0&&ex.bw?"BW":fmtW(x.w)+' <small>lb</small>')+' × '+esc(x.r)+'</span>'+pr+'</div>'
+      +'<button class="undo" data-act="undo" data-ex="'+ex.id+'" data-k="'+esc(x.k)+'" aria-label="Remove set '+(i+1)+'">Undo</button></div>';
   });
   if(logged.length<target){
     var d=draftFor(ex);
@@ -812,7 +812,7 @@ function prsIn(s){
 function renderSummary(s,isToday){
   var mins=Math.max(1,Math.round(((s.endedAt||lastSetTime(s))-s.startedAt)/60000));
   var prs=prsIn(s), next=s.day==="A"?"B":"A";
-  var h='<div class="card"><div class="eyebrow">'+(isToday?"Done for today":"Workout")+' · '+fmtDate(s.date,true)+'</div><h2>Day '+s.day+' complete</h2>'
+  var h='<div class="card"><div class="eyebrow">'+(isToday?"Done for today":"Workout")+' · '+fmtDate(s.date,true)+'</div><h2>Day '+esc(s.day)+' complete</h2>'
     +'<div class="stats"><div class="stat"><b class="num">'+mins+'</b><span>Minutes</span></div><div class="stat"><b class="num">'+sessionSetCount(s)+'</b><span>Sets</span></div><div class="stat"><b class="num">'+fmtK(sessionVolume(s))+'</b><span>Volume lb</span></div><div class="stat"><b class="num">'+prs.length+'</b><span>PRs</span></div></div>';
   if(prs.length)h+='<ul class="prlist">'+prs.map(function(p){return '<li><span class="chip pr">PR</span> '+esc(p)+'</li>';}).join("")+'</ul>';
   h+=bkLine(s);
@@ -907,7 +907,7 @@ function renderHistory(){
   list.forEach(function(s){
     var open=!!expanded[s.id], live=active&&active.id===s.id;
     var mins=Math.max(1,Math.round(((s.endedAt||lastSetTime(s))-s.startedAt)/60000));
-    h+='<div class="hitem"><button class="hsum" data-act="expand" data-v="'+s.id+'" aria-expanded="'+open+'"><span class="hday">'+s.day+'</span><span><span class="hdate">'+fmtDate(s.date,true)+'</span><br><span class="hsub">'+(live?"In progress · ":s.manual?"Added later · ":mins+" min · ")+sessionSetCount(s)+' sets</span></span><span class="hvol num">'+fmtK(sessionVolume(s))+'<span>lb volume</span></span></button>';
+    h+='<div class="hitem"><button class="hsum" data-act="expand" data-v="'+esc(s.id)+'" aria-expanded="'+open+'"><span class="hday">'+esc(s.day)+'</span><span><span class="hdate">'+fmtDate(s.date,true)+'</span><br><span class="hsub">'+(live?"In progress · ":s.manual?"Added later · ":mins+" min · ")+sessionSetCount(s)+' sets</span></span><span class="hvol num">'+fmtK(sessionVolume(s))+'<span>lb volume</span></span></button>';
     if(open){
       h+='<div class="hdetail"><div class="hlifts">';
       var ex2=extraLift[s.id]||{};
@@ -925,7 +925,7 @@ function renderHistory(){
               else if(x.w>0&&e1rm(x.w,x.r)>best.e+0.01)pr='<span class="chip pr">1RM PR</span>';
               else if(ex.bw&&x.w===0&&best.w===0&&x.r>best.r)pr='<span class="chip pr">Rep PR</span>';
             }
-            h+='<div class="hset"><span class="hsn">'+(i+1)+'</span><span class="hval num">'+(x.w===0&&ex.bw?"BW":fmtW(x.w)+'<small>lb</small>')+' × '+x.r+'</span>'+pr+'<button class="x'+(pdelArm===key+":"+x.k?" arm":"")+'" data-act="pdel" data-sid="'+s.id+'" data-ex="'+ex.id+'" data-k="'+x.k+'" aria-label="Remove set '+(i+1)+'">'+(pdelArm===key+":"+x.k?"Remove?":"×")+'</button></div>';
+            h+='<div class="hset"><span class="hsn">'+(i+1)+'</span><span class="hval num">'+(x.w===0&&ex.bw?"BW":fmtW(x.w)+'<small>lb</small>')+' × '+esc(x.r)+'</span>'+pr+'<button class="x'+(pdelArm===key+":"+x.k?" arm":"")+'" data-act="pdel" data-sid="'+esc(s.id)+'" data-ex="'+ex.id+'" data-k="'+esc(x.k)+'" aria-label="Remove set '+(i+1)+'">'+(pdelArm===key+":"+x.k?"Remove?":"×")+'</button></div>';
           });
           var lx=ls[ls.length-1];
           h+='</div><div class="padd"><input id="pw-'+key+'" inputmode="decimal" value="'+(lx?fmtW(lx.w):"")+'" placeholder="lb" aria-label="Weight in pounds"><span>lb ×</span><input id="pr-'+key+'" inputmode="numeric" value="'+(lx?lx.r:"")+'" placeholder="reps" aria-label="Reps"><button class="btn primary" data-act="padd" data-sid="'+s.id+'" data-ex="'+ex.id+'">Add set</button></div>'+noteBox(s.id,ex.id,note);
@@ -935,9 +935,9 @@ function renderHistory(){
       h+='</div>';
       if(!live)h+=bkLine(s);
       var miss=ALL.filter(function(e){return !setsOf(s,e.id).length&&!ex2[e.id];}).sort(function(a,b){return (a.day===s.day?0:1)-(b.day===s.day?0:1);});
-      if(miss.length)h+='<select class="addex" data-sid="'+s.id+'" aria-label="Add an exercise to this workout"><option value="">+ Add an exercise to this workout</option>'+miss.map(function(e){return '<option value="'+e.id+'">'+esc(e.name)+' (Day '+e.day+')</option>';}).join('')+'</select>';
-      if(confirmDel===s.id)h+='<div class="btnrow"><span class="meta" style="margin:0;align-self:center">Delete this workout for good?</span><button class="btn danger" data-act="delyes" data-v="'+s.id+'">Delete</button><button class="btn" data-act="delno">Keep</button></div>';
-      else if(!live)h+='<div class="btnrow"><button class="btn danger" data-act="del" data-v="'+s.id+'">Delete workout</button></div>';
+      if(miss.length)h+='<select class="addex" data-sid="'+esc(s.id)+'" aria-label="Add an exercise to this workout"><option value="">+ Add an exercise to this workout</option>'+miss.map(function(e){return '<option value="'+e.id+'">'+esc(e.name)+' (Day '+e.day+')</option>';}).join('')+'</select>';
+      if(confirmDel===s.id)h+='<div class="btnrow"><span class="meta" style="margin:0;align-self:center">Delete this workout for good?</span><button class="btn danger" data-act="delyes" data-v="'+esc(s.id)+'">Delete</button><button class="btn" data-act="delno">Keep</button></div>';
+      else if(!live)h+='<div class="btnrow"><button class="btn danger" data-act="del" data-v="'+esc(s.id)+'">Delete workout</button></div>';
       h+='</div>';
     }
     h+='</div>';
