@@ -10,8 +10,8 @@ const ReadList = (() => {
   const st = {tab:"to", open:null, rate:null, when:"", date:""};   // when: "" = today, "pick" = a chosen date, "none" = no date (never counts toward the streak)
   /* Which day new pages count for: a "YYYY-MM-DD", null (no date), or undefined (asked for a date but none picked yet). */
   const logDate = () => st.when === "none" ? null : st.when === "pick" ? (st.date || undefined) : todayS();
-  const books = () => Books.all().map(o => ({id:o.id, ...o.d}));
-  const goal = () => (ReadCfg.get("goal") || {}).n || 12;
+  const books = () => Books.all().map(o => ({...o.d, id:o.id}));
+  const goal = () => Math.max(1, Math.min(999, Math.round(+(ReadCfg.get("goal") || {}).n) || 12));
   const pct = b => b.pages ? Math.max(0, Math.min(100, Math.round(100 * (b.page || 0) / b.pages))) : 0;
   const stars = (n, id) => [1, 2, 3, 4, 5].map(i => `<button type="button" class="rl-s${i <= (n || 0) ? " on" : ""}" data-rls="${esc(id)},${i}" aria-label="${i} star${i > 1 ? "s" : ""}">★</button>`).join("");
   const tint = t => { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 360; return `linear-gradient(135deg,hsl(${h} 70% 55%),hsl(${(h + 50) % 360} 65% 42%))`; };
@@ -43,7 +43,7 @@ const ReadList = (() => {
     const right = b.status === "to" ? `<button type="button" class="btn small" data-rlst="${id}">Start</button>`
       : `<span class="rl-stars">${stars(b.rating, b.id)}</span>`;
     return `<div class="rl-li"><div class="rl-lr" data-rlo="${id}" role="button" tabindex="0" aria-expanded="${open}">${cover(b, "sm")}<b>${esc(b.title)}${b.author ? ` <span class="note">· ${esc(b.author)}</span>` : ""}</b>${b.tag ? `<span class="rl-chip">${esc(b.tag)}</span>` : ""}${right}</div>
-      ${open ? `<div class="rl-det"><div class="rl-f"><input data-rlf="author,${id}" value="${esc(b.author || "")}" placeholder="Author" aria-label="Author"><input data-rlf="tag,${id}" value="${esc(b.tag || "")}" placeholder="Tag (Class, Energy…)" aria-label="Tag"><input data-rlf="pages,${id}" type="number" min="0" value="${b.pages || ""}" placeholder="Pages" aria-label="Total pages"></div>
+      ${open ? `<div class="rl-det"><div class="rl-f"><input data-rlf="author,${id}" value="${esc(b.author || "")}" placeholder="Author" aria-label="Author"><input data-rlf="tag,${id}" value="${esc(b.tag || "")}" placeholder="Tag (Class, Energy…)" aria-label="Tag"><input data-rlf="pages,${id}" type="number" min="0" value="${+b.pages || ""}" placeholder="Pages" aria-label="Total pages"></div>
         <textarea data-rlf="note,${id}" rows="3" placeholder="Notes: what you learned, favorite quotes…" aria-label="Notes">${esc(b.note || "")}</textarea>
         <div class="rl-btns">${b.status === "done" ? `<button type="button" class="btn small" data-rlre="${id}">Read again</button>` : ""}<button type="button" class="btn small danger" data-rlx="${id}">Delete</button></div></div>` : (b.note ? `<div class="note rl-q">“${esc(b.note)}”</div>` : "")}</div>`;
   }

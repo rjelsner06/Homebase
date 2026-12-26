@@ -225,7 +225,7 @@ const Dash = (() => {
   function sessions(){
     const map = new Map();
     const add = (id, base, sets) => { const s = map.get(id) || {id, date:base.date, day:base.day || "A", at:+base.startedAt || 0, sets:{}};
-      for (const x of sets) if (x && x.e && !x.x){ (s.sets[x.e] = s.sets[x.e] || []).push({w:+x.w || 0, r:+x.r || 0, t:+x.t || 0}); }
+      for (const x of sets) if (x && x.e && !x.x){ (s.sets[x.e] = Array.isArray(s.sets[x.e]) ? s.sets[x.e] : []).push({w:+x.w || 0, r:+x.r || 0, t:+x.t || 0}); }
       map.set(id, s); };
     if (typeof LiftSessions !== "undefined") for (const o of LiftSessions.all()){ const d = o.d || {}; if (!d.date || d.gone) continue;
       add(o.id, d, Object.entries(d.sets || {}).flatMap(([e, L]) => (L || []).map(x => ({...x, e})))); }
@@ -269,7 +269,7 @@ const Dash = (() => {
      ===================================================================== */
   const GOAL_COL = ["#F87171", "#38BDF8", "#818CF8", "#F472B6", "#FACC15", "#2DD4BF"];
   function goalsHTML(){
-    const wk = ymd(weekStart(new Date())), L = WeekGoalStore.all().filter(o => o.d && o.d.week === wk && !o.d.carried).map(o => ({id:o.id, ...o.d, ...(o.d.link ? {done:Goals.status({id:o.id, ...o.d}).done} : {})}))
+    const wk = ymd(weekStart(new Date())), L = WeekGoalStore.all().filter(o => o.d && o.d.week === wk && !o.d.carried).map(o => ({...o.d, id:o.id, ...(o.d.link ? {done:Goals.status({...o.d, id:o.id}).done} : {})}))
       .sort((a, b) => (a.order || 0) - (b.order || 0) || (a.created || 0) - (b.created || 0));
     const done = L.filter(g => g.done).length;
     const tiles = L.map((g, i) => `<button type="button" class="ds-gt${g.done ? " done" : ""}" style="--c:${GOAL_COL[i % GOAL_COL.length]}" data-dsgoal="${esc(g.id)}" aria-pressed="${!!g.done}">

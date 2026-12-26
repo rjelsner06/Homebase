@@ -14,7 +14,7 @@ const Money = (() => {
   const $$m = n => "$" + (Math.round(n * 100) / 100).toLocaleString(undefined, {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits:2});
   const cfg = () => MoneyCfg.get("cfg") || {budget:600, cats:{}};
   const mk = s => s.slice(0, 7);
-  const txs = () => MoneyTx.all().map(o => ({id:o.id, ...o.d})).sort((a, b) => b.date.localeCompare(a.date) || (b.t || 0) - (a.t || 0));
+  const txs = () => MoneyTx.all().map(o => ({...o.d, id:o.id})).sort((a, b) => b.date.localeCompare(a.date) || (b.t || 0) - (a.t || 0));
   const sum = l => l.reduce((a, t) => a + t.amt, 0);
   const monthName = (m, long) => new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString(undefined, {month: long ? "long" : "short"});
   const lastMonths = n => { const t = new Date(), r = []; for (let i = n - 1; i >= 0; i--){ const d = new Date(t.getFullYear(), t.getMonth() - i, 1); r.push(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")); } return r; };
@@ -33,7 +33,7 @@ const Money = (() => {
     const all = txs(), cm = mk(todayS()), mine = all.filter(t => mk(t.date) === cm), c = cfg(), now = new Date();
     const personal = mine.filter(t => t.cat !== "college"), spent = sum(personal);
     const col = all.filter(t => t.cat === "college"), owed = sum(col.filter(t => !t.paid));
-    const plans = MoneyPlans.all().map(o => ({id:o.id, ...o.d})), planned = sum(plans.filter(p => p.on && p.month === cm));
+    const plans = MoneyPlans.all().map(o => ({...o.d, id:o.id})), planned = sum(plans.filter(p => p.on && p.month === cm));
     const left = c.budget - spent - planned, dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), dleft = dim - now.getDate();
     const months = lastMonths(6), mt = months.map(m => sum(all.filter(t => mk(t.date) === m && t.cat !== "college")));
     const prev = mt[4], mx = Math.max(c.budget, ...mt, 1), chg = prev ? Math.round(100 * (spent - prev) / prev) : null;
@@ -42,12 +42,12 @@ const Money = (() => {
     const top = Math.max(1, ...catRows.map(r => Math.max(r.v, (c.cats || {})[r.x[0]] || 0)));
     const cats = catRows.map(({x, v}) => { const b = (c.cats || {})[x[0]]; return `<div class="mo-row"><i class="mo-dot" style="background:${x[3]}"></i><span class="n">${x[1]}</span><span class="mo-pb"><i style="width:${Math.round(100 * v / top)}%;background:${x[3]}"></i></span><b class="${b && v > b ? "over" : ""}">${$$m(v)}${b ? `<small> / ${$$m(b)}</small>` : ""}</b></div>`; }).join("") || `<p class="mo-mu">Nothing logged this month yet.</p>`;
     const txRow = t => { const x = CAT[t.cat] || CAT.other, d = new Date(t.date + "T12:00:00");
-      if (st.edit === t.id) return `<form class="mo-form mo-edit" data-moform="edit" data-id="${esc(t.id)}"><input name="note" maxlength="60" placeholder="Name" value="${esc(t.note || "")}" aria-label="Name"><input name="amt" type="number" step="0.01" min="0" value="${t.amt}" required aria-label="Amount"><input name="date" type="date" value="${esc(t.date)}" required aria-label="Date"><select name="cat" aria-label="Category">${CATS.map(c => `<option value="${c[0]}"${c[0] === t.cat ? " selected" : ""}>${c[1]}</option>`).join("")}</select><button>Save</button><button type="button" data-moedit="">Cancel</button></form>`;
+      if (st.edit === t.id) return `<form class="mo-form mo-edit" data-moform="edit" data-id="${esc(t.id)}"><input name="note" maxlength="60" placeholder="Name" value="${esc(t.note || "")}" aria-label="Name"><input name="amt" type="number" step="0.01" min="0" value="${+t.amt || 0}" required aria-label="Amount"><input name="date" type="date" value="${esc(t.date)}" required aria-label="Date"><select name="cat" aria-label="Category">${CATS.map(c => `<option value="${c[0]}"${c[0] === t.cat ? " selected" : ""}>${c[1]}</option>`).join("")}</select><button>Save</button><button type="button" data-moedit="">Cancel</button></form>`;
       return `<div class="mo-row"><i class="mo-dot" style="background:${x[3]}"></i><span class="n">${esc(t.note || x[1])}</span>${t.cat === "college" ? `<button type="button" class="mo-tag col" data-mopaid="${esc(t.id)}" aria-pressed="${!!t.paid}">${t.paid ? "College ✓ paid back" : "College · mark paid"}</button>` : ""}<span class="mo-mu">${t.date === todayS() ? "Today" : d.toLocaleDateString(undefined, {month:"short", day:"numeric"})}</span><b>−${$$m(t.amt)}</b><button type="button" class="mo-x" data-moedit="${esc(t.id)}" aria-label="Edit">✎</button><button type="button" class="mo-x" data-model="moneytx:${esc(t.id)}" aria-label="Delete">×</button></div>`; };
     const list = st.recent === "college" ? col : st.recent === "month" ? mine : st.recent === "all" ? all : all.slice(0, 8);
-    const subs = MoneySubs.all().map(o => ({id:o.id, ...o.d})).filter(s => st.subs === "all" || s.kind === st.subs).sort((a, b) => nextDue(a.day) - nextDue(b.day));
+    const subs = MoneySubs.all().map(o => ({...o.d, id:o.id})).filter(s => st.subs === "all" || s.kind === st.subs).sort((a, b) => nextDue(a.day) - nextDue(b.day));
     const subAll = MoneySubs.all().map(o => o.d), per = sum(subAll.filter(s => s.kind !== "college").map(s => ({amt:s.amt}))), cs = sum(subAll.filter(s => s.kind === "college").map(s => ({amt:s.amt})));
-    const goals = MoneyGoals.all().map(o => ({id:o.id, ...o.d}));
+    const goals = MoneyGoals.all().map(o => ({...o.d, id:o.id}));
     const pad = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"].map(k => `<button type="button" data-mokey="${k}">${k}</button>`).join("");
     host.innerHTML = `<div class="mo-page"><div class="tr-top"><h2 class="tr-h">Money <em>·</em> ${monthName(cm, true)}</h2></div><div class="mo-cols">
     <div class="mo-col"><div class="tile mo-pad" tabindex="0" data-mopad aria-label="Spending pad. Type digits, Tab to change category, Enter to log."><h2>Log <span class="mo-kb"><kbd>0-9</kbd> <kbd>Tab</kbd> <kbd>Enter</kbd></span></h2>
@@ -72,7 +72,7 @@ const Money = (() => {
       <form class="mo-form" data-moform="plan"><input name="name" placeholder="What" required><input name="amt" type="number" step="0.01" min="0" placeholder="$" required><input name="month" type="month" aria-label="Month"><button>Add</button></form></div>
     <div class="tile"><h2>Budget</h2>
       <label class="mo-row"><span class="n">Monthly total</span><input class="mo-bin" data-mobud="" type="number" min="0" value="${esc(c.budget)}"></label>
-      ${CATS.filter(x => x[0] !== "college").map(x => `<label class="mo-row"><i class="mo-dot" style="background:${x[3]}"></i><span class="n">${x[1]}</span><input class="mo-bin" data-mobud="${x[0]}" type="number" min="0" placeholder="none" value="${(c.cats || {})[x[0]] || ""}"></label>`).join("")}</div>
+      ${CATS.filter(x => x[0] !== "college").map(x => `<label class="mo-row"><i class="mo-dot" style="background:${x[3]}"></i><span class="n">${x[1]}</span><input class="mo-bin" data-mobud="${x[0]}" type="number" min="0" placeholder="none" value="${+(c.cats || {})[x[0]] || ""}"></label>`).join("")}</div>
     <div class="tile"><h2>Savings goals</h2>
       ${goals.map(g => { const p = Math.min(100, Math.round(100 * g.saved / Math.max(1, g.target))); return `<div class="mo-row"><span class="mo-ring" style="--v:${p}"><i>${p}%</i></span><span class="n">${esc(g.name)}<br><small class="mo-mu">${$$m(g.saved)} / ${$$m(g.target)}</small></span><button type="button" class="mo-chip" data-moadd="${esc(g.id)}">+ $10</button><button type="button" class="mo-x" data-model="moneygoal:${esc(g.id)}" aria-label="Delete">×</button></div>`; }).join("") || `<p class="mo-mu">Save toward something.</p>`}
       <form class="mo-form" data-moform="goal"><input name="name" placeholder="Goal" required><input name="target" type="number" min="1" step="1" placeholder="Target $" required><button>Add</button></form></div></div>

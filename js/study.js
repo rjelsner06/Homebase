@@ -11,7 +11,7 @@ const Study = (() => {
     return h; };
   const mins = (h, s) => { const v = Daily.day(s).habits[h.id]; return typeof v === "number" ? v : v ? (h.step || 15) : 0; };
   function addMins(h, s, n){ const d = Daily.day(s), m = Math.max(0, mins(h, s) + n); d.habits = {...d.habits}; if (m) d.habits[h.id] = m; else delete d.habits[h.id]; Daily.putDay(s, d); }
-  const entries = () => StudyLog.all().filter(o => o.d && o.d.min > 0).map(o => ({id:o.id, ...o.d}));
+  const entries = () => StudyLog.all().filter(o => o.d && o.d.min > 0).map(o => ({...o.d, id:o.id}));
   const courses = () => typeof Classes !== "undefined" && Classes.courses ? Classes.courses() : [];
   const colorOf = c => c && typeof courseColor === "function" ? courseColor(c) : "var(--muted)";
   const hrs = m => { const h = m / 60; return (Math.round(h * 10) / 10) + "h"; };
@@ -44,7 +44,7 @@ const Study = (() => {
     host.innerHTML = `<div class="st-page"><div class="st-top"><h2 class="tr-h">Study</h2><span class="st-date">Counts toward your <b>Study Time</b> habit</span></div>
     <div class="st-r1"><div class="tile st-heat"><div class="st-hh"><b>Last 6 weeks</b><span class="mono">🔥 ${sk} day streak</span></div><div class="st-grid">${cells}</div>
       <div class="st-leg"><span>Tap a day to log on it</span><span>none <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i> lots</span></div></div>
-      <div class="tile st-goal"><b class="st-gl">Weekly goal</b><div class="st-big">${hrs(wk).replace("h", "")}<small>/<input type="number" class="st-wg" min="1" max="100" value="${goal}" data-stwg aria-label="Weekly goal in hours">h</small></div>
+      <div class="tile st-goal"><b class="st-gl">Weekly goal</b><div class="st-big">${hrs(wk).replace("h", "")}<small>/<input type="number" class="st-wg" min="1" max="100" value="${+goal || 0}" data-stwg aria-label="Weekly goal in hours">h</small></div>
       <div class="st-meter"><i style="width:${pct}%"></i></div><small class="st-sub">${left ? `${hrs(left)} to go, about ${hm(Math.ceil(left / daysLeft / 5) * 5)} a day` : "Goal reached 🎉"}</small></div></div>
     <div class="st-r2"><div class="tile st-log"><div class="st-hh"><b>Quick log</b><small>${selLbl}: ${sm ? hm(sm) : "none yet"}</small></div><div class="st-chips">${chips}</div>
       <div class="st-chips">${AMTS.map(([v, l]) => `<button type="button" class="st-chip${v === st.amt ? " on" : ""}" data-stamt="${v}">${l}</button>`).join("")}</div>

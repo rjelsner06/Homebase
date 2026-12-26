@@ -76,7 +76,7 @@ function iconHTML(l){
   return "";
 }
 const linkName = l => l.title || (l.kind === "url" ? hostOf(l.url) : (l.fileName || "").replace(/\.html?$/i, "")) || "Link";
-const linksSorted = () => LinkStore.all().map(o => ({id:o.id, ...o.d})).filter(l => l.title || l.icon || l.url || l.html).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || linkName(a).localeCompare(linkName(b)));
+const linksSorted = () => LinkStore.all().map(o => ({...o.d, id:o.id})).filter(l => l.title || l.icon || l.url || l.html).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || linkName(a).localeCompare(linkName(b)));
 const getLink = id => { const d = LinkStore.get(id); return d ? {id, ...d} : null; };
 
 function renderLinkRow(){

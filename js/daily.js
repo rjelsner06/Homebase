@@ -33,7 +33,8 @@ const Daily = (() => {
   const blank = () => ({v:1, water:0, sleep:null, weight:null, wunit:"lb", habits:{}, workout:null, spend:[], notes:[]});
   const day = s => ({...blank(), ...(DayLogs.get(s) || {})});
   const putDay = (s, d) => DayLogs.put(s, d);
-  const habits = () => Habits.all().filter(o => o.d && !o.d.deleted).map(o => ({id:o.id, ...o.d})).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const cleanHabit = h => { h.name = String(h.name ?? ""); if (h.color != null && !/^#[0-9a-fA-F]{3,8}$/.test(String(h.color))) h.color = ""; if (h.step != null) h.step = Math.max(0, Math.min(240, Math.round(+h.step) || 0)); if (h.goal != null) h.goal = Math.max(0, Math.min(600, Math.round(+h.goal) || 0)); return h; };
+  const habits = () => Habits.all().filter(o => o.d && !o.d.deleted).map(o => cleanHabit({...o.d, id:o.id})).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   const wd = s => parseYmd(s).getDay();
   const num = n => (Math.round(n * 10) / 10).toLocaleString();
   const money = n => "$" + (Math.round(n * 100) / 100).toFixed(2).replace(/\.00$/, "");

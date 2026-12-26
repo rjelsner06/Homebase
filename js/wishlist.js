@@ -12,7 +12,7 @@ const Wishlist = (() => {
   const st = {group:"when", sort:"hi", edit:null};
   try { Object.assign(st, JSON.parse(localStorage.getItem(VKEY) || "{}")); } catch(e){}
   const money = n => "$" + (Math.round(n * 100) / 100).toLocaleString(undefined, {maximumFractionDigits:2});
-  const items = () => WishStore.all().filter(o => o.d).map(o => ({id:o.id, ...o.d}));
+  const items = () => WishStore.all().filter(o => o.d).map(o => ({...o.d, id:o.id}));
   const host0 = u => { try { return new URL(u).hostname.replace(/^www\./, "").split(".")[0].replace(/^./, c => c.toUpperCase()); } catch(e){ return ""; } };
   const fixUrl = u => { u = (u || "").trim(); if (!u) return ""; if (!/^https?:\/\//i.test(u)) u = "https://" + u; try { new URL(u); return u; } catch(e){ return ""; } };
   function parse(text){

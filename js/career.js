@@ -7,7 +7,7 @@ const Career = (() => {
   const STAT = {todo:["To apply", "#94A3B8"], applied:["Applied", "#38BDF8"], interview:["Interview", "#FACC15"], offer:["Offer", "#4ADE80"], rejected:["Rejected", "#F87171"], declined:["Declined", "#F87171"]};
   const ORDER = ["todo", "applied", "interview", "offer", "rejected", "declined"];
   const TABS = {applied:["Applied", s => ["applied", "interview", "offer"].includes(s)], todo:["Yet to apply", s => s === "todo"], closed:["Closed", s => ["rejected", "declined"].includes(s)]};
-  const recs = t => Store.all().filter(o => o.d && o.d.t === t).map(o => ({id:o.id, ...o.d}));
+  const recs = t => Store.all().filter(o => o.d && o.d.t === t).map(o => ({...o.d, id:o.id}));
   const apps = () => recs("app").sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
   const daysTo = ds => ds ? Math.round((new Date(ds + "T00:00:00") - new Date(todayS() + "T00:00:00")) / 864e5) : null;
   const when = ds => { const n = daysTo(ds); return n == null ? "" : n < 0 ? `${-n}d overdue` : n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`; };
