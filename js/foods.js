@@ -368,7 +368,17 @@ const FoodLib = (() => {
   const XALIAS = {"chicken breast cooked":"chicken", "chicken breast":"chicken", "white rice":"rice", "brown rice":"rice", "jasmine rice":"rice", "ground beef":"beef", "ground beef 80%":"beef", "ribeye":"beef", "steak":"beef", "2% milk":"milk", "skim milk":"milk", "whole milk":"milk", "fairlife milk":"milk", "yogurt":"greek yogurt", "oikos":"greek yogurt", "pasta cooked":"pasta", "dry pasta":"pasta", "bread slice":"bread", "sourdough":"bread", "turkey":"ground turkey", "turkey breast":"ground turkey", "salmon fillet":"salmon", "tuna can":"tuna", "chicken thigh":"chicken", "oatmeal":"oatmeal", "pizza":"bread", "white fish":"cod"};
   for (const k in XV) xs(k, XV[k]);
   for (const k in XALIAS) if (XV[XALIAS[k]]) xs(k, XV[XALIAS[k]]);
-  FOODS.forEach(fd => { fd.n[33] = r1(fd.n[6] * 1.5); fd.n0 = fd.n.slice(); });   // chloride comes with sodium (salt)
+  /* R's regular foods (js/foods-regular.js): added at the FRONT so they win ties; the older generic foods stay so past logs keep working.
+     A nutrient missing from a food is unknown (counted as 0 but listed in fd.unk); recipe foods are summed from their parts. */
+  if (typeof REGULAR_FOODS !== "undefined") REGULAR_FOODS.slice().reverse().forEach(r => {
+    let p = r.p;
+    if (r.parts){ const tot = r.parts.reduce((a, x) => a + x[1], 0); p = {};
+      for (const k of KEYS) if (r.parts.every(([nm]) => REGULAR_PARTS[nm][k] != null)) p[k] = r.parts.reduce((a, [nm, g]) => a + REGULAR_PARTS[nm][k] * g, 0) / tot; }
+    if (p.cl == null && p.na != null) p = {...p, cl:p.na * 1.5};
+    const n = KEYS.map(k => Math.round((p[k] || 0) * 1000) / 1000), unk = KEYS.filter(k => p[k] == null);
+    FOODS.unshift({names:r.names.split("|"), n, i:r.i, c:r.c, h:r.h, z:r.z, ds:r.ds, sc:r.sc, reg:true, src:r.src, est:!!r.est, unk});
+  });
+  FOODS.forEach(fd => { if (!fd.reg) fd.n[33] = r1(fd.n[6] * 1.5); fd.n0 = fd.n.slice(); });   // chloride comes with sodium (salt)
   /* R's own corrections to built-in foods: {firstName: [34 numbers per 100 g]} */
   function setOverrides(map){ for (const fd of FOODS){ const o = map && map[fd.names[0]]; fd.n = o ? KEYS.map((_, j) => +o[j] || 0) : fd.n0.slice(); fd.edited = !!o; } }
 
