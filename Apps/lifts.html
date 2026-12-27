@@ -50,16 +50,25 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .daytitle small{font-size:18px;color:var(--muted);font-weight:600;letter-spacing:.02em;margin-left:6px}
 .daypick{display:flex;gap:6px;flex-wrap:wrap}
 .daypick button{font-size:17px}
-.sgm{display:grid;gap:4px;background:var(--surface-2);border-radius:10px;padding:4px}
-.sgm button{border:0;background:transparent;padding:10px 4px;border-radius:7px;font-weight:600;font-size:14px;color:var(--muted)}
-.sgm button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
-.eyebrow.sch{margin:16px 0 6px}
-.onnow{margin-top:12px;padding:12px 14px;background:var(--amber-soft);border-radius:10px;font-size:14px}
-.sxcard{margin-top:0}.sxrow{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}.sxrow:first-child{border-top:0}
-.sxd{width:40px;font-weight:700;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
-.sxt{flex:1;font-weight:600}.sxt small{display:block;font-weight:400;color:var(--muted);font-size:13px}
-.sxrow.sxrest .sxt{color:var(--muted);font-weight:500}.sxrow.sxtoday{background:var(--accent-soft)}.sxrow.sxtoday .sxd{color:var(--accent)}
-.sxsel{font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink)}
+.sgm{display:grid;gap:4px;background:var(--surface-2);border-radius:8px;padding:4px}
+.sgm button{border:0;background:transparent;padding:8px 4px;min-height:40px;border-radius:6px;font-weight:500;font-size:14px;color:var(--muted)}
+.sgm button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.sxlab{margin:24px 0 8px;font-size:14px;font-weight:500;color:var(--muted)}
+.sxtop{margin:20px 0 0;display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
+.sxtop i{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.sxtop b{font-weight:600}
+.sxstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:16px}
+.sxchip{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-radius:8px;background:var(--surface);box-shadow:0 0 0 1px var(--line);font-size:12px;color:var(--muted)}
+.sxchip b{font-family:var(--display);font-weight:600;font-size:16px;line-height:1;color:var(--ink)}
+.sxchip.sxrest b{color:var(--muted);font-weight:500}
+.sxchip.sxtoday{background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent)}
+.sxcard{margin-top:0;padding:0 16px}
+.sxrow{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-top:1px solid var(--line)}.sxrow:first-child{border-top:0}
+.sxd{width:36px;font-size:14px;color:var(--muted)}
+.sxt{flex:1;font-weight:500}.sxt small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.sxrow.sxrest .sxt{color:var(--muted)}
+.sxrow.sxtoday .sxd{color:var(--accent);font-weight:600}
+.sxsel{font:inherit;font-size:14px;min-height:36px;padding:4px 8px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .daypick button{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--surface);font-family:var(--display);font-weight:700;font-size:22px}
 .daypick button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .daypick button:disabled{opacity:.45;cursor:not-allowed}
@@ -361,14 +370,15 @@ function getWarm(d){
 function renderSchedule(){
   var on=schedOn(), n=on?SCHED.n:"classic", eq=(SCHED&&SCHED.equip)||"gym", three=(SCHED&&SCHED.three)||"ppl";
   function sgm(act,opts,cur,cols){return '<div class="sgm" style="grid-template-columns:repeat('+cols+',1fr)">'+opts.map(function(o){return '<button data-act="'+act+'" data-v="'+o[0]+'" aria-pressed="'+(String(o[0])===String(cur))+'">'+o[1]+'</button>';}).join("")+'</div>';}
-  var h='<div class="dayhead"><div><div class="eyebrow">Lifting</div><div class="daytitle">Schedule</div></div></div>';
-  h+='<div class="meta">Your past workouts and weights are never changed by anything on this screen.</div>';
-  if(on){h+='<div class="onnow">Today: <b>'+esc(dayName(scheduledDay(false)))+'</b> · '+(n===3?"3":n)+'-day split</div>';}
-  h+='<div class="eyebrow sch">Days per week</div>'+sgm("sch-n",[["classic","Classic A/B"],[3,"3 days"],[5,"5 days"],[7,"7 days"]],n,4);
-  if(n===3)h+='<div class="eyebrow sch">3-day style</div>'+sgm("sch-three",[["ppl","Push / Pull / Legs"],["ul","Upper / Lower / Upper+Arms"]],three,2);
-  h+='<div class="eyebrow sch">Equipment</div>'+sgm("sch-eq",[["gym","Full gym"],["db","Bench + dumbbells"]],eq,2);
+  var h='<div class="dayhead"><div><div class="daytitle">Schedule</div></div></div>';
+  h+='<div class="meta">Changing the schedule never changes your past workouts or weights</div>';
+  if(on){h+='<div class="sxtop"><i></i><span>Today is <b>'+esc(dayName(scheduledDay(false)))+'</b>, '+n+'-day split</span></div>';
+    h+='<div class="sxstrip">'+SCHED.week.map(function(d,i){var t=DAYTYPES[d];return '<div class="sxchip'+(i===wkIndex()?" sxtoday":"")+(d==="REST"?" sxrest":"")+'"><span>'+WDAYS[i]+'</span><b>'+(t?(d==="ARMS"?"U+A":esc(t.name)):"Off")+'</b></div>';}).join("")+'</div>';}
+  h+='<div class="sxlab">Days per week</div>'+sgm("sch-n",[["classic","Classic A/B"],[3,"3 days"],[5,"5 days"],[7,"7 days"]],n,4);
+  if(n===3)h+='<div class="sxlab">3-day style</div>'+sgm("sch-three",[["ppl","Push / Pull / Legs"],["ul","Upper / Lower / Upper+Arms"]],three,2);
+  h+='<div class="sxlab">Equipment</div>'+sgm("sch-eq",[["gym","Full gym"],["db","Bench + dumbbells"]],eq,2);
   if(on){
-    h+='<div class="eyebrow sch">Your week · change any day</div><div class="card sxcard">';
+    h+='<div class="sxlab">Your week</div><div class="card sxcard">';
     SCHED.week.forEach(function(d,i){
       var t=DAYTYPES[d], today=i===wkIndex();
       h+='<div class="sxrow'+(today?" sxtoday":"")+(d==="REST"?" sxrest":"")+'"><span class="sxd">'+WDAYS[i]+'</span><span class="sxt">'+(t?esc(t.name)+'<small>'+esc(t.sub)+'</small>':'Rest')+'</span>'
