@@ -98,7 +98,7 @@ $("#pr-copy").onclick = async () => {
 async function pdfPages(file){
   if (!window.pdfjsLib) throw new Error("The PDF reader didn't load. Check your connection and try again.");
   try { pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; } catch(e){}
-  const pdf = await pdfjsLib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+  const pdf = await pdfjsLib.getDocument({data: new Uint8Array(await file.arrayBuffer()), isEvalSupported:false}).promise;
   const pages = [];
   for (let p = 1; p <= pdf.numPages; p++){
     const pg = await pdf.getPage(p), vp = pg.getViewport({scale:1}), tc = await pg.getTextContent();
