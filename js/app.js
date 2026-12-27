@@ -71,8 +71,12 @@ function checkSetupLink(){
   (async () => { try {
     const c = JSON.parse(atob(decodeURIComponent(m[1])));
     if (c && /^https:\/\//.test(c.url) && c.key){
-      let host = ""; try { host = new URL(c.url).host; } catch(e){}
-      if (!host || !await confirmBox({title:"Switch sync project?", body:`This link will connect Homebase to ${host} and replace your current sync. Only continue if you made this link yourself.`, ok:"Switch"})){ if (host) Sync.start(); return; }
+      let host = "", url = ""; try { const x = new URL(c.url); if (/^[a-z0-9]{10,}\.supabase\.co$/i.test(x.hostname)){ host = x.host; url = x.origin; } } catch(e){}
+      const key = String(c.key);
+      if (/service_role|sb_secret_/i.test(key) || /"role"\s*:\s*"service_role"/.test(atobSafe(key.split(".")[1]))){ toast("That link carries a secret key, so it was ignored."); Sync.start(); return; }
+      if (!host){ toast("That link doesn't point to a Supabase project (name.supabase.co), so it was ignored."); Sync.start(); return; }
+      c.url = url;
+      if (!await confirmBox({title:"Switch sync project?", body:`This link will connect Homebase to ${host} and replace your current sync. Only continue if you made this link yourself.`, ok:"Switch"})){ if (host) Sync.start(); return; }
       Sync.setConfig({url:c.url, key:c.key});
       setTimeout(() => { toast("Sync project added. Sign in to finish."); openSettings("sync"); }, 300);
     }

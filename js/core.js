@@ -304,15 +304,27 @@ const Sync = (() => {
     finally { catching = false; }
   }
   let signing = null;
+  /* A sign-in link can carry someone else's session in its address. Only accept a session for a different account than this
+     browser already uses if you just asked to sign in (password, sign-up or email link) in the last hour. */
+  const EXPECT = "homebase.sync.expect";
+  const markExpect = () => { try { localStorage.setItem(EXPECT, String(Date.now())); } catch(e){} };
+  const expecting = () => { try { return Date.now() - (+localStorage.getItem(EXPECT) || 0) < 3600000; } catch(e){ return false; } };
+  async function refuseForeign(){
+    try { await sb.auth.signOut({scope:"local"}); } catch(e){}
+    user = null; signing = null;
+    setState("error", "A sign-in link tried to sign this browser in to a different account, so it was ignored. Sign in here with your own email and password.");
+  }
   async function afterSignIn(u){
-    if (signing === u.id) return; signing = u.id; user = u;
+    if (signing === u.id) return;
+    if (meta.userId !== u.id && !expecting()){ await refuseForeign(); return; }
+    signing = u.id; user = u;
     setState("syncing");
     try {
       const first = meta.userId !== u.id;
       if (first){ outbox = {}; wr(OUT, outbox); }
       if (first || meta.out || !meta.lastPull) await fullSync(first);
       else { const rows = await pull(meta.lastPull); if (rows.length) receive(rows); await fillNewKinds(); }
-      meta.userId = u.id; meta.email = u.email; meta.out = false; wr(META, meta);
+      meta.userId = u.id; meta.email = u.email; meta.out = false; wr(META, meta); try { localStorage.removeItem(EXPECT); } catch(e){}
       runTouches(); wr(OUT, outbox);
       subscribeLive();
       setState("ok"); await flush();
@@ -351,14 +363,16 @@ const Sync = (() => {
     user:() => user, client:() => sb, live:() => !!(sb && user),
     pending:() => Object.keys(outbox).length,
     setConfig(c){
+      /* a different project: drop the old project's session so its tokens are never sent to the new address */
+      if (!cfg || !c || cfg.url !== c.url){ try { Object.keys(localStorage).filter(k => k.startsWith("homebase.sb.auth")).forEach(k => localStorage.removeItem(k)); localStorage.removeItem(EXPECT); } catch(e){} }
       cfg = c; c ? wr(CFG, c) : localStorage.removeItem(CFG);
       started = null; sb = null; user = null; signing = null;
       if (channel){ try { channel.unsubscribe(); } catch(e){} channel = null; }
       return api.start();
     },
-    async signIn(email, password){ const {error} = await sb.auth.signInWithPassword({email, password}); if (error) throw error; },
-    async signUp(email, password){ const {data, error} = await sb.auth.signUp({email, password, options:{emailRedirectTo:location.origin + location.pathname}}); if (error) throw error; return !data.session; },
-    async magicLink(email){ const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo:location.origin + location.pathname}}); if (error) throw error; },
+    async signIn(email, password){ markExpect(); const {error} = await sb.auth.signInWithPassword({email, password}); if (error) throw error; },
+    async signUp(email, password){ markExpect(); const {data, error} = await sb.auth.signUp({email, password, options:{emailRedirectTo:location.origin + location.pathname}}); if (error) throw error; return !data.session; },
+    async magicLink(email){ markExpect(); const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo:location.origin + location.pathname}}); if (error) throw error; },
     async signOut(){
       runTouches(); await flush();
       if (channel){ try { await sb.removeChannel(channel); } catch(e){} channel = null; }
