@@ -173,4 +173,4 @@ html.hb-light #meals input,html.hb-light #meals select,html.hb-light #meals text
 .ml-nf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
 .ml-nf input,.ml-nf select{font-size:16px;box-sizing:border-box;width:100%}
 .ml-nf .ml-nn{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
-.ml-nfb{margin-top:10px}
+.ml-nfb{margin-top:10px}.ml-nfrow{margin:8px 0 0}.ml-nfrow .ml-nfb{margin-top:0}
