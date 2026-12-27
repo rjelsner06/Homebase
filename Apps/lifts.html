@@ -37,7 +37,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .sync[data-s="saving"] i{background:var(--amber)}
 .sync[data-s="offline"] i{background:var(--pr)}
 .sync[data-s="local"] i{background:var(--muted)}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surface-2);border-radius:10px;padding:4px;margin-top:10px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--surface-2);border-radius:10px;padding:4px;margin-top:10px}
 .tabs button{border:0;background:transparent;padding:8px 0;border-radius:7px;font-family:var(--display);font-weight:600;font-size:17px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 
@@ -48,7 +48,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .daytitle{font-family:var(--display);font-weight:700;font-size:34px;line-height:1;margin:2px 0 0;text-transform:uppercase}
 .daytitle small{font-size:18px;color:var(--muted);font-weight:600;letter-spacing:.02em;margin-left:6px}
-.daypick{display:flex;gap:6px}
+.daypick{display:flex;gap:6px;flex-wrap:wrap}
+.daypick button{font-size:17px}
+.sgm{display:grid;gap:4px;background:var(--surface-2);border-radius:10px;padding:4px}
+.sgm button{border:0;background:transparent;padding:10px 4px;border-radius:7px;font-weight:600;font-size:14px;color:var(--muted)}
+.sgm button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.eyebrow.sch{margin:16px 0 6px}
+.onnow{margin-top:12px;padding:12px 14px;background:var(--amber-soft);border-radius:10px;font-size:14px}
+.sxcard{margin-top:0}.sxrow{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}.sxrow:first-child{border-top:0}
+.sxd{width:40px;font-weight:700;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.sxt{flex:1;font-weight:600}.sxt small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.sxrow.sxrest .sxt{color:var(--muted);font-weight:500}.sxrow.sxtoday{background:var(--accent-soft)}.sxrow.sxtoday .sxd{color:var(--accent)}
+.sxsel{font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink)}
 .daypick button{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--surface);font-family:var(--display);font-weight:700;font-size:22px}
 .daypick button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .daypick button:disabled{opacity:.45;cursor:not-allowed}
@@ -226,13 +237,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <h1>Two-Day Lift Log</h1>
+      <h1>Lift Log</h1>
       <div class="sync" id="sync" data-s="saving"><i></i><span id="synctext">Connecting…</span></div>
     </div>
     <nav class="tabs" role="tablist">
       <button role="tab" data-act="tab" data-v="today" aria-selected="true">Today</button>
       <button role="tab" data-act="tab" data-v="progress" aria-selected="false">Progress</button>
       <button role="tab" data-act="tab" data-v="history" aria-selected="false">History</button>
+      <button role="tab" data-act="tab" data-v="schedule" aria-selected="false">Schedule</button>
     </nav>
   </header>
   <div id="banner"></div>
@@ -289,6 +301,83 @@ var EX = {}, SLOTS = {}, ALL = [];
   list.forEach(function(o){o.day=d;o.slot=e.id;EX[o.id]=o;ALL.push(o);});
   SLOTS[e.id]=list;
 });});
+
+/* ---------- Schedule layer (additive: never touches stored workouts; saved under its own key tdl_sched) ---------- */
+[
+ {id:"dbbench",name:"Dumbbell Bench Press",alt:"weight per dumbbell",sets:4,lo:6,hi:10,rest:150,inc:5},
+ {id:"onearmrow",name:"One-Arm Dumbbell Row",alt:"hand on the bench · reps per arm",sets:4,lo:8,hi:12,rest:120,inc:5},
+ {id:"pullover",name:"Dumbbell Pullover",alt:"one dumbbell, both hands",sets:3,lo:10,hi:12,rest:90,inc:5},
+ {id:"goblet",name:"Goblet Squat",alt:"one dumbbell held at the chest",sets:4,lo:8,hi:12,rest:120,inc:5},
+ {id:"dbrdl",name:"Dumbbell Romanian Deadlift",alt:"weight per dumbbell",sets:3,lo:8,hi:12,rest:120,inc:5},
+ {id:"dbcurlleg",name:"Dumbbell Leg Curl",alt:"lying on the bench, dumbbell between feet",sets:3,lo:10,hi:15,rest:90,inc:5},
+ {id:"dbrevfly",name:"Dumbbell Reverse Fly",alt:"bent over or chest-down on the bench",sets:3,lo:12,hi:15,rest:75,inc:5},
+ {id:"ohtri",name:"Overhead Triceps Extension",alt:"one dumbbell, both hands",sets:3,lo:10,hi:12,rest:75,inc:5}
+].forEach(function(o){o.day="X";o.slot=o.id;EX[o.id]=o;ALL.push(o);SLOTS[o.id]=[o];});
+var DAYTYPES={
+ PUSH:{name:"Push",code:"Pu",sub:"Chest, shoulders, triceps",gym:["bench","incline","dbpress","sidefront","pushdown"],db:["dbbench","incline","dbpress","sidefront","ohtri"]},
+ PULL:{name:"Pull",code:"Pl",sub:"Back, rear delts, biceps",gym:["row","latpulldown","cablepull1","curl"],db:["onearmrow","pullover","dbrevfly","curl"]},
+ LEGS:{name:"Legs",code:"Lg",sub:"Quads, hamstrings, calves",gym:["squat","rdl","bss_bb","legcurl","calf"],db:["goblet","dbrdl","bss_bb","dbcurlleg","calf"]},
+ UPPER:{name:"Upper",code:"Up",sub:"Heavy chest, back, shoulders",gym:["bench","row","dbpress","latpulldown","curl","pushdown"],db:["dbbench","onearmrow","dbpress","pullover","curl","ohtri"]},
+ LOWER:{name:"Lower",code:"Lo",sub:"Single-leg, hamstrings, calves",gym:["bss_bb","rdl","legcurl","calf"],db:["goblet","dbrdl","bss_bb","dbcurlleg","calf"]},
+ ARMS:{name:"Upper + arms",code:"Ua",sub:"Volume upper, arms and rear delts",gym:["incline","cablepull1","sidefront","curl","pushdown"],db:["incline","dbrevfly","sidefront","curl","ohtri"]}
+};
+var WEEKS={ppl:["PUSH","REST","PULL","REST","LEGS","REST","REST"],ul:["UPPER","REST","LOWER","REST","ARMS","REST","REST"],
+ 5:["PUSH","PULL","LEGS","REST","UPPER","LOWER","REST"],7:["PUSH","PULL","LEGS","PUSH","PULL","LEGS","REST"]};
+var WDAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+var SCHED=lsGetEarly("tdl_sched",null);
+function lsGetEarly(k,f){try{var v=localStorage.getItem(k);return v?JSON.parse(v):f;}catch(e){return f;}}
+function schedOn(){return !!(SCHED&&SCHED.n&&SCHED.n!=="classic"&&SCHED.week&&SCHED.week.length===7);}
+function saveSched(){try{localStorage.setItem("tdl_sched",JSON.stringify(SCHED));}catch(e){}}
+function setPreset(n,three){
+  SCHED=SCHED||{equip:"gym"};
+  SCHED.n=n; if(three)SCHED.three=three;
+  if(n==="classic"){SCHED.week=null;}
+  else{SCHED.week=WEEKS[n===3?(SCHED.three||"ppl"):n].slice();}
+  saveSched();
+}
+function dayName(d){return DAYTYPES[d]?DAYTYPES[d].name:"Day "+d;}
+function dayCode(d){return DAYTYPES[d]?DAYTYPES[d].code:d;}
+function planFor(d){
+  if(!DAYTYPES[d])return PLAN[d];
+  var key=(SCHED&&SCHED.equip==="db")?"db":"gym";
+  return DAYTYPES[d][key].map(function(id){return SLOTS[id][0];});
+}
+function wkIndex(){return (new Date().getDay()+6)%7;}
+function trainingDays(){var o=[];if(!schedOn())return ["A","B"];SCHED.week.forEach(function(d){if(d!=="REST"&&o.indexOf(d)<0)o.push(d);});return o.length?o:["A","B"];}
+function scheduledDay(after){
+  var i=wkIndex(),w=SCHED.week;
+  for(var k=after?1:0;k<=7;k++){var d=w[(i+k)%7];if(d&&d!=="REST")return d;}
+  return trainingDays()[0];
+}
+function getWarm(d){
+  if(WARM[d])return WARM[d];
+  var pl=planFor(d), f=pl[0], s2=pl[1]||pl[0];
+  var lower=(d==="LEGS"||d==="LOWER");
+  return {moves:lower?
+   [["World's greatest stretch","3 per side","hips, hamstrings, upper back"],["Bodyweight squat, 2 sec pause at the bottom","10","knees out, chest up"],["Glute bridge","10","squeeze 1 sec at the top"],["Reverse lunge","5 per leg","slow, control the bottom"]]:
+   [["Arm circles and shoulder rolls","15","loosen the shoulders"],["Band pull-apart (or arm circles)","15","shoulders and upper back"],["Scap pull-up (or band pull-apart)","8","shoulder blades down and back"],["Wall slide (or band dislocate)","10","overhead range for pressing"]],
+   first:f.id,second:s2.id,secondNote:"before your first working set of "+s2.name.toLowerCase()};
+}
+function renderSchedule(){
+  var on=schedOn(), n=on?SCHED.n:"classic", eq=(SCHED&&SCHED.equip)||"gym", three=(SCHED&&SCHED.three)||"ppl";
+  function sgm(act,opts,cur,cols){return '<div class="sgm" style="grid-template-columns:repeat('+cols+',1fr)">'+opts.map(function(o){return '<button data-act="'+act+'" data-v="'+o[0]+'" aria-pressed="'+(String(o[0])===String(cur))+'">'+o[1]+'</button>';}).join("")+'</div>';}
+  var h='<div class="dayhead"><div><div class="eyebrow">Lifting</div><div class="daytitle">Schedule</div></div></div>';
+  h+='<div class="meta">Your past workouts and weights are never changed by anything on this screen.</div>';
+  if(on){h+='<div class="onnow">Today: <b>'+esc(dayName(scheduledDay(false)))+'</b> · '+(n===3?"3":n)+'-day split</div>';}
+  h+='<div class="eyebrow sch">Days per week</div>'+sgm("sch-n",[["classic","Classic A/B"],[3,"3 days"],[5,"5 days"],[7,"7 days"]],n,4);
+  if(n===3)h+='<div class="eyebrow sch">3-day style</div>'+sgm("sch-three",[["ppl","Push / Pull / Legs"],["ul","Upper / Lower / Upper+Arms"]],three,2);
+  h+='<div class="eyebrow sch">Equipment</div>'+sgm("sch-eq",[["gym","Full gym"],["db","Bench + dumbbells"]],eq,2);
+  if(on){
+    h+='<div class="eyebrow sch">Your week · change any day</div><div class="card sxcard">';
+    SCHED.week.forEach(function(d,i){
+      var t=DAYTYPES[d], today=i===wkIndex();
+      h+='<div class="sxrow'+(today?" sxtoday":"")+(d==="REST"?" sxrest":"")+'"><span class="sxd">'+WDAYS[i]+'</span><span class="sxt">'+(t?esc(t.name)+'<small>'+esc(t.sub)+'</small>':'Rest')+'</span>'
+       +'<select class="sxsel" data-wk="'+i+'" aria-label="Lift type for '+WDAYS[i]+'">'+["REST"].concat(Object.keys(DAYTYPES)).map(function(k){return '<option value="'+k+'"'+(k===d?" selected":"")+'>'+(k==="REST"?"Rest":DAYTYPES[k].name)+'</option>';}).join("")+'</select></div>';
+    });
+    h+='</div>';
+  }else h+='<p class="meta">Classic A/B is how Lifts has always worked: full-body Day A and Day B, alternating. Pick 3, 5 or 7 days for a split.</p>';
+  return h;
+}
 var choice=(function(){try{var v=localStorage.getItem("tdl_choice");return v?JSON.parse(v):{};}catch(e){return {};}})();
 function pick(e){
   var list=SLOTS[e.slot||e.id]||[e];
@@ -481,7 +570,7 @@ async function backupWorkout(sid,auto){
   if(!mcp){if(auto)return;bk[sid]={s:"err",msg:"Drive backup only works when the app is open in Claude while you're signed in. Use Export all to CSV as a backup instead."};scheduleRender();return;}
   if(bk[sid]&&bk[sid].s==="busy")return;
   bk[sid]={s:"busy"}; scheduleRender();
-  var title="Lift Log "+s.date+" Day "+s.day+" (backed up "+todayStr()+" "+hm(Date.now())+")";
+  var title="Lift Log "+s.date+" "+dayName(s.day)+" (backed up "+todayStr()+" "+hm(Date.now())+")";
   var input={title:title,parentId:BK_FOLDER,contentMimeType:"text/csv",textContent:workoutCsv(s)};
   var res=null;
   try{res=await mcp.callTool(DRIVE,"create_file",input);}
@@ -517,6 +606,7 @@ function removeSession(id){if(id===activeId)activeId=null;commit(id,{gone:true})
 function currentDay(){
   if(active)return active.day;
   if(day)return day;
+  if(schedOn())return scheduledDay(false);
   var list=all(); var last=list[0];
   return last?(last.day==="A"?"B":"A"):"A";
 }
@@ -664,6 +754,7 @@ function render(){
   var m=document.getElementById("main");
   if(view==="today")m.innerHTML=renderToday();
   else if(view==="progress")m.innerHTML=renderProgress();
+  else if(view==="schedule")m.innerHTML=renderSchedule();
   else m.innerHTML=renderHistory();
 }
 
@@ -679,14 +770,14 @@ function renderToday(){
   var t=todayStr(), list=all();
   var finishedToday=!active&&list[0]&&list[0].date===t&&list[0].endedAt;
   if(finishedToday&&!startAnother)return renderSummary(list[0],true);
-  var d=currentDay(), plan=PLAN[d];
+  var d=currentDay(), plan=planFor(d);
   var locked=!!active;
   var last=list.filter(function(s){return !active||s.id!==active.id;})[0];
   var h='<div class="dayhead"><div><div class="eyebrow">'+(active?"In progress · started "+timeStr(active.startedAt):fmtDate(t,true)+(last&&!dayTouched?" · suggested":""))+'</div>'
-    +'<div class="daytitle">Day '+d+'<small>'+(d==="A"?"Squat + horizontal":"Single-leg + vertical")+'</small></div></div>'
+    +'<div class="daytitle">'+esc(dayName(d))+'<small>'+(DAYTYPES[d]?esc(DAYTYPES[d].sub):(d==="A"?"Squat + horizontal":"Single-leg + vertical"))+'</small></div></div>'
     +'<div class="daypick" role="group" aria-label="Workout day">'
-    +['A','B'].map(function(x){return '<button data-act="day" data-v="'+x+'" aria-pressed="'+(x===d)+'"'+(locked&&x!==d?" disabled":"")+'>'+x+'</button>';}).join("")+'</div></div>';
-  if(last)h+='<div class="meta">Last workout: Day '+last.day+' on '+fmtDate(last.date,true)+'.</div>';
+    +trainingDays().map(function(x){return '<button data-act="day" data-v="'+x+'" aria-label="'+esc(dayName(x))+'" aria-pressed="'+(x===d)+'"'+(locked&&x!==d?" disabled":"")+'>'+esc(dayCode(x))+'</button>';}).join("")+'</div></div>';
+  if(last)h+='<div class="meta">Last workout: '+esc(dayName(last.day))+' on '+fmtDate(last.date,true)+'.</div>';
   else h+='<div class="meta">Enter a weight, adjust reps, tap ✓. Everything else is recorded for you.</div>';
   h+=GYM;
   h+=renderWarmup(d);
@@ -722,7 +813,7 @@ function rampFor(ex,pcts){
   return {list:out,known:true,w:w};
 }
 function renderWarmup(d){
-  var W=WARM[d], started=active&&sessionSetCount(active)>0;
+  var W=getWarm(d), started=active&&sessionSetCount(active)>0;
   var open=warmOpen===null?!started:warmOpen;
   var f=pick(EX[W.first]), s=pick(EX[W.second]);
   var r1=rampFor(f,f.id==="squat"?[[0.5,5],[0.7,3],[0.85,1]]:[[0.5,5],[0.75,3]]);
@@ -811,12 +902,12 @@ function prsIn(s){
 }
 function renderSummary(s,isToday){
   var mins=Math.max(1,Math.round(((s.endedAt||lastSetTime(s))-s.startedAt)/60000));
-  var prs=prsIn(s), next=s.day==="A"?"B":"A";
-  var h='<div class="card"><div class="eyebrow">'+(isToday?"Done for today":"Workout")+' · '+fmtDate(s.date,true)+'</div><h2>Day '+esc(s.day)+' complete</h2>'
+  var prs=prsIn(s), next=schedOn()?scheduledDay(true):(s.day==="A"?"B":"A");
+  var h='<div class="card"><div class="eyebrow">'+(isToday?"Done for today":"Workout")+' · '+fmtDate(s.date,true)+'</div><h2>'+esc(dayName(s.day))+' complete</h2>'
     +'<div class="stats"><div class="stat"><b class="num">'+mins+'</b><span>Minutes</span></div><div class="stat"><b class="num">'+sessionSetCount(s)+'</b><span>Sets</span></div><div class="stat"><b class="num">'+fmtK(sessionVolume(s))+'</b><span>Volume lb</span></div><div class="stat"><b class="num">'+prs.length+'</b><span>PRs</span></div></div>';
   if(prs.length)h+='<ul class="prlist">'+prs.map(function(p){return '<li><span class="chip pr">PR</span> '+esc(p)+'</li>';}).join("")+'</ul>';
   h+=bkLine(s);
-  h+='<p class="meta">Next up: Day '+next+'. Aim for 2–3 days of rest before it.</p>'
+  h+='<p class="meta">Next up: '+esc(dayName(next))+'. Aim for 2–3 days of rest before it.</p>'
     +'<div class="btnrow"><button class="btn" data-act="tab" data-v="progress">See progress</button><button class="btn" data-act="another">Log another workout</button></div></div>';
   return h;
 }
@@ -836,7 +927,7 @@ function seriesFor(id){
 function renderProgress(){
   var list=all();
   var h='<select class="sel" id="exsel" aria-label="Exercise">';
-  ["A","B"].forEach(function(d){h+='<optgroup label="Day '+d+'">'+ALL.filter(function(e){return e.day===d;}).map(function(e){return '<option value="'+e.id+'"'+(e.id===exSel?" selected":"")+'>'+esc(e.name)+'</option>';}).join("")+'</optgroup>';});
+  ["A","B","X"].forEach(function(d){h+='<optgroup label="'+(d==="X"?"Dumbbell lifts":"Day "+d)+'">'+ALL.filter(function(e){return e.day===d;}).map(function(e){return '<option value="'+e.id+'"'+(e.id===exSel?" selected":"")+'>'+esc(e.name)+'</option>';}).join("")+'</optgroup>';});
   h+='</select>';
   var ex=EX[exSel]||EX.squat, S=seriesFor(ex.id), pts=S.pts;
   var bestW=0,bestE=0,bestR=0; pts.forEach(function(p){if(p.top>bestW)bestW=p.top;if(p.e>bestE)bestE=p.e;if(p.topR>bestR)bestR=p.topR;});
@@ -907,7 +998,7 @@ function renderHistory(){
   list.forEach(function(s){
     var open=!!expanded[s.id], live=active&&active.id===s.id;
     var mins=Math.max(1,Math.round(((s.endedAt||lastSetTime(s))-s.startedAt)/60000));
-    h+='<div class="hitem"><button class="hsum" data-act="expand" data-v="'+esc(s.id)+'" aria-expanded="'+open+'"><span class="hday">'+esc(s.day)+'</span><span><span class="hdate">'+fmtDate(s.date,true)+'</span><br><span class="hsub">'+(live?"In progress · ":s.manual?"Added later · ":mins+" min · ")+sessionSetCount(s)+' sets</span></span><span class="hvol num">'+fmtK(sessionVolume(s))+'<span>lb volume</span></span></button>';
+    h+='<div class="hitem"><button class="hsum" data-act="expand" data-v="'+esc(s.id)+'" aria-expanded="'+open+'"><span class="hday">'+esc(dayCode(s.day))+'</span><span><span class="hdate">'+fmtDate(s.date,true)+'</span><br><span class="hsub">'+(live?"In progress · ":s.manual?"Added later · ":mins+" min · ")+sessionSetCount(s)+' sets</span></span><span class="hvol num">'+fmtK(sessionVolume(s))+'<span>lb volume</span></span></button>';
     if(open){
       h+='<div class="hdetail"><div class="hlifts">';
       var ex2=extraLift[s.id]||{};
@@ -962,6 +1053,9 @@ document.addEventListener("click",function(e){
   var b=e.target.closest("[data-act]"); if(!b)return;
   var a=b.dataset.act, id=b.dataset.ex, v=b.dataset.v;
   if(a==="tab"){view=v;render();window.scrollTo(0,0);return;}
+  if(a==="sch-n"){setPreset(v==="classic"?"classic":parseInt(v,10));day=null;dayTouched=false;drafts={};render();return;}
+  if(a==="sch-three"){setPreset(3,v);day=null;dayTouched=false;drafts={};render();return;}
+  if(a==="sch-eq"){SCHED=SCHED||{n:"classic"};SCHED.equip=v;saveSched();drafts={};render();return;}
   if(a==="day"){if(active)return;day=v;dayTouched=true;drafts={};render();return;}
   if(a==="log"){logSet(id);return;}
   if(a==="undo"){undoSet(id,b.dataset.k);return;}
@@ -1043,6 +1137,7 @@ document.addEventListener("toggle",function(e){
 document.addEventListener("focusin",function(e){var t=e.target;if(t.tagName==="INPUT"&&t.dataset.ex){try{t.select();}catch(x){}}});
 document.addEventListener("change",function(e){
   if(e.target.classList.contains("addex")&&e.target.value){var sid=e.target.dataset.sid,v=e.target.value;extraLift[sid]=extraLift[sid]||{};extraLift[sid][v]=true;liftOpen[sid+":"+v]=true;render();return;}
+  if(e.target.classList.contains("sxsel")){SCHED.week[parseInt(e.target.dataset.wk,10)]=e.target.value;saveSched();day=null;dayTouched=false;render();return;}
   if(e.target.id==="exsel"){exSel=e.target.value;lsSet("tdl_exsel",exSel);render();}});
 
 /* ---------- import / export (added in Homebase) ----------
@@ -1073,7 +1168,7 @@ function importData(text){
       var date=String(r[iD]||"").trim(),exId=byName[String(r[iE]||"").trim().toLowerCase()];
       if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!exId)return;
       var w=parseFloat(r[iW]),reps=parseInt(r[iR],10);if(isNaN(w)||isNaN(reps))return;
-      var dv=iDay>=0?String(r[iDay]||"").trim():"", day=/^[AB]$/.test(dv)?dv:EX[exId].day, id="c"+date.replace(/-/g,"")+day;
+      var dv=iDay>=0?String(r[iDay]||"").trim():"", day=(/^[AB]$/.test(dv)||DAYTYPES[dv])?dv:EX[exId].day, id="c"+date.replace(/-/g,"")+day;
       var cm=clockMs(iT>=0?r[iT]:""), t=parseDate(date).getTime()+(cm==null?12*3600000:cm)+(k%1000);
       var d=docs[id]||(docs[id]={date:date,day:day,startedAt:t,endedAt:t,log:{},notes:{}});
       d.log["c"+exId+"_"+t]={e:exId,w:w,r:reps,t:t};
