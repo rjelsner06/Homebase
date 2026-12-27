@@ -58,7 +58,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .sxcard{margin-top:0}.sxrow{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}.sxrow:first-child{border-top:0}
 .sxd{width:40px;font-weight:700;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
 .sxt{flex:1;font-weight:600}.sxt small{display:block;font-weight:400;color:var(--muted);font-size:13px}
-.sxrow.rest .sxt{color:var(--muted);font-weight:500}.sxrow.sxtoday{background:var(--accent-soft)}.sxrow.sxtoday .sxd{color:var(--accent)}
+.sxrow.sxrest .sxt{color:var(--muted);font-weight:500}.sxrow.sxtoday{background:var(--accent-soft)}.sxrow.sxtoday .sxd{color:var(--accent)}
 .sxsel{font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink)}
 .daypick button{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--surface);font-family:var(--display);font-weight:700;font-size:22px}
 .daypick button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -371,7 +371,7 @@ function renderSchedule(){
     h+='<div class="eyebrow sch">Your week · change any day</div><div class="card sxcard">';
     SCHED.week.forEach(function(d,i){
       var t=DAYTYPES[d], today=i===wkIndex();
-      h+='<div class="sxrow'+(today?" sxtoday":"")+(d==="REST"?" rest":"")+'"><span class="sxd">'+WDAYS[i]+'</span><span class="sxt">'+(t?esc(t.name)+'<small>'+esc(t.sub)+'</small>':'Rest')+'</span>'
+      h+='<div class="sxrow'+(today?" sxtoday":"")+(d==="REST"?" sxrest":"")+'"><span class="sxd">'+WDAYS[i]+'</span><span class="sxt">'+(t?esc(t.name)+'<small>'+esc(t.sub)+'</small>':'Rest')+'</span>'
        +'<select class="sxsel" data-wk="'+i+'" aria-label="Lift type for '+WDAYS[i]+'">'+["REST"].concat(Object.keys(DAYTYPES)).map(function(k){return '<option value="'+k+'"'+(k===d?" selected":"")+'>'+(k==="REST"?"Rest":DAYTYPES[k].name)+'</option>';}).join("")+'</select></div>';
     });
     h+='</div>';
