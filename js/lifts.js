@@ -10,7 +10,7 @@
 const LiftDB = (() => {
   const col = n => n === "sessions" ? LiftSessions : Workouts;
   const isObj = o => !!o && typeof o === "object" && !Array.isArray(o);
-  const merge = (a, b) => { Object.keys(b).forEach(k => { const v = b[k]; if (v === undefined) return; a[k] = isObj(v) ? merge(isObj(a[k]) ? a[k] : {}, v) : v; }); return a; };
+  const merge = (a, b) => { Object.keys(b).forEach(k => { const v = b[k]; if (v === undefined || k === "__proto__" || k === "constructor" || k === "prototype") return; a[k] = isObj(v) ? merge(isObj(a[k]) ? a[k] : {}, v) : v; }); return a; };
   const cp = o => o == null ? o : JSON.parse(JSON.stringify(o));
   return {
     collection(name){

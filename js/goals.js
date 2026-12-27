@@ -35,7 +35,7 @@ const Goals = (() => {
   }
   const linkName = l => l.k === "habit" ? ((Daily.habits().find(h => h.id === l.id) || {}).name || "Habit") : l.k === "sleep" ? `Sleep ${+l.n || 7}h+` : (LINKS.find(x => x[0] === l.k) || [, "Auto"])[1];
   const withAuto = g => { if (!g.link) return g; const c = Math.min(tgt(g), autoCount(g)); return {...g, count:c, done:c >= tgt(g)}; };
-  const list = tab => WeekGoalStore.all().filter(o => o.d && o.d.week === keyOf(tab) && !o.d.carried).map(o => withAuto({id:o.id, ...o.d}))
+  const list = tab => WeekGoalStore.all().filter(o => o.d && o.d.week === keyOf(tab) && !o.d.carried).map(o => withAuto({...o.d, id:o.id}))
     .sort((a, b) => (a.order || 0) - (b.order || 0) || (a.created || 0) - (b.created || 0));
   const tgt = g => Math.max(1, +g.target || 1), cnt = g => Math.min(tgt(g), g.count != null ? +g.count : g.done ? tgt(g) : 0);
   const NAME = {day:"Today", week:"My Goals", month:"This Month", year:"The Year"};

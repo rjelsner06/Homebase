@@ -48,7 +48,7 @@ const Trends = (() => {
     return out;
   }
   function miniCard(id, m, pts, big, sub, link){
-    return `<a class="tile tr-mini" href="${link || "#" + id}" style="--k:${m.color}"><div class="tr-mh"><b>${m.name}</b><span>${sub}</span></div><div class="tr-big" style="color:${m.color}">${big}</div>${chart(pts, m.color, m.goal ? m.goal() : null)}</a>`;
+    return `<a class="tile tr-mini" href="${link || "#" + id}" style="--k:${m.color}"><div class="tr-mh"><b>${esc(m.name)}</b><span>${sub}</span></div><div class="tr-big" style="color:${m.color}">${big}</div>${chart(pts, m.color, m.goal ? m.goal() : null)}</a>`;
   }
   /* ---- type in or fix any past day: pick what, pick a date, type the value ---- */
   const lf = {k:"weight", date:null, v:""};
@@ -158,7 +158,7 @@ const Trends = (() => {
     const val = id => s => M[id].val(Daily.day(s), s);
     L.push({key:"water", name:"Water", color:M.water.color, unit:"oz", val:val("water"), done:s => (Daily.day(s).water || 0) >= g * .999, tap:"water", edit:"water", doneWord:"goal reached", goal:M.water.goal()});
     L.push({key:"sleep", name:"Sleep", color:M.sleep.color, unit:"h", val:val("sleep"), done:s => Daily.day(s).sleep != null, doneWord:"logged", goal:8, edit:"sleep"});
-    L.push({key:"weight", name:"Weight", color:M.weight.color, unit:Daily.day(todayS()).wunit || "lb", val:val("weight"), done:s => Daily.day(s).weight != null, doneWord:"logged", edit:"weight"});
+    L.push({key:"weight", name:"Weight", color:M.weight.color, unit:Daily.day(todayS()).wunit === "kg" ? "kg" : "lb", val:val("weight"), done:s => Daily.day(s).weight != null, doneWord:"logged", edit:"weight"});
     if (typeof Meals !== "undefined"){
       L.push({key:"meals", name:"Meals", color:M.meals.color, unit:"kcal", val:val("meals"), done:s => Meals.goalMet(s), tap:"meals", doneWord:"calorie goal reached", goal:Meals.goalOf ? Meals.goalOf("kcal") : null});
       L.push({key:"vit", name:"Vitamins", color:"#F59E0B", unit:"%", val:s => Meals.pctOf(s, "vit"), goal:80, done:s => Meals.goalMet(s, "vit") || !!(vh && (Daily.day(s).habits || {})[vh.id]), tap:"vit", doneWord:"80% or more of the 7 main vitamins", link:"#meals"});
@@ -202,10 +202,10 @@ const Trends = (() => {
     const t0 = todayS(), n = range <= 7 ? 7 : range <= 30 ? 30 : 90, days = Array.from({length:n}, (_, i) => addDays(t0, i - n + 1));
     const rows = trackers().map(t => {
       const open = openRows.has(t.key), c = days.filter(s => t.done(s)).length, now = t.done(t0);
-      const cells = days.map(s => `<${t.tap ? "button type=\"button\" data-gtap=\"" + t.tap + "|" + s + "\"" : "i"} class="trs${t.done(s) ? " on" : ""}${s === t0 ? " now" : ""}" title="${s}${t.done(s) ? " ✓" : ""}" aria-label="${s}"></${t.tap ? "button" : "i"}>`).join("");
+      const cells = days.map(s => `<${t.tap ? "button type=\"button\" data-gtap=\"" + esc(t.tap) + "|" + s + "\"" : "i"} class="trs${t.done(s) ? " on" : ""}${s === t0 ? " now" : ""}" title="${s}${t.done(s) ? " ✓" : ""}" aria-label="${s}"></${t.tap ? "button" : "i"}>`).join("");
       return `<div class="tile trr${open ? " open" : ""}" style="--k:${t.color}"><div class="trr-h"><button type="button" class="trr-nm" data-trx="${esc(t.key)}" aria-expanded="${open}"><i class="trr-dot"></i><span>${esc(t.name)}</span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
         <div class="trr-strip" style="--n:${n}">${cells}</div><div class="trr-c"><b>${c}</b><small>of ${n}</small></div><div class="trr-s" title="Days in a row">${streakOf(t)}<small>day streak</small></div>
-        ${t.tap ? `<button type="button" class="trr-t${now ? " on" : ""}" data-gtap="${t.tap}|${t0}" aria-pressed="${now}">${now ? "Done" : "Today"}</button>` : `<button type="button" class="trr-t${now ? " on" : ""}" data-lfpick="${esc(t.edit)}">${now ? "Logged" : "Log"}</button>`}</div>${open ? detail(t, n) : ""}</div>`; });
+        ${t.tap ? `<button type="button" class="trr-t${now ? " on" : ""}" data-gtap="${esc(t.tap)}|${t0}" aria-pressed="${now}">${now ? "Done" : "Today"}</button>` : `<button type="button" class="trr-t${now ? " on" : ""}" data-lfpick="${esc(t.edit)}">${now ? "Logged" : "Log"}</button>`}</div>${open ? detail(t, n) : ""}</div>`; });
     host.innerHTML = `<div class="tr-top"><h2 class="tr-h">Track <em>everything</em></h2><div class="seg" role="group" aria-label="Range">${[7, 30, 90].map(k => `<button type="button" data-trr="${k}" aria-pressed="${k === range}">${k} days</button>`).join("")}</div></div>${logPanel()}<div class="trr-list">${rows.join("")}</div><div class="trr-add">${addTrackerForm()}</div>`;
   }
   function stat(label, val, color){ return `<div class="tr-stat" style="--k:${color}"><small>${label}</small><b>${val}</b></div>`; }
@@ -232,12 +232,12 @@ const Trends = (() => {
     if (!m){ const [n] = soon || [id];
       host.innerHTML = `<div class="tile"><div class="tr-top"><h2 class="tr-h">${esc(n)}</h2></div><p class="note">This page is a placeholder. It's in the menu so it's ready to be built next.</p></div>`; return; }
     const pts = series(m, range), vs = pts.filter(p => p.v != null).map(p => p.v), days = vs.length;
-    const unit = id === "weight" ? (Daily.day(todayS()).wunit || "lb") : m.unit;
+    const unit = id === "weight" ? (Daily.day(todayS()).wunit === "kg" ? "kg" : "lb") : m.unit;
     const tot = vs.reduce((a, b) => a + b, 0), avg = days ? tot / days : 0;
     const last = [...pts].reverse().find(p => p.v != null);
     const first = pts.find(p => p.v != null), delta = first && last ? last.v - first.v : 0;
     const goal = m.goal ? m.goal() : null;
-    host.innerHTML = `<div class="tile tr-card"><div class="tr-top"><a class="btn small tr-back" href="#track">← Track</a><h2 class="tr-h">${m.name} <em>trend</em></h2>
+    host.innerHTML = `<div class="tile tr-card"><div class="tr-top"><a class="btn small tr-back" href="#track">← Track</a><h2 class="tr-h">${esc(m.name)} <em>trend</em></h2>
       <div class="seg" role="group" aria-label="Range">${[7, 30, 90].map(n => `<button type="button" data-trr="${n}" aria-pressed="${n === range}">${n} days</button>`).join("")}</div></div>
       <div class="tr-stats">${stat("Latest", last ? f1(last.v) + " " + unit : "none", m.color)}${stat("Average / day logged", days ? f1(avg) + " " + unit : "none", m.color)}
       ${m.agg === "sum" ? stat("Total", f1(tot) + " " + unit, m.color) : stat("Change", days > 1 ? (delta > 0 ? "+" : "") + f1(delta) + " " + unit : "none", m.color)}${stat("Days logged", days + " of " + range, m.color)}</div>

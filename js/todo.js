@@ -308,7 +308,7 @@ function renderRepeat(){
 function renderSubtasks(){
   const r = cur(), st = r.subtasks;
   $("#d-st-count").textContent = st.length ? `(${st.filter(s=>s.done).length}/${st.length})` : "";
-  $("#d-st").innerHTML = st.map(s => `<li class="${s.done?"done":""}"><input type="checkbox" data-st-done="${s.id}" ${s.done?"checked":""} aria-label="Subtask done"><input type="text" data-st-text="${s.id}" value="${esc(s.text)}" aria-label="Subtask"><button class="x" type="button" data-st-del="${s.id}" aria-label="Remove subtask">×</button></li>`).join("");
+  $("#d-st").innerHTML = st.map(s => `<li class="${s.done?"done":""}"><input type="checkbox" data-st-done="${esc(s.id)}" ${s.done?"checked":""} aria-label="Subtask done"><input type="text" data-st-text="${esc(s.id)}" value="${esc(s.text)}" aria-label="Subtask"><button class="x" type="button" data-st-del="${esc(s.id)}" aria-label="Remove subtask">×</button></li>`).join("");
 }
 function readDetailForm(){
   return {title:$("#d-title").value.trim(), category:$("#d-cat").value, course:$("#d-course").value.trim(), type:$("#d-type").value,

@@ -165,8 +165,8 @@ const Sections = (() => {
      A block type: {name, icon, wide (spans the full width), frame (holds an iframe: built once, not redrawn on
      every change), html(b) → inner HTML, mount(b, el) for frames, fields(b) → editor HTML, label(b)}.
      ===================================================================== */
-  const BLOCKS = {};
-  const WIDGETS = {};
+  const BLOCKS = Object.create(null);
+  const WIDGETS = Object.create(null);
   function registerBlock(type, def){ BLOCKS[type] = def; }
   function registerWidget(key, def){ WIDGETS[key] = def; }
 

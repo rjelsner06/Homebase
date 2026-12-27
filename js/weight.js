@@ -59,11 +59,11 @@ const Weight = (() => {
     const k28 = Array.from({length:28}, (_, i) => kcal(addDays(t, -i))).filter(Boolean);
     const burn = sl != null && k28.length >= 14 ? Math.round(mean(k28) - sl * 3500 / 7) : null;
     const note = kAvg == null ? "Log meals on the Meals page and your calories show up here." :
-      `Daily goal ${kg.toLocaleString()} · you averaged ${Math.round(Math.abs(kAvg - kg)).toLocaleString()} ${kAvg >= kg ? "over" : "under"}` + (wk != null ? (wk < -.05 ? ", and weight is falling." : wk > .05 ? ", and weight is rising." : ", and weight is steady.") : ".") +
+      `Daily goal ${Number(kg).toLocaleString()} · you averaged ${Math.round(Math.abs(kAvg - kg)).toLocaleString()} ${kAvg >= kg ? "over" : "under"}` + (wk != null ? (wk < -.05 ? ", and weight is falling." : wk > .05 ? ", and weight is rising." : ", and weight is steady.") : ".") +
       (burn ? ` Estimated burn about ${burn.toLocaleString()}/day.` : " Estimated burn appears after about 2 weeks of weigh-ins and meals.");
     const wDays = Array.from({length:7}, (_, i) => w(addDays(t, -i))).filter(v => v != null).length, mDays = k7.length;
     const draft = S.draft != null ? S.draft : (L ? L.v : null), tdy = w(t);
-    const gEdit = (key, val, ph) => `<input class="wt-in" type="number" step="any" inputmode="decimal" data-wt="${key}" value="${val != null ? val : ""}" placeholder="${ph}" aria-label="${ph}">`;
+    const gEdit = (key, val, ph) => `<input class="wt-in" type="number" step="any" inputmode="decimal" data-wt="${key}" value="${val != null ? esc(val) : ""}" placeholder="${ph}" aria-label="${ph}">`;
     host.innerHTML = `<div class="wt-wrap"><div class="tr-top"><a class="btn small tr-back" href="#track">← Track</a><h2 class="tr-h">Body <em>weight</em></h2></div>
       <div class="wt-top"><div class="tile wt-card"><small>${goal != null ? `Progress to ${f1(goal)} ${u}` : "Set a goal weight"}</small>
         ${pct != null ? `<div class="wt-big">${pct}%</div><div class="wt-bar"><i style="width:${pct}%"></i></div><div class="wt-ends"><small>Start ${f1(start)}</small><small>Now ${f1(now)}</small><small>Goal ${f1(goal)}</small></div>

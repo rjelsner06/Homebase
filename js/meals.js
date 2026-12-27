@@ -42,7 +42,7 @@ const Meals = (() => {
   const r1 = n => Math.round(n * 10) / 10;
   const fmtN = n => (Math.round(n) === n ? String(n) : String(r1(n)));
   const parseBuiltIn = text => FoodLib.parse(text);
-  const customList = () => MealFoods.all().filter(o => o.d && !o.d.ov).map(o => ({id:o.id, ...o.d}));
+  const customList = () => MealFoods.all().filter(o => o.d && !o.d.ov).map(o => ({...o.d, id:o.id}));
   const syncCustom = () => { FoodLib.setOverrides(Object.fromEntries(MealFoods.all().filter(o => o.d && o.d.ov).map(o => [o.d.key, o.d.n]))); FoodLib.setCustom(customList()); };
 
   /* Ollama (local AI). It ONLY splits the sentence into foods + amounts. It never supplies nutrition numbers:
@@ -95,7 +95,7 @@ Meal: "${text}"`;
   const goalOf = k => { const c = cfg(); return k === "k" ? c.kcal : (k === "p" || k === "c" || k === "f") ? c[k] : ((c.g2 || {})[k] ?? defGoal(k)); };
   const gKey = k => k === "k" ? "kcal" : k;
   const dayTotals = s => sum(entries(s));
-  const saved = () => MealSaved.all().filter(o => o.d).map(o => ({id:o.id, ...o.d})).sort((a, b) => a.name.localeCompare(b.name));
+  const saved = () => MealSaved.all().filter(o => o.d).map(o => ({...o.d, id:o.id})).sort((a, b) => a.name.localeCompare(b.name));
   const uid2 = () => Math.random().toString(36).slice(2, 10);
   const pct = (v, goal) => goal > 0 ? Math.min(100, Math.round(100 * v / goal)) : 0;
 
@@ -285,7 +285,7 @@ Meal: "${text}"`;
       <input class="ml-nm" data-mlr="name" value="${esc(r.name)}" aria-label="Food name" placeholder="food">
       <span class="ml-qu"><input type="number" step="any" min="0" inputmode="decimal" data-mlr="qty" value="${esc(r.qty)}" aria-label="Amount">${unitSel(r.unit, 'data-mlr="unit"')}</span>
       <span class="ml-nn">${MAINK.map(([k, l]) => `<label>${l}<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${esc(r.nut[k])}" aria-label="${l}"></label>`).join("")}</span>
-      <details class="ml-more"${S.moreOpen ? " open" : ""}><summary>More</summary><div class="ml-mg">${NUT.slice(4).map(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${r.nut[k]}"></label>`).join("")}</div></details>
+      <details class="ml-more"${S.moreOpen ? " open" : ""}><summary>More</summary><div class="ml-mg">${NUT.slice(4).map(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${esc(r.nut[k])}"></label>`).join("")}</div></details>
       <button type="button" class="dl-x" data-ml="rowx" data-i="${i}" aria-label="Remove">×</button>
       ${r.unknown ? `<small class="ml-hint bad">I don't know this food yet. Type its numbers above (for the amount shown), then tap "Save as my food" and I'll remember it.</small>` : ""}
       ${(r.warn || []).map(w => `<small class="ml-hint">⚠ ${esc(w)}</small>`).join("")}
@@ -353,7 +353,7 @@ Meal: "${text}"`;
   const mcol = (p, k) => k === "na" ? (p > 100 ? "#C98B7B" : "#7BC99A") : p >= 100 ? "#7BC99A" : p >= 60 ? "#C9B26B" : "#C98B7B";
   function microRow([k, n, u], t, avg){
     const v = t[k], goal = goalOf(k), p = goal > 0 ? Math.round(100 * v / goal) : 0, c = mcol(p, k);
-    return `<div class="ml-mr" title="7-day average: ${fmtN(r1(avg[k] || 0))} ${u}${k === "na" ? ". Lower is better; under the limit is green." : ""}"><div class="ml-mrh"><button type="button" class="ml-nb" data-ml="nutdrop" data-v="${k}" aria-expanded="${!!(S.nutOpen || {})[k]}" title="Tap to see which foods gave you this">${(S.nutOpen || {})[k] ? "▾" : "▸"} ${n}</button><span><b style="color:${c}">${p}%</b> <span class="m">${fmtN(r1(v))} /</span> ${S.goalEdit === k ? `<input type="number" min="0" step="any" inputmode="decimal" class="ml-gi" data-mlg="${gKey(k)}" value="${goal}" aria-label="Goal for ${esc(n)}">` : `<button type="button" class="ml-gb" data-ml="goaledit" data-v="${k}" title="Tap to change this goal">${fmtN(goal)} ${u}</button>`}</span></div><div class="ml-bt thin"><i style="width:${Math.min(100, p)}%;background:${c}"></i></div>${(S.nutOpen || {})[k] ? sourcesHTML(k, u, goal) : ""}</div>`;
+    return `<div class="ml-mr" title="7-day average: ${fmtN(r1(avg[k] || 0))} ${u}${k === "na" ? ". Lower is better; under the limit is green." : ""}"><div class="ml-mrh"><button type="button" class="ml-nb" data-ml="nutdrop" data-v="${k}" aria-expanded="${!!(S.nutOpen || {})[k]}" title="Tap to see which foods gave you this">${(S.nutOpen || {})[k] ? "▾" : "▸"} ${n}</button><span><b style="color:${c}">${p}%</b> <span class="m">${fmtN(r1(v))} /</span> ${S.goalEdit === k ? `<input type="number" min="0" step="any" inputmode="decimal" class="ml-gi" data-mlg="${gKey(k)}" value="${esc(goal)}" aria-label="Goal for ${esc(n)}">` : `<button type="button" class="ml-gb" data-ml="goaledit" data-v="${k}" title="Tap to change this goal">${fmtN(goal)} ${u}</button>`}</span></div><div class="ml-bt thin"><i style="width:${Math.min(100, p)}%;background:${c}"></i></div>${(S.nutOpen || {})[k] ? sourcesHTML(k, u, goal) : ""}</div>`;
   }
   /* which of the day's foods supplied this nutrient: highest first, same food logged twice is merged */
   function sourcesHTML(k, u, goal){

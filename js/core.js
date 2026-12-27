@@ -127,7 +127,7 @@ const Sync = (() => {
   const rd = (k, f) => { if (k !== CFG) return HBStore.get(k, f) || f; try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch(e){ return f; } };
   const wr = (k, v) => { if (k !== CFG) return HBStore.set(k, v); try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
   const J = o => JSON.stringify(o, (k, v) => k === "_m" ? undefined : v);
-  const kinds = {}, snaps = {}, dirty = new Set(), subs = new Set(), localSubs = new Set();
+  const kinds = Object.create(null), snaps = {}, dirty = new Set(), subs = new Set(), localSubs = new Set();
   let outbox = rd(OUT, {}), meta = rd(META, {}), cfg = rd(CFG, null);
   let sb = null, user = null, state = cfg ? "connecting" : "off", err = "", applying = 0, channel = null, flushT = 0, touchT = 0, busy = false, started = null, lastSync = null;
   const emit = () => subs.forEach(f => { try { f(); } catch(e){ console.error(e); } });
@@ -171,7 +171,7 @@ const Sync = (() => {
   /* ---------- applying records from the cloud ---------- */
   function receive(rows, forceKinds){
     runTouches();
-    const by = {}, locs = {};
+    const by = Object.create(null), locs = {};
     const loc = k => locs[k] || (locs[k] = new Map(kinds[k].all().map(o => [o.id, o])));
     for (const r of rows){
       const def = kinds[r.kind]; if (!def || !r.data) continue;
@@ -443,7 +443,7 @@ function normalize(r){
     type, date,
     time: /^\d{2}:\d{2}$/.test(r.time || "") ? r.time : "",
     endTime: isSchedType(type) && /^\d{2}:\d{2}$/.test(r.time || "") && /^\d{2}:\d{2}$/.test(r.endTime || "") && r.endTime > r.time ? r.endTime : "",
-    seriesId: r.seriesId || null,
+    seriesId: safeId(r.seriesId) || null,
     repeat: r.seriesId && r.repeat && Array.isArray(r.repeat.days) ? {days: r.repeat.days.map(Number).filter(n => n >= 0 && n <= 6), until: String(r.repeat.until || "")} : null,
     location: String(r.location || "").trim(),
     reading: String(r.reading || "").trim(),
@@ -451,11 +451,11 @@ function normalize(r){
     priority: PRIORITIES.includes(r.priority) ? r.priority : "None",
     flagged: !!r.flagged,
     notes: String(r.notes || ""),
-    subtasks: Array.isArray(r.subtasks) ? r.subtasks.map(s => ({id: s.id || uid(), text: String(s.text || ""), done: !!s.done})) : [],
+    subtasks: Array.isArray(r.subtasks) ? r.subtasks.filter(s => s && typeof s === "object").map(s => ({id: safeId(s.id) || uid(), text: String(s.text || ""), done: !!s.done})) : [],
     /* null = use the default reminder for this type (Settings → Reminders); [] = none.
        Each is {id, off: minutes before} or {id, at: "YYYY-MM-DDTHH:MM"}. */
     reminders: Array.isArray(r.reminders) ? r.reminders.filter(x => x && (Number.isFinite(+x.off) && x.off !== null && x.off !== "" || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(x.at || ""))).slice(0, 8)
-      .map(x => /^\d{4}/.test(x.at || "") ? {id: String(x.id || uid()), at: x.at} : {id: String(x.id || uid()), off: Math.max(0, Math.round(+x.off))}) : null,
+      .map(x => /^\d{4}/.test(x.at || "") ? {id: safeId(x.id) || uid(), at: x.at} : {id: safeId(x.id) || uid(), off: Math.max(0, Math.round(+x.off))}) : null,
     todo: typeof r.todo === "boolean" ? r.todo : null,   // null = follow the type's to-do setting
     completed,
     completedAt: completed ? (r.completedAt || `${date}T12:00:00`) : null,
@@ -550,7 +550,24 @@ const Settings = (() => {
     ai:{mode:"off", localUrl:"http://localhost:11434", localModel:"llama3.1", claudeModel:"claude-sonnet-5-5"}, mail:{account:"gmail"}, screens:null, myColors:[], calFilter:"both",
     facts:{topics:["Electrical engineering","Energy & power systems","Space","History"], perDay:3, model:""},
     remind:{topic:"", server:"https://ntfy.sh", dayTime:"09:00", defaults:{Exam:[1440], Quiz:[1440]}}, types:{custom:[], todo:{}, hidden:[], order:null, main:6}});   // no API keys in here; see AI module
+  /* Settings can arrive from sync or an import, so clean the risky parts: colours must be small whole numbers, the AI address must be on this
+     computer or home network, the reminder server must be https, and the home-screen / colour data must have the right shape. */
+  const okLocal = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) && (/^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[\w-]+\.local|[\w-]+)$/i.test(x.hostname)); } catch(e){ return false; } };
+  const okHttps = u => { try { return new URL(u).protocol === "https:"; } catch(e){ return false; } };
+  const HEXC = /^#[0-9a-fA-F]{3,8}$/, SID = /^[\w.:-]{1,100}$/;
+  const cleanCol = c => { if (!c || typeof c !== "object") return null; const o = {}; for (const k of Object.keys(c)){ const v = c[k]; if (Array.isArray(v)) o[k] = v.filter(x => HEXC.test(String(x))).map(String); else if (typeof v === "number" && isFinite(v)) o[k] = v; else if (typeof v === "string" && (HEXC.test(v) || /^[\w -]{1,20}$/.test(v))) o[k] = v; } return o; };
+  const cleanItem = l => ({...l, id:String(l.id), type:String(l.type), x:Math.max(0, Math.min(40, Math.round(+l.x) || 0)), y:Math.max(0, Math.min(200, Math.round(+l.y) || 0)),
+    w:Math.max(1, Math.min(40, Math.round(+l.w) || 1)), h:Math.max(1, Math.min(40, Math.round(+l.h) || 1)), color: l.color ? cleanCol(l.color) : l.color});
+  const cleanScreens = sc => { if (!sc || typeof sc !== "object" || !Array.isArray(sc.list)) return null;
+    const list = sc.list.filter(x => x && typeof x === "object" && SID.test(String(x.id))).map(x => { const lay = {};
+      for (const bp of ["laptop", "phone"]) lay[bp] = Array.isArray(x.layouts && x.layouts[bp]) ? x.layouts[bp].filter(l => l && typeof l === "object" && SID.test(String(l.id)) && /^[\w-]{1,30}$/.test(String(l.type))).map(cleanItem) : [];
+      return {...x, id:String(x.id), name:String(x.name ?? ""), layouts:lay}; });
+    return {...sc, list, activeId: sc.activeId != null && SID.test(String(sc.activeId)) ? String(sc.activeId) : (list[0] ? list[0].id : null)}; };
   const hydrate = p => { const s = defaults(); if (!p) return s;
+    const cc = {}; for (const k of Object.keys(p.courseColors || {})){ const n = p.courseColors[k]; if (Number.isInteger(n) && n >= 0 && n < COURSE_COLORS) cc[k] = n; }
+    const ai0 = {...s.ai, ...(p.ai || {})}; if (!okLocal(ai0.localUrl)) ai0.localUrl = s.ai.localUrl;
+    const rm0 = {...s.remind, ...(p.remind || {}), defaults:{...((p.remind && p.remind.defaults) || s.remind.defaults)}}; if (!okHttps(rm0.server)) rm0.server = s.remind.server;
+    p = {...p, courseColors:cc, ai:ai0, remind:rm0, screens: cleanScreens(p.screens), myColors: Array.isArray(p.myColors) ? p.myColors.map(cleanCol).filter(Boolean) : []};
     return {...s, ...p, theme:{...s.theme, ...(p.theme || {})}, courseColors:{...(p.courseColors || {})}, importProfiles:{...(p.importProfiles || {})}, ai:{...s.ai, ...(p.ai || {})}, mail:{...s.mail, ...(p.mail || {})},
       facts:{...s.facts, ...(p.facts || {})}, types:{...(p.types || {}), custom:[...((p.types && p.types.custom) || [])], todo:{...((p.types && p.types.todo) || {})}, hidden:[...((p.types && p.types.hidden) || [])]}, remind:{...s.remind, ...(p.remind || {}), defaults:{...((p.remind && p.remind.defaults) || s.remind.defaults)}}}; };
   let s;

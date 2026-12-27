@@ -28,7 +28,7 @@ const Files = (() => {
   /* Supabase only allows plain characters in file paths; the real name is kept in the record. */
   const safeName = n => { const s = String(n || "file").normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^\w.\-]+/g, "_").replace(/_+/g, "_").replace(/^[._]+/, ""); return (s || "file").slice(-120); };
   const get = id => { const d = FileMeta.get(id); return d && d.path ? {fileId:id, ...d} : null; };
-  const list = () => FileMeta.all().filter(o => o.d && o.d.path).map(o => ({fileId:o.id, ...o.d})).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  const list = () => FileMeta.all().filter(o => o.d && o.d.path).map(o => ({...o.d, fileId:o.id})).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   function need(){
     const sb = Sync.client(), u = Sync.user();
     if (!sb || !u) throw new Error("Sign in to sync first (Settings → Account & sync). Files are kept in your Supabase project.");

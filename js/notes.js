@@ -111,8 +111,10 @@ const Notes = (() => {
   const applyTo = arr => (u, dl) => {
     const ae = document.activeElement, typing = arr === "notes" && ae && (ae.id === "nt-body" || ae.id === "nt-title" || ae.id === "dv-title") ? nt.note : null;
     const ds = new Set(dl); if (typing) ds.delete(typing);
+    const SID = /^[\w.:-]{1,100}$/;
     for (const o of u){
-      if (o.id === typing) continue;
+      if (!o || !SID.test(String(o.id)) || o.id === typing) continue;
+      for (const k of ["folderId", "parentId", "delBatch"]) if (o[k] != null && !SID.test(String(o[k]))) o[k] = null;
       const i = d[arr].findIndex(x => x.id === o.id); if (i >= 0) d[arr][i] = {...o}; else d[arr].push({...o});
       if (arr === "notes" && nt.loaded === o.id) nt.loaded = null;
     }
@@ -235,7 +237,7 @@ function fileThumb(f){
   const inner = img ? `<img class="nc-img" src="${img}" alt="" loading="lazy" decoding="async">`
     : f.thumbHtml ? `<span class="nt-body nc-mini" aria-hidden="true">${cleanHTML(f.thumbHtml)}</span>`
     : `<span class="nc-ph"><span class="ft-badge big" data-ft="${esc(ext)}">${esc(ext.toUpperCase())}</span></span>`;
-  return `<span class="nc-th nc-file">${inner}${img || f.thumbHtml ? `<span class="ft-badge nc-b" data-ft="${esc(ext)}">${esc(ext.toUpperCase())}</span>` : ""}${f.pages ? `<span class="nc-pp">${f.pages} ${ext === "pptx" ? "sl." : "pp."}</span>` : ""}</span>`;
+  return `<span class="nc-th nc-file">${inner}${img || f.thumbHtml ? `<span class="ft-badge nc-b" data-ft="${esc(ext)}">${esc(ext.toUpperCase())}</span>` : ""}${f.pages ? `<span class="nc-pp">${+f.pages || 0} ${ext === "pptx" ? "sl." : "pp."}</span>` : ""}</span>`;
 }
 function renderGallery(){
   const list = notesInView();
