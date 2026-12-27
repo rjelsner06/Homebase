@@ -167,3 +167,10 @@ html.hb-light #meals input,html.hb-light #meals select,html.hb-light #meals text
 .ml-src{list-style:none;margin:2px 0 0;padding:6px 10px;border-left:2px solid var(--k4);display:flex;flex-direction:column;gap:3px;font-size:13px}
 .ml-src li{display:flex;justify-content:space-between;gap:10px}.ml-src li.m{color:var(--muted)}
 .ml-chips em{font-style:normal;font-size:11px;text-transform:uppercase;letter-spacing:.04em;opacity:.75;border:1px solid currentColor;border-radius:6px;padding:0 4px;margin-right:2px}
+
+/* add new food form (Dec 27) */
+.ml-nf{margin-top:12px;padding:12px;border:1px solid var(--k4);border-radius:14px;display:flex;flex-direction:column;gap:10px}
+.ml-nf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.ml-nf input,.ml-nf select{font-size:16px;box-sizing:border-box;width:100%}
+.ml-nf .ml-nn{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.ml-nfb{margin-top:10px}
