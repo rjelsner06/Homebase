@@ -250,9 +250,22 @@ Meal: "${text}"`;
       <div class="ml-dt"><span class="note">P ${r1(t.p)} g · C ${r1(t.c)} g · F ${r1(t.f)} g · Fiber ${r1(t.fi)} g</span><span><button type="button" class="linkb" data-ml="rowadd">+ Add food</button> <button type="button" class="linkb" data-ml="cancel">${d.quick ? "Keep as is" : "Cancel"}</button></span></div></div>`;
   }
   const pillsHTML = () => MEALS.map(([k, n]) => `<button type="button" data-ml="meal" data-v="${k}" aria-pressed="${S.meal === k}">${n}</button>`).join("") + (S.mealUser ? "" : `<small class="ml-auto">auto by time</small>`);
+
+  /* "Add new food": name + what the numbers are for (1 cup, 1 each, 100 g...) + calories/macros, vitamins and minerals optional. Saved to My foods. */
+  function newFoodHTML(where){
+    if (!S.nf || S.nf.where !== where) return `<button type="button" class="btn small primary ml-nfb" data-ml="nfopen" data-v="${where}">+ Add new food</button>`;
+    const num = (k, l) => `<label>${l}<input type="number" step="any" min="0" inputmode="decimal" data-nf="${k}" placeholder="0"></label>`;
+    return `<form class="ml-nf" data-ml-form="newfood"><div class="ml-dh"><b>Add a new food</b><span class="note">Type the numbers for ONE serving (e.g. 1 cup, 1 each, 100 g, from the label). Leave unknown boxes empty.</span></div>
+      <label>Food name<input data-nf="name" placeholder="e.g. greek yogurt vanilla" autocomplete="off" required></label>
+      <div class="ml-nfr"><label>Numbers are for 1<select data-nf="unit">${UNITS.map(u => `<option${u === "serving" ? " selected" : ""}>${u}</option>`).join("")}</select></label></div>
+      <div class="ml-nn">${num("k", "Calories")}${num("p", "Protein (g)")}${num("c", "Carbs (g)")}${num("f", "Fat (g)")}${num("fi", "Fiber (g)")}${num("su", "Sugar (g)")}</div>
+      <details class="ml-more"><summary>Vitamins and minerals (optional)</summary><div class="ml-mg">${NUT.slice(6).map(([k, n, u]) => num(k, `${n} (${u})`)).join("")}</div></details>
+      ${S.nf.msg ? `<p class="ml-msg">${esc(S.nf.msg)}</p>` : ""}
+      <div class="ml-fb"><button class="btn small primary" type="submit">Save food</button><button type="button" class="btn small ghost" data-ml="nfclose">Cancel</button></div></form>`;
+  }
   function loggerHTML(){
     return `<div class="ml-card ml-add"><div class="ml-seg ml-pills" role="group" aria-label="Meal">${pillsHTML()}</div>
-      <form data-ml-form="est" class="ml-form"><div class="ml-ta">${micOK() ? `<button type="button" class="ml-mic${S.listening ? " on" : ""}" data-ml="mic" aria-pressed="${!!S.listening}" aria-label="${S.listening ? "Stop listening" : "Speak what you ate"}" title="${S.listening ? "Tap to stop" : "Speak what you ate"}">${S.listening ? "■" : "🎤"}</button>` : ""}<textarea data-mlt rows="2" placeholder="What did you eat? e.g. 3 eggs, 2 toast with butter, large banana. Or just “lunch 600”." aria-label="What did you eat?" enterkeyhint="done">${esc(S.text)}</textarea></div>${S.listening ? `<p class="note ml-tiny">Listening… say it like “two eggs and a banana”. The words appear above so you can fix them before logging.</p>` : S.micMsg ? `<p class="note ml-tiny">${esc(S.micMsg)}</p>` : ""}
+      <div class="ml-nfrow">${newFoodHTML("logger")}</div><form data-ml-form="est" class="ml-form"><div class="ml-ta">${micOK() ? `<button type="button" class="ml-mic${S.listening ? " on" : ""}" data-ml="mic" aria-pressed="${!!S.listening}" aria-label="${S.listening ? "Stop listening" : "Speak what you ate"}" title="${S.listening ? "Tap to stop" : "Speak what you ate"}">${S.listening ? "■" : "🎤"}</button>` : ""}<textarea data-mlt rows="2" placeholder="What did you eat? e.g. 3 eggs, 2 toast with butter, large banana. Or just “lunch 600”." aria-label="What did you eat?" enterkeyhint="done">${esc(S.text)}</textarea></div>${S.listening ? `<p class="note ml-tiny">Listening… say it like “two eggs and a banana”. The words appear above so you can fix them before logging.</p>` : S.micMsg ? `<p class="note ml-tiny">${esc(S.micMsg)}</p>` : ""}
       ${S.busy ? `<div class="ml-fb"><span class="ml-msg ml-prog">${esc(progText())}</span><button type="button" class="btn small" data-ml="stop">Stop</button></div>` : ""}</form>
       <div class="ml-live">${liveHTML()}</div>
       ${quickHTML()}<p class="note ml-tiny">${cfg().useAI ? "Reads it instantly. Asks Ollama only if a food isn't understood." : "Using the built-in food list."} <button type="button" class="linkb" data-ml="manual">Type numbers myself</button></p></div>`;
@@ -329,7 +342,7 @@ Meal: "${text}"`;
     for (const fd of [...customList().map(c => FoodLib.byKey("c:" + c.id)), ...FoodLib.FOODS]){ if (!fd) continue; const key = fd.key || fd.names[0]; if (seen.has(key)) continue; seen.add(key); if (!q || fd.names.some(n => n.includes(q))) list.push(fd); }
     list.sort(S.fsort === "kcal" ? (a, b) => per(b, "k") - per(a, "k") : S.fsort === "pro" ? (a, b) => per(b, "p") - per(a, "p") : S.fsort === "edit" ? (a, b) => (b.edited ? 1 : 0) - (a.edited ? 1 : 0) || a.names[0].localeCompare(b.names[0]) : (a, b) => a.names[0].localeCompare(b.names[0]));
     const shown = list.slice(0, 60);
-    return `<div class="ml-pane"><h3>All foods <small class="note">fix a food and every day you logged with it updates</small></h3>
+    return `<div class="ml-pane">${newFoodHTML("foods")}<h3>All foods <small class="note">fix a food and every day you logged with it updates</small></h3>
       <div class="ml-fb"><input data-mlfq type="search" placeholder="Search foods (egg, rice, chicken…)" value="${esc(S.fq)}" aria-label="Search foods" style="flex:1;min-width:180px">
       <select data-mlfs aria-label="Sort">${[["az", "A to Z"], ["kcal", "Most calories"], ["pro", "Most protein"], ["edit", "Edited first"]].map(([v, n]) => `<option value="${v}"${S.fsort === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>
       <p class="note">Built-in foods are listed per 100 g (about 3.5 oz). Your own foods ("My foods") are per saved unit. ${list.length} found${list.length > 60 ? ", showing the first 60. Search to narrow." : "."}</p>
@@ -593,6 +606,8 @@ Meal: "${text}"`;
       case "hedit": case "hdel": { const d = b.dataset.d, list = entries(d), x = list.find(q => q.id === b.dataset.id); if (!x) return;
         if (k === "hdel"){ putEntries(d, list.filter(q => q.id !== x.id)); render(true); toast(`Removed ${x.name}`, () => { putEntries(d, [...entries(d), x]); render(true); }); return; }
         S.date = d; S.meal = x.meal; S.editId = x.id; setDraft([{name:x.name, qty:x.qty, unit:x.unit, size:x.size || "", food:x.food, grams:x.grams || 0, pinned:!!x.pin, nut:{...blankNut(), ...entryNut(x)}}], "Editing a saved entry"); document.scrollingElement.scrollTop = 0; break; }
+      case "nfopen": S.nf = {where:v}; break;
+      case "nfclose": S.nf = null; break;
       case "foodedit": S.foodEdit = b.dataset.key; break;
       case "fcancel": S.foodEdit = null; break;
       case "freset": { const o = MealFoods.all().find(q => q.d && q.d.ov && q.d.key === b.dataset.key); if (o) MealFoods.del(o.id); syncCustom(); S.foodEdit = null; toast("Back to the original numbers"); break; }
@@ -631,6 +646,13 @@ Meal: "${text}"`;
     const f = e.target.closest("[data-ml-form]"); if (!f || !host() || !host().contains(f)) return; e.preventDefault();
     if (f.dataset.mlForm === "est") return estimate();
     if (f.dataset.mlForm === "tweak"){ applyTweak((f.querySelector("[data-mltw]") || {}).value || ""); return; }
+    if (f.dataset.mlForm === "newfood"){
+      const g = k => (f.querySelector(`[data-nf="${k}"]`) || {}).value, name = String(g("name") || "").trim().toLowerCase(), unit = g("unit") || "serving", per = {};
+      if (!name){ S.nf.msg = "Give the food a name."; return render(true); }
+      KEYS.forEach(k => { per[k] = Math.max(0, parseFloat(g(k)) || 0); });
+      if (!(per.k > 0) && !(per.p || per.c || per.f)){ S.nf.msg = "Add at least the calories (or protein, carbs, fat)."; return render(true); }
+      if (!(per.k > 0)) per.k = Math.round(per.p * 4 + per.c * 4 + per.f * 9);
+      const id = slug(name) || uid2(); MealFoods.put(id, {v:1, name, unit, per}); syncCustom(); S.nf = null; S.fq = name; render(true); toast(`Saved "${name}" to My foods. Type it in the food box to log it.`); return; }
     if (f.dataset.mlForm === "food"){ const key = f.dataset.key, vals = {}; f.querySelectorAll("[data-mlf]").forEach(i => { vals[i.dataset.mlf] = Math.max(0, parseFloat(i.value) || 0); });
       if (key.startsWith("c:")){ const o = MealFoods.all().find(q => q.id === key.slice(2)); if (o && o.d) MealFoods.put(o.id, {...o.d, per:{...o.d.per, ...vals}}); }
       else { const n = FoodLib.KEYS.map(k => vals[k] || 0), old = MealFoods.all().find(q => q.d && q.d.ov && q.d.key === key); MealFoods.put(old ? old.id : "ov-" + slug(key), {v:1, ov:1, key, n}); }
