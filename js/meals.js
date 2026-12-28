@@ -101,7 +101,7 @@ Meal: "${text}"`;
 
   /* ---------------- page state ---------------- */
   const defMeal = () => { const h = new Date().getHours(); return h < 11 ? "breakfast" : h < 15 ? "lunch" : h < 21 ? "dinner" : "snack"; };
-  const S = {date:null, meal:defMeal(), tab:"hist", mealUser:false, mult:{}, copyOpen:false, copyDate:"", text:"", draft:null, busy:false, msg:"", editId:null, saveFor:null, test:"", ctl:null, goalEdit:null, open:{}, moreOpen:false, hopen:{}, cmp:[], fq:"", fsort:"az", foodEdit:null};
+  const S = {date:null, meal:defMeal(), tab:"hist", mealUser:false, mult:{}, copyOpen:false, copyDate:"", text:"", draft:null, busy:false, msg:"", editId:null, saveFor:null, test:"", ctl:null, goalEdit:null, open:{}, moreOpen:false, myOpen:false, hopen:{}, cmp:[], fq:"", fsort:"az", foodEdit:null};
   const host = () => $("#meals");
   const dayName = s => s === todayS() ? "Today" : s === addDays(todayS(), -1) ? "Yesterday" : parseYmd(s).toLocaleDateString(undefined, {weekday:"long", month:"short", day:"numeric"});
 
@@ -135,6 +135,10 @@ Meal: "${text}"`;
      The group percentage is the plain average of those 7. A day is "complete" at 80% or more (this is also what the Track tab records). */
   const MAINV = ["va", "b12", "vc", "vd", "e", "vk", "ch"], MAINM = ["ca", "io", "fe", "mg", "ph", "K", "zn"];
   const isMain = k => MAINV.includes(k) || MAINM.includes(k);
+  /* Field order for entering a food: main vitamins, then main minerals, then everything else under "Other nutrients". */
+  const mainKeys = () => [...MAINV, ...MAINM], otherKeys = () => KEYS.slice(4).filter(k => !isMain(k));
+  const keyGrid = (keys, cell) => `<div class="ml-mg">${keys.map(k => cell(nutOf(k))).join("")}</div>`;
+  const orderedGrids = cell => keyGrid(mainKeys(), cell) + `<h5 class="ml-oh">Other nutrients</h5>` + keyGrid(otherKeys(), cell);
   const grpPct = (t, keys) => { const ms = keys.filter(isMain); return ms.length ? ms.reduce((a, k) => a + (goalOf(k) > 0 ? Math.min(1, (t[k] || 0) / goalOf(k)) : 0), 0) / ms.length : 0; };
   const grpStat = (t, keys) => { const ms = keys.filter(isMain), hit = ms.filter(k => goalOf(k) > 0 && t[k] >= goalOf(k)).length, pc = Math.round(100 * grpPct(t, keys)); return {hit, n:ms.length, pc, ok:ms.length > 0 && pc >= 80}; };
   const goalTxt = k => S.goalEdit === k
@@ -258,8 +262,8 @@ Meal: "${text}"`;
     return `<form class="ml-nf" data-ml-form="newfood"><div class="ml-dh"><b>Add a new food</b><span class="note">Type the numbers for ONE serving (e.g. 1 cup, 1 each, 100 g, from the label). Leave unknown boxes empty.</span></div>
       <label>Food name<input data-nf="name" placeholder="e.g. greek yogurt vanilla" autocomplete="off" required></label>
       <div class="ml-nfr"><label>Numbers are for 1<select data-nf="unit">${UNITS.map(u => `<option${u === "serving" ? " selected" : ""}>${u}</option>`).join("")}</select></label></div>
-      <div class="ml-nn">${num("k", "Calories")}${num("p", "Protein (g)")}${num("c", "Carbs (g)")}${num("f", "Fat (g)")}${num("fi", "Fiber (g)")}${num("su", "Sugar (g)")}</div>
-      <details class="ml-more"><summary>Vitamins and minerals (optional)</summary><div class="ml-mg">${NUT.slice(6).map(([k, n, u]) => num(k, `${n} (${u})`)).join("")}</div></details>
+      <div class="ml-nn">${num("k", "Calories")}${num("p", "Protein (g)")}${num("c", "Carbs (g)")}${num("f", "Fat (g)")}</div>
+      <details class="ml-more"><summary>Vitamins and minerals (optional)</summary>${orderedGrids(([k, n, u]) => num(k, `${n} (${u})`))}</details>
       ${S.nf.msg ? `<p class="ml-msg">${esc(S.nf.msg)}</p>` : ""}
       <div class="ml-fb"><button class="btn small primary" type="submit">Save food</button><button type="button" class="btn small ghost" data-ml="nfclose">Cancel</button></div></form>`;
   }
@@ -285,7 +289,7 @@ Meal: "${text}"`;
   function todayCard(list){ return `<div class="ml-card ml-day"><div class="ml-sub" style="margin:0 0 4px">${dayName(S.date)}</div><div class="ml-meals">${mealRowsHTML(list)}</div></div>`; }
   function myFoodsHTML(){
     const cl = customList(); if (!cl.length) return "";
-    return `<details class="tile ml-guide"><summary>My foods (${cl.length})</summary><div class="ml-chips" style="margin-top:8px">${cl.map(c => `<span class="ml-sv"><span class="btn small" title="per 1 ${esc(c.unit)}">${esc(c.name)} · ${Math.round(c.per.k)} kcal/${esc(c.unit)}</span><button type="button" class="dl-x" data-ml="delfood" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">×</button></span>`).join("")}</div></details>`;
+    return `<details class="tile ml-guide ml-mine"${S.myOpen ? " open" : ""}><summary>My foods (${cl.length})</summary><div class="ml-chips" style="margin-top:8px">${cl.map(c => `<span class="ml-sv"><span class="btn small" title="per 1 ${esc(c.unit)}">${esc(c.name)} · ${Math.round(c.per.k)} kcal/${esc(c.unit)}</span><button type="button" class="dl-x" data-ml="delfood" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">×</button></span>`).join("")}</div></details>`;
   }
   function stripHTML(t){
     const v = grpStat(t, VITS), m = grpStat(t, MINS), bar = s => `<div class="ml-bt"><i style="width:${s.pc}%;background:${s.ok ? "var(--ok)" : "#FB923C"}"></i></div>`;
@@ -298,7 +302,7 @@ Meal: "${text}"`;
       <input class="ml-nm" data-mlr="name" value="${esc(r.name)}" aria-label="Food name" placeholder="food">
       <span class="ml-qu"><input type="number" step="any" min="0" inputmode="decimal" data-mlr="qty" value="${esc(r.qty)}" aria-label="Amount">${unitSel(r.unit, 'data-mlr="unit"')}</span>
       <span class="ml-nn">${MAINK.map(([k, l]) => `<label>${l}<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${esc(r.nut[k])}" aria-label="${l}"></label>`).join("")}</span>
-      <details class="ml-more"${S.moreOpen ? " open" : ""}><summary>More</summary><div class="ml-mg">${NUT.slice(4).map(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${esc(r.nut[k])}"></label>`).join("")}</div></details>
+      <details class="ml-more"${S.moreOpen ? " open" : ""}><summary>More</summary>${orderedGrids(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${esc(r.nut[k])}"></label>`)}</details>
       <button type="button" class="dl-x" data-ml="rowx" data-i="${i}" aria-label="Remove">×</button>
       ${r.unknown ? `<small class="ml-hint bad">I don't know this food yet. Type its numbers above (for the amount shown), then tap "Save as my food" and I'll remember it.</small>` : ""}
       ${(r.warn || []).map(w => `<small class="ml-hint">⚠ ${esc(w)}</small>`).join("")}
@@ -352,7 +356,7 @@ Meal: "${text}"`;
   function foodEditHTML(fd, key){
     const hint = fd.custom ? `Numbers for 1 ${esc(fd.unit)}.` : `Numbers per 100 g.${fd.i ? ` One item or slice weighs about ${fd.i} g.` : ""}${fd.c ? ` One cup weighs about ${fd.c} g.` : ""}`;
     return `<form class="ml-fe" data-ml-form="food" data-key="${esc(key)}"><div class="ml-dh"><b>${esc(fd.names[0])}</b><span class="note">${hint} Leave a box at 0 if you don't know it.</span>${fd.reg ? `<span class="note"><b>Source${fd.est ? " (estimate)" : ""}:</b> ${esc(fd.src)}${fd.unk && fd.unk.length ? ` Unknown, counted as 0: ${fd.unk.map(k => (nutOf(k) || [0, k])[1]).join(", ")}.` : ""}</span>` : ""}</div>
-      <div class="ml-mg">${NUT.map(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlf="${k}" value="${r1(per(fd, k))}"></label>`).join("")}</div>
+      ${keyGrid(KEYS.slice(0, 4), ([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlf="${k}" value="${r1(per(fd, k))}"></label>`)}${orderedGrids(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlf="${k}" value="${r1(per(fd, k))}"></label>`)}
       <div class="ml-dact"><button type="submit" class="btn primary">Save food</button><button type="button" class="btn ghost" data-ml="fcancel">Cancel</button>${fd.edited ? `<button type="button" class="btn ghost" data-ml="freset" data-key="${esc(key)}">Back to original numbers</button>` : ""}</div></form>`;
   }
   function macroTab(t, g){
@@ -650,9 +654,9 @@ Meal: "${text}"`;
       const g = k => (f.querySelector(`[data-nf="${k}"]`) || {}).value, name = String(g("name") || "").trim().toLowerCase(), unit = g("unit") || "serving", per = {};
       if (!name){ S.nf.msg = "Give the food a name."; return render(true); }
       KEYS.forEach(k => { per[k] = Math.max(0, parseFloat(g(k)) || 0); });
-      if (!(per.k > 0) && !(per.p || per.c || per.f)){ S.nf.msg = "Add at least the calories (or protein, carbs, fat)."; return render(true); }
+      if (!KEYS.some(k => per[k] > 0)){ S.nf.msg = "Add at least one number (calories, a macro, a vitamin or a mineral)."; return render(true); }
       if (!(per.k > 0)) per.k = Math.round(per.p * 4 + per.c * 4 + per.f * 9);
-      const id = slug(name) || uid2(); MealFoods.put(id, {v:1, name, unit, per}); syncCustom(); S.nf = null; S.fq = name; render(true); toast(`Saved "${name}" to My foods. Type it in the food box to log it.`); return; }
+      const id = slug(name) || uid2(); MealFoods.put(id, {v:1, name, unit, per}); syncCustom(); S.nf = null; S.fq = name; S.myOpen = true; render(true); const mine = host() && host().querySelector(".ml-mine"); if (mine && mine.scrollIntoView) mine.scrollIntoView({block:"nearest", behavior:"smooth"}); toast(`Saved "${name}" to My foods (open at the bottom of the page). Type it in the food box to log it.`); return; }
     if (f.dataset.mlForm === "food"){ const key = f.dataset.key, vals = {}; f.querySelectorAll("[data-mlf]").forEach(i => { vals[i.dataset.mlf] = Math.max(0, parseFloat(i.value) || 0); });
       if (key.startsWith("c:")){ const o = MealFoods.all().find(q => q.id === key.slice(2)); if (o && o.d) MealFoods.put(o.id, {...o.d, per:{...o.d.per, ...vals}}); }
       else { const n = FoodLib.KEYS.map(k => vals[k] || 0), old = MealFoods.all().find(q => q.d && q.d.ov && q.d.key === key); MealFoods.put(old ? old.id : "ov-" + slug(key), {v:1, ov:1, key, n}); }
@@ -670,7 +674,7 @@ Meal: "${text}"`;
     if (t.dataset.mlCmp){ const d = t.dataset.mlCmp; S.cmp = t.checked ? [...S.cmp.filter(x => x !== d), d].slice(-3) : S.cmp.filter(x => x !== d); render(true); return; }
     if (t.dataset.mlc){ const c = cfg(); MealCfg.put("cfg", {...c, [t.dataset.mlc]:t.type === "checkbox" ? t.checked : t.value.trim() || c.model}); render(true); }
   });
-  document.addEventListener("toggle", e => { const t = e.target; if (t.classList && t.classList.contains("ml-more") && host() && host().contains(t)) S.moreOpen = t.open; }, true);
+  document.addEventListener("toggle", e => { const t = e.target; if (t.classList && t.classList.contains("ml-more") && host() && host().contains(t)) S.moreOpen = t.open; if (t.classList && t.classList.contains("ml-mine") && host() && host().contains(t)) S.myOpen = t.open; }, true);
   document.addEventListener("input", e => { const t = e.target;
     if (t.matches && t.matches("[data-mlfq]") && host() && host().contains(t)){ S.fq = t.value; render(true); const i = host().querySelector("[data-mlfq]"); if (i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; } if (t.matches && t.matches("[data-mlt]") && host() && host().contains(t)) liveParse(t.value); if (t.dataset && t.dataset.mlsn !== undefined) S.saveName = t.value;
     if (t.dataset && t.dataset.mlr && t.dataset.mlr.startsWith("n:") && S.draft){ const r = S.draft.rows[+t.closest("[data-i]").dataset.i]; r.nut[t.dataset.mlr.slice(2)] = Math.max(0, parseFloat(t.value) || 0); r.edited = true; r.pinned = true; refreshTotal(); } });
