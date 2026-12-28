@@ -315,7 +315,7 @@ var EX = {}, SLOTS = {}, ALL = [];
 [
  {id:"dbbench",name:"Dumbbell Bench Press",alt:"weight per dumbbell",sets:4,lo:6,hi:10,rest:150,inc:5},
  {id:"onearmrow",name:"One-Arm Dumbbell Row",alt:"hand on the bench · reps per arm",sets:4,lo:8,hi:12,rest:120,inc:5},
- {id:"pullover",name:"Dumbbell Pullover",alt:"one dumbbell, both hands",sets:3,lo:10,hi:12,rest:90,inc:5},
+ {id:"csrow",name:"Chest-Supported Dumbbell Row",alt:"chest on the bench at 30-45 degrees, or flat if no incline · weight per dumbbell",sets:3,lo:8,hi:12,rest:90,inc:5},
  {id:"goblet",name:"Goblet Squat",alt:"one dumbbell held at the chest",sets:4,lo:8,hi:12,rest:120,inc:5},
  {id:"dbrdl",name:"Dumbbell Romanian Deadlift",alt:"weight per dumbbell",sets:3,lo:8,hi:12,rest:120,inc:5},
  {id:"dbcurlleg",name:"Dumbbell Leg Curl",alt:"lying on the bench, dumbbell between feet",sets:3,lo:10,hi:15,rest:90,inc:5},
@@ -324,9 +324,9 @@ var EX = {}, SLOTS = {}, ALL = [];
 ].forEach(function(o){o.day="X";o.slot=o.id;EX[o.id]=o;ALL.push(o);SLOTS[o.id]=[o];});
 var DAYTYPES={
  PUSH:{name:"Push",code:"Pu",sub:"Chest, shoulders, triceps",gym:["bench","incline","dbpress","sidefront","pushdown"],db:["dbbench","incline","dbpress","sidefront","ohtri"]},
- PULL:{name:"Pull",code:"Pl",sub:"Back, rear delts, biceps",gym:["row","latpulldown","cablepull1","curl"],db:["onearmrow","pullover","dbrevfly","curl"]},
+ PULL:{name:"Pull",code:"Pl",sub:"Back, rear delts, biceps",gym:["row","latpulldown","cablepull1","curl"],db:["onearmrow","csrow","dbrevfly","curl"]},
  LEGS:{name:"Legs",code:"Lg",sub:"Quads, hamstrings, calves",gym:["squat","rdl","bss_bb","legcurl","calf"],db:["goblet","dbrdl","bss_bb","dbcurlleg","calf"]},
- UPPER:{name:"Upper",code:"Up",sub:"Heavy chest, back, shoulders (arms rest)",gym:["bench","row","dbpress","latpulldown"],db:["dbbench","onearmrow","dbpress","pullover"]},
+ UPPER:{name:"Upper",code:"Up",sub:"Heavy chest, back, shoulders (arms rest)",gym:["bench","row","dbpress","latpulldown"],db:["dbbench","onearmrow","dbpress","csrow"]},
  LOWER:{name:"Lower",code:"Lo",sub:"Single-leg, hamstrings, calves",gym:["bss_bb","rdl","legcurl","calf"],db:["goblet","dbrdl","bss_bb","dbcurlleg","calf"]},
  ARMS:{name:"Upper + arms",code:"Ua",sub:"Arms, rear delts, light chest",gym:["incline","cablepull1","sidefront","curl","pushdown"],db:["incline","dbrevfly","sidefront","curl","ohtri"]}
 };
