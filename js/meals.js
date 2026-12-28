@@ -654,7 +654,7 @@ Meal: "${text}"`;
       const g = k => (f.querySelector(`[data-nf="${k}"]`) || {}).value, name = String(g("name") || "").trim().toLowerCase(), unit = g("unit") || "serving", per = {};
       if (!name){ S.nf.msg = "Give the food a name."; return render(true); }
       KEYS.forEach(k => { per[k] = Math.max(0, parseFloat(g(k)) || 0); });
-      if (!(per.k > 0) && !(per.p || per.c || per.f)){ S.nf.msg = "Add at least the calories (or protein, carbs, fat)."; return render(true); }
+      if (!KEYS.some(k => per[k] > 0)){ S.nf.msg = "Add at least one number (calories, a macro, a vitamin or a mineral)."; return render(true); }
       if (!(per.k > 0)) per.k = Math.round(per.p * 4 + per.c * 4 + per.f * 9);
       const id = slug(name) || uid2(); MealFoods.put(id, {v:1, name, unit, per}); syncCustom(); S.nf = null; S.fq = name; S.myOpen = true; render(true); const mine = host() && host().querySelector(".ml-mine"); if (mine && mine.scrollIntoView) mine.scrollIntoView({block:"nearest", behavior:"smooth"}); toast(`Saved "${name}" to My foods (open at the bottom of the page). Type it in the food box to log it.`); return; }
     if (f.dataset.mlForm === "food"){ const key = f.dataset.key, vals = {}; f.querySelectorAll("[data-mlf]").forEach(i => { vals[i.dataset.mlf] = Math.max(0, parseFloat(i.value) || 0); });
