@@ -135,6 +135,10 @@ Meal: "${text}"`;
      The group percentage is the plain average of those 7. A day is "complete" at 80% or more (this is also what the Track tab records). */
   const MAINV = ["va", "b12", "vc", "vd", "e", "vk", "ch"], MAINM = ["ca", "io", "fe", "mg", "ph", "K", "zn"];
   const isMain = k => MAINV.includes(k) || MAINM.includes(k);
+  /* Field order for entering a food: main vitamins, then main minerals, then everything else under "Other nutrients". */
+  const mainKeys = () => [...MAINV, ...MAINM], otherKeys = () => KEYS.slice(4).filter(k => !isMain(k));
+  const keyGrid = (keys, cell) => `<div class="ml-mg">${keys.map(k => cell(nutOf(k))).join("")}</div>`;
+  const orderedGrids = cell => keyGrid(mainKeys(), cell) + `<h5 class="ml-oh">Other nutrients</h5>` + keyGrid(otherKeys(), cell);
   const grpPct = (t, keys) => { const ms = keys.filter(isMain); return ms.length ? ms.reduce((a, k) => a + (goalOf(k) > 0 ? Math.min(1, (t[k] || 0) / goalOf(k)) : 0), 0) / ms.length : 0; };
   const grpStat = (t, keys) => { const ms = keys.filter(isMain), hit = ms.filter(k => goalOf(k) > 0 && t[k] >= goalOf(k)).length, pc = Math.round(100 * grpPct(t, keys)); return {hit, n:ms.length, pc, ok:ms.length > 0 && pc >= 80}; };
   const goalTxt = k => S.goalEdit === k
@@ -258,8 +262,8 @@ Meal: "${text}"`;
     return `<form class="ml-nf" data-ml-form="newfood"><div class="ml-dh"><b>Add a new food</b><span class="note">Type the numbers for ONE serving (e.g. 1 cup, 1 each, 100 g, from the label). Leave unknown boxes empty.</span></div>
       <label>Food name<input data-nf="name" placeholder="e.g. greek yogurt vanilla" autocomplete="off" required></label>
       <div class="ml-nfr"><label>Numbers are for 1<select data-nf="unit">${UNITS.map(u => `<option${u === "serving" ? " selected" : ""}>${u}</option>`).join("")}</select></label></div>
-      <div class="ml-nn">${num("k", "Calories")}${num("p", "Protein (g)")}${num("c", "Carbs (g)")}${num("f", "Fat (g)")}${num("fi", "Fiber (g)")}${num("su", "Sugar (g)")}</div>
-      <details class="ml-more"><summary>Vitamins and minerals (optional)</summary><div class="ml-mg">${NUT.slice(6).map(([k, n, u]) => num(k, `${n} (${u})`)).join("")}</div></details>
+      <div class="ml-nn">${num("k", "Calories")}${num("p", "Protein (g)")}${num("c", "Carbs (g)")}${num("f", "Fat (g)")}</div>
+      <details class="ml-more"><summary>Vitamins and minerals (optional)</summary>${orderedGrids(([k, n, u]) => num(k, `${n} (${u})`))}</details>
       ${S.nf.msg ? `<p class="ml-msg">${esc(S.nf.msg)}</p>` : ""}
       <div class="ml-fb"><button class="btn small primary" type="submit">Save food</button><button type="button" class="btn small ghost" data-ml="nfclose">Cancel</button></div></form>`;
   }
@@ -298,7 +302,7 @@ Meal: "${text}"`;
       <input class="ml-nm" data-mlr="name" value="${esc(r.name)}" aria-label="Food name" placeholder="food">
       <span class="ml-qu"><input type="number" step="any" min="0" inputmode="decimal" data-mlr="qty" value="${esc(r.qty)}" aria-label="Amount">${unitSel(r.unit, 'data-mlr="unit"')}</span>
       <span class="ml-nn">${MAINK.map(([k, l]) => `<label>${l}<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${esc(r.nut[k])}" aria-label="${l}"></label>`).join("")}</span>
-      <details class="ml-more"${S.moreOpen ? " open" : ""}><summary>More</summary><div class="ml-mg">${NUT.slice(4).map(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${esc(r.nut[k])}"></label>`).join("")}</div></details>
+      <details class="ml-more"${S.moreOpen ? " open" : ""}><summary>More</summary>${orderedGrids(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${esc(r.nut[k])}"></label>`)}</details>
       <button type="button" class="dl-x" data-ml="rowx" data-i="${i}" aria-label="Remove">×</button>
       ${r.unknown ? `<small class="ml-hint bad">I don't know this food yet. Type its numbers above (for the amount shown), then tap "Save as my food" and I'll remember it.</small>` : ""}
       ${(r.warn || []).map(w => `<small class="ml-hint">⚠ ${esc(w)}</small>`).join("")}
@@ -352,7 +356,7 @@ Meal: "${text}"`;
   function foodEditHTML(fd, key){
     const hint = fd.custom ? `Numbers for 1 ${esc(fd.unit)}.` : `Numbers per 100 g.${fd.i ? ` One item or slice weighs about ${fd.i} g.` : ""}${fd.c ? ` One cup weighs about ${fd.c} g.` : ""}`;
     return `<form class="ml-fe" data-ml-form="food" data-key="${esc(key)}"><div class="ml-dh"><b>${esc(fd.names[0])}</b><span class="note">${hint} Leave a box at 0 if you don't know it.</span>${fd.reg ? `<span class="note"><b>Source${fd.est ? " (estimate)" : ""}:</b> ${esc(fd.src)}${fd.unk && fd.unk.length ? ` Unknown, counted as 0: ${fd.unk.map(k => (nutOf(k) || [0, k])[1]).join(", ")}.` : ""}</span>` : ""}</div>
-      <div class="ml-mg">${NUT.map(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlf="${k}" value="${r1(per(fd, k))}"></label>`).join("")}</div>
+      ${keyGrid(KEYS.slice(0, 4), ([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlf="${k}" value="${r1(per(fd, k))}"></label>`)}${orderedGrids(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlf="${k}" value="${r1(per(fd, k))}"></label>`)}
       <div class="ml-dact"><button type="submit" class="btn primary">Save food</button><button type="button" class="btn ghost" data-ml="fcancel">Cancel</button>${fd.edited ? `<button type="button" class="btn ghost" data-ml="freset" data-key="${esc(key)}">Back to original numbers</button>` : ""}</div></form>`;
   }
   function macroTab(t, g){
