@@ -101,7 +101,7 @@ Meal: "${text}"`;
 
   /* ---------------- page state ---------------- */
   const defMeal = () => { const h = new Date().getHours(); return h < 11 ? "breakfast" : h < 15 ? "lunch" : h < 21 ? "dinner" : "snack"; };
-  const S = {date:null, meal:defMeal(), tab:"hist", mealUser:false, mult:{}, copyOpen:false, copyDate:"", text:"", draft:null, busy:false, msg:"", editId:null, saveFor:null, test:"", ctl:null, goalEdit:null, open:{}, moreOpen:false, hopen:{}, cmp:[], fq:"", fsort:"az", foodEdit:null};
+  const S = {date:null, meal:defMeal(), tab:"hist", mealUser:false, mult:{}, copyOpen:false, copyDate:"", text:"", draft:null, busy:false, msg:"", editId:null, saveFor:null, test:"", ctl:null, goalEdit:null, open:{}, moreOpen:false, myOpen:false, hopen:{}, cmp:[], fq:"", fsort:"az", foodEdit:null};
   const host = () => $("#meals");
   const dayName = s => s === todayS() ? "Today" : s === addDays(todayS(), -1) ? "Yesterday" : parseYmd(s).toLocaleDateString(undefined, {weekday:"long", month:"short", day:"numeric"});
 
@@ -289,7 +289,7 @@ Meal: "${text}"`;
   function todayCard(list){ return `<div class="ml-card ml-day"><div class="ml-sub" style="margin:0 0 4px">${dayName(S.date)}</div><div class="ml-meals">${mealRowsHTML(list)}</div></div>`; }
   function myFoodsHTML(){
     const cl = customList(); if (!cl.length) return "";
-    return `<details class="tile ml-guide"><summary>My foods (${cl.length})</summary><div class="ml-chips" style="margin-top:8px">${cl.map(c => `<span class="ml-sv"><span class="btn small" title="per 1 ${esc(c.unit)}">${esc(c.name)} · ${Math.round(c.per.k)} kcal/${esc(c.unit)}</span><button type="button" class="dl-x" data-ml="delfood" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">×</button></span>`).join("")}</div></details>`;
+    return `<details class="tile ml-guide ml-mine"${S.myOpen ? " open" : ""}><summary>My foods (${cl.length})</summary><div class="ml-chips" style="margin-top:8px">${cl.map(c => `<span class="ml-sv"><span class="btn small" title="per 1 ${esc(c.unit)}">${esc(c.name)} · ${Math.round(c.per.k)} kcal/${esc(c.unit)}</span><button type="button" class="dl-x" data-ml="delfood" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">×</button></span>`).join("")}</div></details>`;
   }
   function stripHTML(t){
     const v = grpStat(t, VITS), m = grpStat(t, MINS), bar = s => `<div class="ml-bt"><i style="width:${s.pc}%;background:${s.ok ? "var(--ok)" : "#FB923C"}"></i></div>`;
@@ -656,7 +656,7 @@ Meal: "${text}"`;
       KEYS.forEach(k => { per[k] = Math.max(0, parseFloat(g(k)) || 0); });
       if (!(per.k > 0) && !(per.p || per.c || per.f)){ S.nf.msg = "Add at least the calories (or protein, carbs, fat)."; return render(true); }
       if (!(per.k > 0)) per.k = Math.round(per.p * 4 + per.c * 4 + per.f * 9);
-      const id = slug(name) || uid2(); MealFoods.put(id, {v:1, name, unit, per}); syncCustom(); S.nf = null; S.fq = name; render(true); toast(`Saved "${name}" to My foods. Type it in the food box to log it.`); return; }
+      const id = slug(name) || uid2(); MealFoods.put(id, {v:1, name, unit, per}); syncCustom(); S.nf = null; S.fq = name; S.myOpen = true; render(true); const mine = host() && host().querySelector(".ml-mine"); if (mine && mine.scrollIntoView) mine.scrollIntoView({block:"nearest", behavior:"smooth"}); toast(`Saved "${name}" to My foods (open at the bottom of the page). Type it in the food box to log it.`); return; }
     if (f.dataset.mlForm === "food"){ const key = f.dataset.key, vals = {}; f.querySelectorAll("[data-mlf]").forEach(i => { vals[i.dataset.mlf] = Math.max(0, parseFloat(i.value) || 0); });
       if (key.startsWith("c:")){ const o = MealFoods.all().find(q => q.id === key.slice(2)); if (o && o.d) MealFoods.put(o.id, {...o.d, per:{...o.d.per, ...vals}}); }
       else { const n = FoodLib.KEYS.map(k => vals[k] || 0), old = MealFoods.all().find(q => q.d && q.d.ov && q.d.key === key); MealFoods.put(old ? old.id : "ov-" + slug(key), {v:1, ov:1, key, n}); }
@@ -674,7 +674,7 @@ Meal: "${text}"`;
     if (t.dataset.mlCmp){ const d = t.dataset.mlCmp; S.cmp = t.checked ? [...S.cmp.filter(x => x !== d), d].slice(-3) : S.cmp.filter(x => x !== d); render(true); return; }
     if (t.dataset.mlc){ const c = cfg(); MealCfg.put("cfg", {...c, [t.dataset.mlc]:t.type === "checkbox" ? t.checked : t.value.trim() || c.model}); render(true); }
   });
-  document.addEventListener("toggle", e => { const t = e.target; if (t.classList && t.classList.contains("ml-more") && host() && host().contains(t)) S.moreOpen = t.open; }, true);
+  document.addEventListener("toggle", e => { const t = e.target; if (t.classList && t.classList.contains("ml-more") && host() && host().contains(t)) S.moreOpen = t.open; if (t.classList && t.classList.contains("ml-mine") && host() && host().contains(t)) S.myOpen = t.open; }, true);
   document.addEventListener("input", e => { const t = e.target;
     if (t.matches && t.matches("[data-mlfq]") && host() && host().contains(t)){ S.fq = t.value; render(true); const i = host().querySelector("[data-mlfq]"); if (i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; } if (t.matches && t.matches("[data-mlt]") && host() && host().contains(t)) liveParse(t.value); if (t.dataset && t.dataset.mlsn !== undefined) S.saveName = t.value;
     if (t.dataset && t.dataset.mlr && t.dataset.mlr.startsWith("n:") && S.draft){ const r = S.draft.rows[+t.closest("[data-i]").dataset.i]; r.nut[t.dataset.mlr.slice(2)] = Math.max(0, parseFloat(t.value) || 0); r.edited = true; r.pinned = true; refreshTotal(); } });
