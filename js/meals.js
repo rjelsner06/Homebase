@@ -101,7 +101,7 @@ Meal: "${text}"`;
 
   /* ---------------- page state ---------------- */
   const defMeal = () => { const h = new Date().getHours(); return h < 11 ? "breakfast" : h < 15 ? "lunch" : h < 21 ? "dinner" : "snack"; };
-  const S = {date:null, meal:defMeal(), tab:"hist", mealUser:false, mult:{}, copyOpen:false, copyDate:"", text:"", draft:null, busy:false, msg:"", editId:null, saveFor:null, test:"", ctl:null, goalEdit:null, open:{}, moreOpen:false, myOpen:false, hopen:{}, cmp:[], fq:"", fsort:"az", foodEdit:null};
+  const S = {date:null, meal:defMeal(), tab:"hist", mealUser:false, mult:{}, copyOpen:false, copyDate:"", text:"", draft:null, busy:false, msg:"", editId:null, saveFor:null, test:"", ctl:null, goalEdit:null, open:{}, moreOpen:false, myOpen:false, hopen:{}, cmp:[], fq:"", fsort:"az", foodEdit:null, folder:""};
   const host = () => $("#meals");
   const dayName = s => s === todayS() ? "Today" : s === addDays(todayS(), -1) ? "Yesterday" : parseYmd(s).toLocaleDateString(undefined, {weekday:"long", month:"short", day:"numeric"});
 
@@ -343,15 +343,18 @@ Meal: "${text}"`;
   const per = (fd, k) => fd.custom ? (fd.per[k] || 0) : (fd.n[FoodLib.KEYS.indexOf(k)] || 0);
   function foodsTab(){
     const q = S.fq.trim().toLowerCase(), seen = new Set(), list = [];
-    for (const fd of [...customList().map(c => FoodLib.byKey("c:" + c.id)), ...FoodLib.FOODS]){ if (!fd) continue; const key = fd.key || fd.names[0]; if (seen.has(key)) continue; seen.add(key); if (!q || fd.names.some(n => n.includes(q))) list.push(fd); }
+    for (const fd of [...customList().map(c => FoodLib.byKey("c:" + c.id)), ...FoodLib.FOODS]){ if (!fd) continue; const key = fd.key || fd.names[0]; if (seen.has(key)) continue; seen.add(key); if (q ? fd.names.some(n => n.includes(q)) || (fd.folder && fd.folder.toLowerCase().includes(q)) : S.folder ? fd.folder === S.folder : !fd.folder) list.push(fd); }
     list.sort(S.fsort === "kcal" ? (a, b) => per(b, "k") - per(a, "k") : S.fsort === "pro" ? (a, b) => per(b, "p") - per(a, "p") : S.fsort === "edit" ? (a, b) => (b.edited ? 1 : 0) - (a.edited ? 1 : 0) || a.names[0].localeCompare(b.names[0]) : (a, b) => a.names[0].localeCompare(b.names[0]));
-    const shown = list.slice(0, 60);
+    const shown = S.folder && !q ? list : list.slice(0, 60);
+    const folders = [...new Set(FoodLib.FOODS.map(fd => fd.folder).filter(Boolean))].sort();
+    const folderRows = q || S.folder ? "" : folders.map(fo => `<div class="ml-fr ml-fold"><div class="ml-fn"><b>${esc(fo)}</b> <span class="ml-bdg">folder</span></div><span class="m">${FoodLib.FOODS.filter(fd => fd.folder === fo).length} foods, vitamins and minerals estimated</span><button type="button" class="btn small" data-ml="openfolder" data-folder="${esc(fo)}">Open</button></div>`).join("");
+    const folderBack = S.folder && !q ? `<div class="ml-fr ml-fold"><button type="button" class="btn small" data-ml="openfolder" data-folder="">Back to all foods</button><div class="ml-fn"><b>${esc(S.folder)}</b> <span class="ml-bdg">folder</span></div></div>` : "";
     return `<div class="ml-pane">${newFoodHTML("foods")}<h3>All foods <small class="note">fix a food and every day you logged with it updates</small></h3>
       <div class="ml-fb"><input data-mlfq type="search" placeholder="Search foods (egg, rice, chicken…)" value="${esc(S.fq)}" aria-label="Search foods" style="flex:1;min-width:180px">
       <select data-mlfs aria-label="Sort">${[["az", "A to Z"], ["kcal", "Most calories"], ["pro", "Most protein"], ["edit", "Edited first"]].map(([v, n]) => `<option value="${v}"${S.fsort === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>
-      <p class="note">Built-in foods are listed per 100 g (about 3.5 oz). Your own foods ("My foods") are per saved unit. ${list.length} found${list.length > 60 ? ", showing the first 60. Search to narrow." : "."}</p>
-      <div class="ml-fl">${shown.map(fd => { const key = fd.key || fd.names[0];
-        return S.foodEdit === key ? foodEditHTML(fd, key) : `<div class="ml-fr"><div class="ml-fn"><b>${esc(fd.names[0])}</b>${fd.edited ? ` <span class="ml-bdg">edited</span>` : ""}${fd.custom ? ` <span class="ml-bdg">mine</span>` : ""}${fd.reg ? ` <span class="ml-bdg" title="${esc(fd.src)}">${fd.est ? "estimate" : "sourced"}</span>` : ""}</div><span class="m">${Math.round(per(fd, "k"))} kcal · ${r1(per(fd, "p"))}P · ${r1(per(fd, "c"))}C · ${r1(per(fd, "f"))}F${fd.custom ? " per " + esc(fd.unit) : ""}</span><button type="button" class="btn small" data-ml="foodedit" data-key="${esc(key)}">Edit</button></div>`; }).join("") || `<p class="note">No food matches that.</p>`}</div></div>`;
+      <p class="note">Built-in foods are listed per 100 g (about 3.5 oz). Your own foods ("My foods") are per saved unit. ${list.length} found${list.length > 60 && !(S.folder && !q) ? ", showing the first 60. Search to narrow." : "."}</p>
+      <div class="ml-fl">${folderBack}${folderRows}${shown.map(fd => { const key = fd.key || fd.names[0];
+        return S.foodEdit === key ? foodEditHTML(fd, key) : `<div class="ml-fr"><div class="ml-fn"><b>${esc(fd.names[0])}</b>${fd.edited ? ` <span class="ml-bdg">edited</span>` : ""}${fd.custom ? ` <span class="ml-bdg">mine</span>` : ""}${fd.folder && q ? ` <span class="ml-bdg">${esc(fd.folder)}</span>` : ""}${fd.reg ? ` <span class="ml-bdg" title="${esc(fd.src)}">${fd.est ? "estimate" : "sourced"}</span>` : ""}</div><span class="m">${Math.round(per(fd, "k"))} kcal · ${r1(per(fd, "p"))}P · ${r1(per(fd, "c"))}C · ${r1(per(fd, "f"))}F${fd.custom ? " per " + esc(fd.unit) : ""}</span><button type="button" class="btn small" data-ml="foodedit" data-key="${esc(key)}">Edit</button></div>`; }).join("") || `<p class="note">No food matches that.</p>`}</div></div>`;
   }
   function foodEditHTML(fd, key){
     const hint = fd.custom ? `Numbers for 1 ${esc(fd.unit)}.` : `Numbers per 100 g.${fd.i ? ` One item or slice weighs about ${fd.i} g.` : ""}${fd.c ? ` One cup weighs about ${fd.c} g.` : ""}`;
@@ -613,6 +616,7 @@ Meal: "${text}"`;
       case "nfopen": S.nf = {where:v}; break;
       case "nfclose": S.nf = null; break;
       case "foodedit": S.foodEdit = b.dataset.key; break;
+      case "openfolder": S.folder = b.dataset.folder || ""; S.fq = ""; S.foodEdit = null; break;
       case "fcancel": S.foodEdit = null; break;
       case "freset": { const o = MealFoods.all().find(q => q.d && q.d.ov && q.d.key === b.dataset.key); if (o) MealFoods.del(o.id); syncCustom(); S.foodEdit = null; toast("Back to the original numbers"); break; }
       case "manual": S.editId = null; setDraft([{name:"", qty:1, unit:"serving", nut:blankNut()}], "Typed by you"); break;

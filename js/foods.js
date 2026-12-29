@@ -370,23 +370,29 @@ const FoodLib = (() => {
   for (const k in XALIAS) if (XV[XALIAS[k]]) xs(k, XV[XALIAS[k]]);
   /* R's regular foods (js/foods-regular.js): added at the FRONT so they win ties; the older generic foods stay so past logs keep working.
      A nutrient missing from a food is unknown (counted as 0 but listed in fd.unk); recipe foods are summed from their parts. */
+  const GENERIC = FOODS.slice();   // plain foods a restaurant recipe can be built from (by name)
+  const partOf = nm => { if (typeof REGULAR_PARTS !== "undefined" && REGULAR_PARTS[nm]) return REGULAR_PARTS[nm]; const g = GENERIC.find(fd => fd.names.includes(nm)); if (!g) return null; const o = {}; KEYS.forEach((k, j) => { o[k] = g.n[j]; }); return o; };
   if (typeof REGULAR_FOODS !== "undefined") REGULAR_FOODS.slice().reverse().forEach(r => {
     let p = r.p;
-    if (r.parts){ const tot = r.parts.reduce((a, x) => a + x[1], 0); p = {};
-      for (const k of KEYS) if (r.parts.every(([nm]) => REGULAR_PARTS[nm][k] != null)) p[k] = r.parts.reduce((a, [nm, g]) => a + REGULAR_PARTS[nm][k] * g, 0) / tot; }
+    if (r.parts){ const tot = r.parts.reduce((a, x) => a + x[1], 0), pp = r.parts.map(([nm, g]) => [partOf(nm), g]); const built = {};
+      for (const k of KEYS) if (pp.every(([o]) => o && o[k] != null)) built[k] = pp.reduce((a, [o, g]) => a + o[k] * g, 0) / tot;
+      p = {...built, ...(r.p || {})}; }
     if (p.cl == null && p.na != null) p = {...p, cl:p.na * 1.5};
     const n = KEYS.map(k => Math.round((p[k] || 0) * 1000) / 1000), unk = KEYS.filter(k => p[k] == null);
-    FOODS.unshift({names:r.names.split("|"), n, i:r.i, c:r.c, h:r.h, z:r.z, ds:r.ds, sc:r.sc, reg:true, src:r.src, est:!!r.est, unk});
+    FOODS.unshift({names:r.names.split("|"), n, i:r.i, c:r.c, h:r.h, z:r.z, ds:r.ds, sc:r.sc, reg:true, src:r.src, est:!!r.est, unk, folder:r.folder || "", ctx:r.ctx || ""});
   });
   FOODS.forEach(fd => { if (!fd.reg) fd.n[33] = r1(fd.n[6] * 1.5); fd.n0 = fd.n.slice(); });   // chloride comes with sodium (salt)
   /* R's own corrections to built-in foods: {firstName: [34 numbers per 100 g]} */
   function setOverrides(map){ for (const fd of FOODS){ const o = map && map[fd.names[0]]; fd.n = o ? KEYS.map((_, j) => +o[j] || 0) : fd.n0.slice(); fd.edited = !!o; } }
 
   /* ---- custom foods ("My foods"): {id, name, unit, per:{k,p,...}} = nutrition for ONE `unit` ---- */
-  let custom = [], INDEX = [];
+  let custom = [], INDEX = [], CTX = {}, curCtx = "";
   const mkCustom = c => ({key:"c:" + c.id, names:[String(c.name).toLowerCase().trim()], custom:true, unit:c.unit || "serving", per:{...blank(), ...c.per}, cid:c.id});
   function reindex(){
-    INDEX = [];
+    INDEX = []; CTX = {};
+    for (const fd of FOODS) if (fd.folder) for (const n of [...fd.names, ...(fd.ctx ? fd.ctx.split("|") : [])]){
+      if (!n) continue; (CTX[fd.folder] = CTX[fd.folder] || []).push({rx:new RegExp("\\b" + esc(n).replace(/\s+/g, "\\s+") + "(s|es)?\\b", "i"), len:n.length, fd}); }
+    for (const k in CTX) CTX[k].sort((a, b) => b.len - a.len);
     for (const fd of [...custom.map(mkCustom), ...FOODS]) for (const n of fd.names){
       if (!n) continue; const rx = new RegExp("\\b" + esc(n).replace(/\s+/g, "\\s+") + "(s|es)?\\b", "i");
       INDEX.push({rx, len:n.length + (fd.custom ? .5 : 0), fd});   // custom wins a tie
@@ -398,6 +404,7 @@ const FoodLib = (() => {
   const keyOf = fd => fd.key || fd.names[0];
   function findFood(text){
     const t = String(text).toLowerCase();
+    if (curCtx) for (const e of CTX[curCtx] || []) if (e.rx.test(t)) return e.fd;   // after "savvy:" or "panda:" the restaurant's own short names win
     for (const e of INDEX) if (e.rx.test(t)) return e.fd;
     const t2 = t.replace(DESCR, " ").replace(/\s+/g, " ").trim();   // "grilled chopped chicken" -> "chicken"
     if (t2 && t2 !== t) for (const e of INDEX) if (e.rx.test(t2)) return e.fd;
@@ -470,7 +477,14 @@ const FoodLib = (() => {
 
   /* ---- plain words -> rows (no AI) ---- */
   const GROUPABLE = {handful:1};   // only a handful is shared ("a handful of almonds and blueberries"); "a cup of rice and broccoli" is a cup of EACH
+  /* "savvy: 1 cajun fries, 2 classic angus" / "panda: white rice, orange chicken": the label picks the restaurant, so its short names work */
+  const CTXLABEL = [[/^\s*(?:at\s+)?savvy(?:\s+sliders)?\s*[:\-\u2013]\s*/i, "Savvy Sliders"], [/^\s*(?:at\s+)?panda(?:\s+express)?\s*[:\-\u2013]\s*/i, "Panda Express"]];
   function parse(text){
+    let t = String(text); curCtx = "";
+    for (const [rx, folder] of CTXLABEL) if (rx.test(t)){ t = t.replace(rx, ""); curCtx = folder; break; }
+    try { return parse0(t); } finally { curCtx = ""; }
+  }
+  function parse0(text){
     let t = String(text).toLowerCase().replace(/[“”"]/g, "").replace(/\b(\d+)\s*-\s*(\d+)\b/g, "$1").replace(/\b(\d+)\s*(?:to|or)\s*(\d+)\b/g, "$1").replace(/\(([^)]*)\)/g, " ");
     const prot = [];   // keep names like "mac and cheese" in one piece
     for (const e of INDEX) for (const n of e.fd.names) if (/ (and|with|&) /.test(n)){ const k = n.replace(/ /g, "_"); if (t.includes(n)){ t = t.split(n).join(k); prot.push([k, n]); } }
