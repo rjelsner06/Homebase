@@ -122,7 +122,7 @@ const typeOptions = sel => { let L; try { L = typeOrder(); } catch(e){ L = allTy
    ===================================================================== */
 const Sync = (() => {
   const CFG = "homebase.cloud.v1", OUT = "homebase.sync.outbox.v1", META = "homebase.sync.meta.v1", T = "hb_docs";
-  const SB_ESM = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+  const SB_ESM = new URL("vendor/supabase.js", document.baseURI).href;   // supabase-js 2.121.0, kept in this repo (not loaded from a CDN)
   /* The project address stays in localStorage (tiny). The outbox and sync bookkeeping live in IndexedDB (HBStore). */
   const rd = (k, f) => { if (k !== CFG) return HBStore.get(k, f) || f; try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch(e){ return f; } };
   const wr = (k, v) => { if (k !== CFG) return HBStore.set(k, v); try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };

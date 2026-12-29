@@ -218,7 +218,8 @@ const Dash = (() => {
   function loadPlan(){
     const tpl = document.getElementById("tpl-lifts"); if (!tpl) return null;
     const m = tpl.innerHTML.match(/var PLAN = (\{[\s\S]*?\n\});/); if (!m) return null;
-    try { PLAN = new Function(`return ${m[1]}`)(); } catch(e){ console.warn("Dashboard: couldn't read the Lifts plan", e); }
+    try { /* plain-data object in lifts.html: quote the keys and read it as JSON (no eval, so the page can forbid it) */
+      PLAN = JSON.parse(m[1].replace(/("(?:[^"\\]|\\.)*")|([A-Za-z_]\w*)(?=\s*:)/g, (x, str, key) => str ? str : '"' + key + '"').replace(/,(\s*[}\]])/g, "$1")); } catch(e){ console.warn("Dashboard: couldn't read the Lifts plan", e); }
     return PLAN;
   }
   if (typeof liftTemplate !== "undefined") liftTemplate.then(() => { loadPlan(); render(); }).catch(() => {});

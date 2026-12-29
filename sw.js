@@ -9,9 +9,9 @@
 
    To wipe the offline copy (rarely needed): change VERSION below, push, and reload twice. */
 "use strict";
-const VERSION = "hb-offline-v26";
+const VERSION = "hb-offline-v27";
 const SLOW_MS = 4000;
-const CDN = /^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
+const CDN = /^https:\/\/(cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil((async () => {
