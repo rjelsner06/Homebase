@@ -90,7 +90,7 @@ supabase-storage-setup.sql  SQL to paste into Supabase once: the private hb-file
 - **Stored as:** a normal note with a `file` part (which file to show, its type, page count, a small
   first-page picture, its text for search) and an empty `annotations` place for page comments later.
   The file itself is in the `hb-files` bucket, through `Files` in `js/files.js`.
-- **Viewer:** PDF with PDF.js, Word with docx-preview (loaded from a CDN when first needed).
+- **Viewer:** PDF with PDF.js, Word with docx-preview (kept in the `vendor/` folder; no CDN. the page has a Content-Security-Policy in index.html that limits where scripts and data can go).
   PowerPoint can't be shown reliably in a browser: export it as a PDF from PowerPoint and import the PDF
   together with the .pptx (same name), or attach the PDF later from the viewer. Both stay in one note.
 - **Deleting:** a deleted file goes to Recently Deleted. Deleting it for good there also removes the file from

@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.anthropic.com https://ntfy.sh https://api.open-meteo.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com http://localhost:* http://127.0.0.1:* blob: data:; worker-src 'self' blob:; frame-src 'self' https: blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Homebase</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<script async src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script async src="vendor/pdf.min.js"></script>
 <!-- PDF.js runs its worker in the background; the worker address is set in js/import.js and js/notefiles.js. -->
 <!-- Styles: see README.md for what each file holds. Order matters. -->
 <link rel="stylesheet" href="css/base.css?v=2026-12-22u">
@@ -34,14 +35,7 @@
 <link rel="stylesheet" href="css/theme.css?v=2026-12-22u">
 <link rel="stylesheet" href="css/light.css?v=2026-12-19o">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
-<script>try{if(localStorage.getItem("homebase.light.v1")==="1")document.documentElement.classList.add("hb-light")}catch(e){}</script>
-<script>/* set the theme before first paint (same rules as the Settings module). The theme is copied to
-   localStorage as homebase.theme.v1; everything else is in IndexedDB. Older copies kept it in homebase.settings.v1. */
-try{var s=JSON.parse(localStorage.getItem("homebase.theme.v1")||"null")||(JSON.parse(localStorage.getItem("homebase.settings.v1")||"{}").theme)||{},m=s.mode||"auto",t;
-if(m==="light"||m==="dark")t=m;else if(m==="system")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
-else if(s.override&&new Date(s.override.until)>new Date())t=s.override.theme;
-else{var n=new Date(),c=n.getHours()*60+n.getMinutes(),f=function(x){x=String(x).split(":");return x[0]*60+ +x[1]},L=f(s.lightAt||"07:00"),D=f(s.darkAt||"22:00");t=(L===D||(L<D?(c>=L&&c<D):(c>=L||c<D)))?"light":"dark";}
-document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script src="js/theme-boot.js?v=2026-12-29"></script>
 </head><body>
  
 <div class="wrap">
@@ -742,51 +736,8 @@ document.documentElement.dataset.theme=t;}catch(e){}</script>
      "v" is added to each script's address so browsers fetch fresh copies instead of mixing old and new
      files after a push. Change it (any new text) whenever you change files in js/. -->
 <script src="js/storage.js?v=2026-12-22u"></script>
-<script>
-HBStore.boot("2026-12-22u", [
-  "js/import-core.js",
-  "js/core.js",
-  "js/ui.js",
-  "js/calendar.js",
-  "js/trends.js",
-  "js/todo.js",
-  "js/notes.js",
-  "js/home.js",
-  "js/import.js",
-  "js/links.js",
-  "js/lifts.js",
-  "js/settings.js",
-  "js/facts.js",
-  "js/week.js",
-  "js/goals.js",
-  "js/money.js",
-  "js/review.js",
-  "js/sleep.js",
-  "js/classes.js",
-  "js/career.js",
-  "js/wishlist.js",
-  "js/deadlines.js",
-  "js/focus.js",
-  "js/readlist.js",
-  "js/grocery.js",
-  "js/sections.js",
-  "js/daily.js",
-  "js/foods-regular.js",
-  "js/foods-restaurants.js",
-  "js/foods.js",
-  "js/meals.js",
-  "js/piano.js",
-  "js/weight.js",
-  "js/study.js",
-  "js/dash.js",
-  "js/reminders.js",
-  "js/files.js",
-  "js/notefiles.js",
-  "js/viewer.js",
-  "js/app.js",
-]);
-</script>
+
 <!-- Offline: sw.js keeps a copy of the page and its files, so Homebase still opens with no signal (e.g. in the store).
      It always tries the network first, so you get new versions as soon as you're online. -->
-<script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(e => console.warn("Offline copy not set up:", e)));</script>
+<script src="js/boot.js?v=2026-12-29"></script>
 </body></html>

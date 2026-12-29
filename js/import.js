@@ -97,7 +97,7 @@ $("#pr-copy").onclick = async () => {
 /* ---------- readers ---------- */
 async function pdfPages(file){
   if (!window.pdfjsLib) throw new Error("The PDF reader didn't load. Check your connection and try again.");
-  try { pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; } catch(e){}
+  try { pdfjsLib.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.js"; } catch(e){}
   const pdf = await pdfjsLib.getDocument({data: new Uint8Array(await file.arrayBuffer()), isEvalSupported:false}).promise;
   const pages = [];
   for (let p = 1; p <= pdf.numPages; p++){
@@ -249,7 +249,7 @@ let tessLoad;
 function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Couldn't load the text-recognition tool. Check your internet connection.")); document.head.appendChild(s); }); }
 /* Free, in-browser text recognition (Tesseract). Small screenshots are enlarged first, which helps accuracy a lot. */
 async function ocrImage(blob, onProgress){
-  if (!window.Tesseract) await (tessLoad ||= loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"));
+  if (!window.Tesseract) await (tessLoad ||= loadScript("vendor/tesseract.min.js"));
   const bmp = await createImageBitmap(blob), k = bmp.width < 1600 ? Math.min(2.5, 2400 / bmp.width) : 1;
   let src = blob;
   if (k > 1.05){ const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(bmp, 0, 0, c.width, c.height); src = c; }
