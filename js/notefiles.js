@@ -16,9 +16,9 @@
  
 const NoteFiles = (() => {
   /* ---------- libraries (CDN, loaded only when needed) ---------- */
-  const PDF_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-  const JSZIP = "https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js";
-  const DOCX = "https://cdn.jsdelivr.net/npm/docx-preview@0.4.1/dist/docx-preview.min.js";
+  const PDF_WORKER = "vendor/pdf.worker.min.js";
+  const JSZIP = "vendor/jszip.min.js";
+  const DOCX = "vendor/docx-preview.min.js";
   const loading = {};
   const script = src => loading[src] ||= new Promise((res, rej) => {
     const s = document.createElement("script"); s.src = src; s.async = true;
