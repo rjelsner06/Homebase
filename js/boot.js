@@ -28,6 +28,7 @@ HBStore.boot("2026-12-22u", [
   "js/sections.js",
   "js/daily.js",
   "js/foods-regular.js",
+  "js/foods-restaurants.js",
   "js/foods.js",
   "js/meals.js",
   "js/piano.js",
