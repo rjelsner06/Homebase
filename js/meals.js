@@ -272,7 +272,7 @@ Meal: "${text}"`;
       <div class="ml-nfrow">${newFoodHTML("logger")}</div><form data-ml-form="est" class="ml-form"><div class="ml-ta">${micOK() ? `<button type="button" class="ml-mic${S.listening ? " on" : ""}" data-ml="mic" aria-pressed="${!!S.listening}" aria-label="${S.listening ? "Stop listening" : "Speak what you ate"}" title="${S.listening ? "Tap to stop" : "Speak what you ate"}">${S.listening ? "■" : "🎤"}</button>` : ""}<textarea data-mlt rows="2" placeholder="What did you eat? e.g. 3 eggs, 2 toast with butter, large banana. Or just “lunch 600”." aria-label="What did you eat?" enterkeyhint="done">${esc(S.text)}</textarea></div>${S.listening ? `<p class="note ml-tiny">Listening… say it like “two eggs and a banana”. The words appear above so you can fix them before logging.</p>` : S.micMsg ? `<p class="note ml-tiny">${esc(S.micMsg)}</p>` : ""}
       ${S.busy ? `<div class="ml-fb"><span class="ml-msg ml-prog">${esc(progText())}</span><button type="button" class="btn small" data-ml="stop">Stop</button></div>` : ""}</form>
       <div class="ml-live">${liveHTML()}</div>
-      ${quickHTML()}<p class="note ml-tiny">${cfg().useAI ? "Reads it instantly. Asks Ollama only if a food isn't understood." : "Using the built-in food list."} <button type="button" class="linkb" data-ml="manual">Type numbers myself</button></p></div>`;
+      ${quickHTML()}<p class="note ml-tiny">${cfg().useAI ? "Reads it instantly. Asks Ollama only if a food isn't understood." : "Using the built-in food list."} <button type="button" class="linkb" data-ml="manual">Enter calories, macros and vitamins myself (no food needed)</button></p></div>`;
   }
   function paint(){
     const h = host(); if (!h) return; const a = h.querySelector(".ml-live"), p = h.querySelector(".ml-pills");
@@ -299,7 +299,7 @@ Meal: "${text}"`;
   const MAINK = [["k", "Calories"], ["p", "Protein (g)"], ["c", "Carbs (g)"], ["f", "Fat (g)"]];
   function rowHTML(r, i){
     return `<div class="ml-row${r.unknown ? " unk" : ""}" data-i="${i}">
-      <input class="ml-nm" data-mlr="name" value="${esc(r.name)}" aria-label="Food name" placeholder="food">
+      <input class="ml-nm" data-mlr="name" value="${esc(r.name)}" aria-label="Food name" placeholder="name (optional)">
       <span class="ml-qu"><input type="number" step="any" min="0" inputmode="decimal" data-mlr="qty" value="${esc(r.qty)}" aria-label="Amount">${unitSel(r.unit, 'data-mlr="unit"')}</span>
       <span class="ml-nn">${MAINK.map(([k, l]) => `<label>${l}<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${esc(r.nut[k])}" aria-label="${l}"></label>`).join("")}</span>
       <details class="ml-more"${S.moreOpen ? " open" : ""}><summary>More</summary>${orderedGrids(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${esc(r.nut[k])}"></label>`)}</details>
