@@ -94,7 +94,7 @@
 .ml-cmpw{overflow:auto;margin:8px 0 14px;border:1px solid var(--k4);border-radius:12px}.ml-cmp td,.ml-cmp th{padding:6px 10px;text-align:right}.ml-cmp td:first-child,.ml-cmp th:first-child{text-align:left}
 .ml-cmp .up{color:#E8955A}.ml-cmp .dn{color:#6CC48A}
 /* ---- All foods ---- */
-.ml-fl{display:flex;flex-direction:column;margin-top:8px}.ml-fr{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--k3);flex-wrap:wrap}.ml-fn{min-width:170px}.ml-fr>.m{flex:1;font-size:13px}
+.ml-fl{display:flex;flex-direction:column;margin-top:8px;max-height:65vh;overflow-y:auto;overscroll-behavior:contain;padding-right:6px}.ml-fr{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--k3);flex-wrap:wrap}.ml-fn{min-width:170px}.ml-fr>.m{flex:1;font-size:13px}
 .ml-bdg{font-size:10px;text-transform:uppercase;letter-spacing:.08em;border-radius:99px;padding:2px 7px;background:color-mix(in srgb,var(--pc) 16%,var(--k3));color:var(--pc)}
 .ml-fe{padding:12px;border-radius:12px;background:var(--k2);margin:6px 0;display:flex;flex-direction:column;gap:10px;border:1px solid color-mix(in srgb,var(--pc) 40%,var(--k4))}
 

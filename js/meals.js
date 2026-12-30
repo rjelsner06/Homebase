@@ -272,7 +272,7 @@ Meal: "${text}"`;
       <div class="ml-nfrow">${newFoodHTML("logger")}</div><form data-ml-form="est" class="ml-form"><div class="ml-ta">${micOK() ? `<button type="button" class="ml-mic${S.listening ? " on" : ""}" data-ml="mic" aria-pressed="${!!S.listening}" aria-label="${S.listening ? "Stop listening" : "Speak what you ate"}" title="${S.listening ? "Tap to stop" : "Speak what you ate"}">${S.listening ? "■" : "🎤"}</button>` : ""}<textarea data-mlt rows="2" placeholder="What did you eat? e.g. 3 eggs, 2 toast with butter, large banana. Or just “lunch 600”." aria-label="What did you eat?" enterkeyhint="done">${esc(S.text)}</textarea></div>${S.listening ? `<p class="note ml-tiny">Listening… say it like “two eggs and a banana”. The words appear above so you can fix them before logging.</p>` : S.micMsg ? `<p class="note ml-tiny">${esc(S.micMsg)}</p>` : ""}
       ${S.busy ? `<div class="ml-fb"><span class="ml-msg ml-prog">${esc(progText())}</span><button type="button" class="btn small" data-ml="stop">Stop</button></div>` : ""}</form>
       <div class="ml-live">${liveHTML()}</div>
-      ${quickHTML()}<p class="note ml-tiny">${cfg().useAI ? "Reads it instantly. Asks Ollama only if a food isn't understood." : "Using the built-in food list."} <button type="button" class="linkb" data-ml="manual">Type numbers myself</button></p></div>`;
+      ${quickHTML()}<p class="note ml-tiny">${cfg().useAI ? "Reads it instantly. Asks Ollama only if a food isn't understood." : "Using the built-in food list."} <button type="button" class="linkb" data-ml="manual">Enter calories, macros and vitamins myself (no food needed)</button></p></div>`;
   }
   function paint(){
     const h = host(); if (!h) return; const a = h.querySelector(".ml-live"), p = h.querySelector(".ml-pills");
@@ -299,7 +299,7 @@ Meal: "${text}"`;
   const MAINK = [["k", "Calories"], ["p", "Protein (g)"], ["c", "Carbs (g)"], ["f", "Fat (g)"]];
   function rowHTML(r, i){
     return `<div class="ml-row${r.unknown ? " unk" : ""}" data-i="${i}">
-      <input class="ml-nm" data-mlr="name" value="${esc(r.name)}" aria-label="Food name" placeholder="food">
+      <input class="ml-nm" data-mlr="name" value="${esc(r.name)}" aria-label="Food name" placeholder="name (optional)">
       <span class="ml-qu"><input type="number" step="any" min="0" inputmode="decimal" data-mlr="qty" value="${esc(r.qty)}" aria-label="Amount">${unitSel(r.unit, 'data-mlr="unit"')}</span>
       <span class="ml-nn">${MAINK.map(([k, l]) => `<label>${l}<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${esc(r.nut[k])}" aria-label="${l}"></label>`).join("")}</span>
       <details class="ml-more"${S.moreOpen ? " open" : ""}><summary>More</summary>${orderedGrids(([k, n, u]) => `<label>${n} (${u})<input type="number" step="any" min="0" inputmode="decimal" data-mlr="n:${k}" value="${esc(r.nut[k])}"></label>`)}</details>
@@ -345,14 +345,14 @@ Meal: "${text}"`;
     const q = S.fq.trim().toLowerCase(), seen = new Set(), list = [];
     for (const fd of [...customList().map(c => FoodLib.byKey("c:" + c.id)), ...FoodLib.FOODS]){ if (!fd) continue; const key = fd.key || fd.names[0]; if (seen.has(key)) continue; seen.add(key); if (q ? fd.names.some(n => n.includes(q)) || (fd.folder && fd.folder.toLowerCase().includes(q)) : S.folder ? fd.folder === S.folder : !fd.folder) list.push(fd); }
     list.sort(S.fsort === "kcal" ? (a, b) => per(b, "k") - per(a, "k") : S.fsort === "pro" ? (a, b) => per(b, "p") - per(a, "p") : S.fsort === "edit" ? (a, b) => (b.edited ? 1 : 0) - (a.edited ? 1 : 0) || a.names[0].localeCompare(b.names[0]) : (a, b) => a.names[0].localeCompare(b.names[0]));
-    const shown = S.folder && !q ? list : list.slice(0, 60);
+    const shown = list;
     const folders = [...new Set(FoodLib.FOODS.map(fd => fd.folder).filter(Boolean))].sort();
     const folderRows = q || S.folder ? "" : folders.map(fo => `<div class="ml-fr ml-fold"><div class="ml-fn"><b>${esc(fo)}</b> <span class="ml-bdg">folder</span></div><span class="m">${FoodLib.FOODS.filter(fd => fd.folder === fo).length} foods, vitamins and minerals estimated</span><button type="button" class="btn small" data-ml="openfolder" data-folder="${esc(fo)}">Open</button></div>`).join("");
     const folderBack = S.folder && !q ? `<div class="ml-fr ml-fold"><button type="button" class="btn small" data-ml="openfolder" data-folder="">Back to all foods</button><div class="ml-fn"><b>${esc(S.folder)}</b> <span class="ml-bdg">folder</span></div></div>` : "";
     return `<div class="ml-pane">${newFoodHTML("foods")}<h3>All foods <small class="note">fix a food and every day you logged with it updates</small></h3>
       <div class="ml-fb"><input data-mlfq type="search" placeholder="Search foods (egg, rice, chicken…)" value="${esc(S.fq)}" aria-label="Search foods" style="flex:1;min-width:180px">
       <select data-mlfs aria-label="Sort">${[["az", "A to Z"], ["kcal", "Most calories"], ["pro", "Most protein"], ["edit", "Edited first"]].map(([v, n]) => `<option value="${v}"${S.fsort === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>
-      <p class="note">Built-in foods are listed per 100 g (about 3.5 oz). Your own foods ("My foods") are per saved unit. ${list.length} found${list.length > 60 && !(S.folder && !q) ? ", showing the first 60. Search to narrow." : "."}</p>
+      <p class="note">Built-in foods are listed per 100 g (about 3.5 oz). Your own foods ("My foods") are per saved unit. ${list.length} found.</p>
       <div class="ml-fl">${folderBack}${folderRows}${shown.map(fd => { const key = fd.key || fd.names[0];
         return S.foodEdit === key ? foodEditHTML(fd, key) : `<div class="ml-fr"><div class="ml-fn"><b>${esc(fd.names[0])}</b>${fd.edited ? ` <span class="ml-bdg">edited</span>` : ""}${fd.custom ? ` <span class="ml-bdg">mine</span>` : ""}${fd.folder && q ? ` <span class="ml-bdg">${esc(fd.folder)}</span>` : ""}${fd.reg ? ` <span class="ml-bdg" title="${esc(fd.src)}">${fd.est ? "estimate" : "sourced"}</span>` : ""}</div><span class="m">${Math.round(per(fd, "k"))} kcal · ${r1(per(fd, "p"))}P · ${r1(per(fd, "c"))}C · ${r1(per(fd, "f"))}F${fd.custom ? " per " + esc(fd.unit) : ""}</span><button type="button" class="btn small" data-ml="foodedit" data-key="${esc(key)}">Edit</button></div>`; }).join("") || `<p class="note">No food matches that.</p>`}</div></div>`;
   }
@@ -487,6 +487,7 @@ Meal: "${text}"`;
   }
   function refreshTotal(){
     const t = sum(S.draft.rows.map(r => ({nut:r.nut}))), el = host().querySelector(".ml-dt span"); if (el) el.innerHTML = `Total: <b>${Math.round(t.k)} kcal</b> · Protein ${r1(t.p)} g · Carbs ${r1(t.c)} g · Fat ${r1(t.f)} g`;
+    const go = host().querySelector(".ml-go"); if (go) go.textContent = go.textContent.replace(/Log \d+ kcal/, `Log ${Math.round(t.k)} kcal`);
   }
   /* Phone entries that only got the built-in estimate are marked pend:{gid, text}. On a device where Ollama works,
      redo them with Ollama and swap in the better numbers. Fails quietly when Ollama isn't there (e.g. on the phone). */
@@ -674,7 +675,7 @@ Meal: "${text}"`;
     if (t.dataset.mlr && S.draft) return rowChange(t);
     if (t.dataset.mlg){ const c = cfg(), k = t.dataset.mlg, v = Math.max(0, parseFloat(t.value) || 0), main = ["kcal", "p", "c", "f"].includes(k);
       MealCfg.put("cfg", main ? {...c, [k]:v} : {...c, g2:{...(c.g2 || {}), [k]:v}}); S.goalEdit = null; render(true); return; }
-    if (t.dataset.mlfs){ S.fsort = t.value; render(true); return; }
+    if (t.dataset.mlfs !== undefined){ S.fsort = t.value; render(true); return; }
     if (t.dataset.mlCmp){ const d = t.dataset.mlCmp; S.cmp = t.checked ? [...S.cmp.filter(x => x !== d), d].slice(-3) : S.cmp.filter(x => x !== d); render(true); return; }
     if (t.dataset.mlc){ const c = cfg(); MealCfg.put("cfg", {...c, [t.dataset.mlc]:t.type === "checkbox" ? t.checked : t.value.trim() || c.model}); render(true); }
   });
