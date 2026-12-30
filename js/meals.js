@@ -487,6 +487,7 @@ Meal: "${text}"`;
   }
   function refreshTotal(){
     const t = sum(S.draft.rows.map(r => ({nut:r.nut}))), el = host().querySelector(".ml-dt span"); if (el) el.innerHTML = `Total: <b>${Math.round(t.k)} kcal</b> · Protein ${r1(t.p)} g · Carbs ${r1(t.c)} g · Fat ${r1(t.f)} g`;
+    const go = host().querySelector(".ml-go"); if (go) go.textContent = go.textContent.replace(/Log \d+ kcal/, `Log ${Math.round(t.k)} kcal`);
   }
   /* Phone entries that only got the built-in estimate are marked pend:{gid, text}. On a device where Ollama works,
      redo them with Ollama and swap in the better numbers. Fails quietly when Ollama isn't there (e.g. on the phone). */
